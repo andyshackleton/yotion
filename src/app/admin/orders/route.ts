@@ -96,7 +96,7 @@ export async function GET(request: NextRequest) {
     if (search) params.set("q", search);
     return "/admin/orders" + (params.size ? "?" + params : "");
   };
-  const orderRows = await Promise.all((data ?? []).filter((order: Record<string, unknown>) => isTest(order) === viewTest)
+  const orderRows = await Promise.all(((data ?? []) as Record<string, unknown>[]).filter((order: Record<string, unknown>) => isTest(order) === viewTest)
     .map(async (order: Record<string, unknown>) => {
     const reference = String(order.order_reference);
     const submitted = Boolean(order.submitted_at);
@@ -147,7 +147,8 @@ export async function GET(request: NextRequest) {
       schoolName: String(details.school || "School name pending"),
       contact: String(details.instructor_name || ""), contactEmail: String(order.customer_email || "Email not supplied"),
       location: String(details.areas || (submitted ? "Not supplied" : "Awaiting website brief")),
-      domain: String(details.domain || ""),
+      placedAt: Number.isNaN(date.getTime()) ? undefined : date.getTime(),
+      tasks,
       school: esc(details.school || "School name pending"), email: esc(order.customer_email),
       plan: orderPlan(String(order.plan)), amount: money(Number(order.amount_paid)), submitted,
       summary, controls, reply, retries,
@@ -213,22 +214,23 @@ export async function GET(request: NextRequest) {
   }).join("");
   const detail = queueOverview(visible.map(row => {
     const workspace = orderUrl(row.reference, "order");
-    const next = row.next
-      ? row.next.title
-      : !row.submitted ? "Wait for the website brief" : row.missingEmail ? "Review email delivery" : "Launch tasks complete";
-    const reason = row.next?.note || (!row.submitted
-      ? "The customer needs to supply their school details before the website can be prepared."
-      : row.next?.status === "blocked" ? "This task is blocked. Open it to review the launch checklist."
-        : row.missingEmail ? "An expected customer email is still marked as unsent." : "");
     return overviewContent({
       title: row.schoolName, contact: row.contact || row.contactEmail, backupContact: row.contact ? row.contactEmail : undefined,
       status: summaryStatus(row), tone: row.stageClass,
-      facts: [["Order", `${row.plan} · ${row.amount} paid`], ["Paid on", row.when], ["Teaching area", row.location], ...(row.domain ? [["Domain", row.domain] as [string, string]] : [])],
-      next, reason, nextLink: row.next ? `${workspace}#task-${row.next.task}` : undefined,
+      placedAt: row.placedAt,
+      facts: [["Order", `${row.plan} · ${row.amount} paid`], ["Placed on", row.when], ["Teaching area", row.location]],
+      checklist: [
+        { href: `${workspace}#brief`, label: "Receive website brief", status: row.submitted ? "Complete" : "Awaiting customer", tone: row.submitted ? "complete" : "pending" },
+        ...(row.tasks.length ? row.tasks : Object.entries(itinerarySteps).map(([task, step]) => ({
+          task, title: step.title, status: "upcoming" as const,
+        }))).map(task => ({
+          href: row.tasks.length ? `${workspace}#task-${task.task}` : `${workspace}#tasks`,
+          label: task.title, status: taskStatus[task.status], tone: task.status === "complete" || task.status === "blocked" ? task.status : "pending" as const,
+        })),
+      ],
       shortcuts: [
-        { href: `${workspace}#brief`, label: "Website brief", icon: "brief" },
         ...(row.submitted ? [{ href: `${workspace}#messages`, label: "Messages", icon: "message" as const }] : []),
-        ...(row.missingEmail ? [{ href: `${workspace}#email`, label: "Review email delivery", icon: "mail" as const }] : []),
+        { href: `${workspace}#email`, label: row.missingEmail ? "Review email delivery" : "Email delivery", icon: "mail" },
       ],
       workspace, back,
     });

@@ -36,6 +36,14 @@ export const queueOverviewStyles = `
   .drawer-heading .queue-link{flex:none;gap:.35rem}
   .admin-content .drawer-heading h2{font-size:1.75rem;font-weight:700;overflow-wrap:anywhere}
   .drawer-heading p{margin:.35rem 0 0;color:var(--yotion-muted);overflow-wrap:anywhere}
+  .drawer-age{display:flex;align-items:center;gap:.45rem;margin:0 0 .8rem;color:var(--yotion-green);font-weight:700}
+  .drawer-checklist{margin:1.25rem 0 0}
+  .drawer-checklist ul{list-style:none;padding:0;margin:.35rem 0 0}
+  .drawer-checklist a{display:grid;grid-template-columns:1.15rem minmax(0,1fr) auto 1rem;align-items:center;gap:.45rem;padding:.65rem 0;border-bottom:1px solid var(--yotion-line);color:var(--yotion-ink);text-decoration:none}
+  .drawer-checklist a:hover{text-decoration:underline}
+  .drawer-checklist small{color:var(--yotion-muted);font-size:.78rem}
+  .drawer-checklist .complete{color:var(--yotion-green)}
+  .drawer-checklist .blocked{color:#80551d}
   .drawer-facts{margin:1rem 0 0}
   .drawer-facts div{display:grid;grid-template-columns:7.4rem minmax(0,1fr);gap:.65rem;padding:.55rem 0;border-bottom:1px solid var(--yotion-line)}
   .drawer-facts dt{color:var(--yotion-muted)}
@@ -58,7 +66,8 @@ export function overviewAction(href: string, title: string, index: number, selec
 
 export function overviewContent(input: {
   title: string; contact: string; backupContact?: string; status: string; tone: string;
-  facts: [string, string][]; next: string; reason: string; nextLink?: string;
+  facts: [string, string][]; next?: string; reason?: string; placedAt?: number;
+  checklist?: { href: string; label: string; status: string; tone: "complete" | "blocked" | "pending" }[];
   shortcuts: { href: string; label: string; icon: "brief" | "message" | "mail" }[];
   workspace: string; back: string;
 }) {
@@ -68,11 +77,17 @@ export function overviewContent(input: {
       <span class="drawer-status ${input.tone}">${esc(input.status)}</span></div>
       <a class="queue-link" href="${input.back}" data-close-drawer autofocus aria-label="Close">${adminIcon("close")}</a></header>
     <div class="drawer-body">
-      <section class="drawer-next"><h3>Next action</h3><p class="drawer-next-title">${esc(input.next)}</p>
+      ${input.placedAt !== undefined ? `<p class="drawer-age" data-placed-at="${input.placedAt}">${adminIcon("clock")} <span></span></p>` : ""}
+      ${input.next ? `<section class="drawer-next"><h3>Next action</h3><p class="drawer-next-title">${esc(input.next)}</p>
         ${input.reason ? `<p class="drawer-note">${esc(input.reason)}</p>` : ""}
-        ${input.nextLink ? `<a href="${input.nextLink}">Open task ${adminIcon("chevron")}</a>` : ""}</section>
+      </section>` : ""}
       <dl class="drawer-facts">${input.facts.map(([label,value]) =>
         `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
+      ${input.checklist ? `<nav class="drawer-checklist" aria-label="Order checklist"><h3>Order checklist</h3><ul>
+        ${input.checklist.map(item => `<li><a href="${item.href}">
+          <span class="${item.tone}">${adminIcon(item.tone === "complete" ? "check" : item.tone === "blocked" ? "attention" : "circle")}</span>
+          <span>${esc(item.label)}</span><small class="${item.tone}">${esc(item.status)}</small>${adminIcon("chevron")}
+        </a></li>`).join("")}</ul></nav>` : ""}
       <nav class="drawer-section" aria-label="Workspace shortcuts"><h3>Shortcuts</h3>
         ${input.shortcuts.map(item => `<a href="${item.href}">${adminIcon(item.icon)} ${esc(item.label)} ${adminIcon("chevron")}</a>`).join("")}
       </nav>
@@ -87,9 +102,21 @@ export function queueOverview(entries: string[], selected: number) {
     <script>
       const drawer = document.getElementById("order-drawer");
       let trigger = document.querySelector("[data-current-overview]");
+      function showOverview() {
+        const age = drawer.querySelector("[data-placed-at]");
+        if (age) {
+          const hours = Math.floor(Math.max(0, Date.now() - Number(age.dataset.placedAt)) / 3600000);
+          const days = Math.floor(hours / 24);
+          const remainder = hours % 24;
+          const dayLabel = days ? days + (days === 1 ? " day" : " days") : "";
+          const hourLabel = remainder ? remainder + (remainder === 1 ? " hour" : " hours") : "";
+          age.querySelector("span").textContent = hours ? "Placed " + [dayLabel, hourLabel].filter(Boolean).join(" ") + " ago" : "Placed less than an hour ago";
+        }
+        drawer.showModal();
+      }
       if (drawer.open && drawer.showModal) {
         drawer.removeAttribute("open");
-        drawer.showModal();
+        showOverview();
       }
       document.querySelector(".order-queue").addEventListener("click", (event) => {
         const link = event.target.closest("[data-overview]");
@@ -100,7 +127,7 @@ export function queueOverview(entries: string[], selected: number) {
         trigger = link;
         link.closest("tr").classList.add("selected");
         drawer.replaceChildren(template.content.cloneNode(true));
-        drawer.showModal();
+        showOverview();
         history.replaceState(null, "", link.href);
       });
       drawer.addEventListener("click", (event) => {
