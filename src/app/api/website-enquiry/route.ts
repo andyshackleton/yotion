@@ -9,7 +9,7 @@ const fields = [
   ["learner-email", "Email", 254],
   ["pickup", "Pickup area", 100],
   ["experience", "Experience", 80],
-  ["time", "Preferred time", 80],
+  ["time", "Preferred lesson times", 420],
   ["learner-notes", "Notes", 1000],
 ] as const;
 

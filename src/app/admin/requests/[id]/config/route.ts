@@ -4,7 +4,7 @@ import {isSameOriginPost} from "../../../../../lib/yotion-admin-csrf";
 import {NextRequest,NextResponse} from "next/server";
 import {isAdmin} from "../../../../../lib/yotion-admin-auth";
 import {db} from "../../../../../lib/yotion-db";
-import {type WebsiteConfig,starterWebsiteConfig,isWebsiteConfig} from "../../../../../lib/yotion-website-config";
+import {type WebsiteConfig,starterWebsiteConfig,isWebsiteConfig,socialProfileUrl} from "../../../../../lib/yotion-website-config";
 export const dynamic="force-dynamic";
 function back(request: NextRequest, id: string, result: string) {
  const mode = request.nextUrl.searchParams.get("return");
@@ -27,10 +27,18 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   if(demo.error||req.error||!demo.data||!req.data?.request)return back(request,id,"missing");
   const original:WebsiteConfig=isWebsiteConfig(demo.data.config)?demo.data.config:starterWebsiteConfig({schoolName:String(demo.data.school_name),colour:String(demo.data.theme),email:String(req.data.request.email)});
   const config=structuredClone(original);
+  if(f.has("display_name")) {
+   const displayName=value(f,"display_name",140);
+   if(!displayName)return back(request,id,"invalid");
+   config.branding.schoolName=displayName;
+   config.hero.customIntro=true;
+   config.hero.assistantCtaLabel=value(f,"assistant_cta",140);
+   config.lessons.cardLayout=true;
+  }
   config.hero.eyebrow=value(f,"eyebrow",100);
   config.hero.headline=value(f,"headline",180);
   config.hero.headlineAccent=value(f,"headline_accent",180);
-  config.hero.description=value(f,"intro",600);
+  config.hero.description=value(f,"intro",config.hero.customIntro ? 1800 : 600);
   config.hero.primaryCtaLabel=value(f,"cta",70);
   config.lessons.heading=value(f,"lessons_heading",100);
   config.lessons.intro=value(f,"lessons_intro",1200);
@@ -76,11 +84,9 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    const socials={...config.contact.socials,facebook:value(f,"facebook_url",1500),instagram:value(f,"instagram_url",1500)};
    if(f.has("youtube_url"))socials.youtube=value(f,"youtube_url",1500);
    if(f.has("tiktok_url"))socials.tiktok=value(f,"tiktok_url",1500);
+   if(f.has("x_url"))socials.x=value(f,"x_url",1500);
    for(const [platform,link] of Object.entries(socials)){
-    if(!link)continue;
-    let url:URL;
-    try{url=new URL(link)}catch{return back(request,id,"invalid")}
-    if(url.protocol!=="https:"||url.username||url.password||![platform+".com","www."+platform+".com","m."+platform+".com"].includes(url.hostname)||url.pathname==="/")return back(request,id,"invalid");
+    if(link&&!socialProfileUrl(platform,link))return back(request,id,"invalid");
    }
    config.contact.socials=socials;
   }

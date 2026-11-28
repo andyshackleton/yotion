@@ -8,13 +8,13 @@ export type WebsiteStatus = "draft"|"published";
 export interface WebsiteConfig {
  version: 1;
  branding: {schoolName:string;colour:BrandColour;logoUrl?:string;};
- hero: {eyebrow:string;headline:string;headlineAccent?:string;description:string;primaryCtaLabel:string;primaryCtaTarget:"#enquire";imageUrl?:string;};
- lessons: {heading:string;intro:string;items:Array<{id:string;title:string;description:string;price?:string}>;};
+ hero: {eyebrow:string;headline:string;customIntro?:boolean;assistantCtaLabel?:string;headlineAccent?:string;description:string;primaryCtaLabel:string;primaryCtaTarget:"#enquire";imageUrl?:string;};
+ lessons: {cardLayout?:boolean;heading:string;intro:string;items:Array<{id:string;title:string;description:string;price?:string}>;};
  instructor: {heading:string;name?:string;biography:string;photoUrl?:string;profileNoteHeading?:string;profileNote?:string;};
  teachingAreas: {heading:string;areas:string[];schedule?:string;};
  reviews: {heading:string;items:Array<{id:string;quote:string;attribution:string;theme?:string;milestone?:string;passDate?:string}>;};
  faq: {heading:string;items:Array<{id:string;question:string;answer:string}>;};
- contact: {heading:string;description:string;email:string;responseTime?:string;phone?:string;whatsapp?:string;socials?:{facebook?:string;instagram?:string;youtube?:string;tiktok?:string};};
+ contact: {heading:string;description:string;email:string;responseTime?:string;phone?:string;whatsapp?:string;socials?:{facebook?:string;instagram?:string;youtube?:string;tiktok?:string;x?:string};};
  assistant: {enabled:boolean;welcomeMessage?:string;knowledge?:Array<{id:string;topic:string;question:string;answer:string;approved:boolean}>;fallbackMessage?:string;unansweredQuestions?:string[];};
 }
 export const BRAND_COLOURS:readonly BrandColour[]=["green","blue","purple","charcoal","emerald","red","orange","amber","pink","burgundy","navy"];
@@ -38,4 +38,25 @@ export function isWebsiteConfig(value:unknown):value is WebsiteConfig {
  if(!value||typeof value!=="object")return false;
  const v=value as Partial<WebsiteConfig>;
  return v.version===1&&!!v.branding&&typeof v.branding.schoolName==="string"&&BRAND_COLOURS.includes(v.branding.colour)&&!!v.hero&&typeof v.hero.headline==="string"&&!!v.lessons&&Array.isArray(v.lessons.items)&&!!v.instructor&&!!v.teachingAreas&&Array.isArray(v.teachingAreas.areas)&&!!v.reviews&&Array.isArray(v.reviews.items)&&!!v.faq&&Array.isArray(v.faq.items)&&!!v.contact&&typeof v.contact.email==="string"&&!!v.assistant;
+}
+
+
+export const legacyHeroFollowUp = "Whether you're a complete beginner or finding your confidence again, let's talk about what would help you feel comfortable behind the wheel.";
+
+const profileHosts: Record<string, string[]> = {
+ facebook: ["facebook.com","www.facebook.com","m.facebook.com"],
+ instagram: ["instagram.com","www.instagram.com","m.instagram.com"],
+ youtube: ["youtube.com","www.youtube.com","m.youtube.com"],
+ tiktok: ["tiktok.com","www.tiktok.com","m.tiktok.com"],
+ x: ["x.com","www.x.com","twitter.com","www.twitter.com","mobile.twitter.com"],
+};
+
+export function socialProfileUrl(platform: string, value: string) {
+ if (!Object.hasOwn(profileHosts, platform)) return undefined;
+ try {
+  const url = new URL(value);
+  if(url.protocol === "https:" && !url.username && !url.password && !url.port &&
+    profileHosts[platform].includes(url.hostname) && url.pathname !== "/") return url.href;
+ } catch { /* Invalid URL. */ }
+ return undefined;
 }

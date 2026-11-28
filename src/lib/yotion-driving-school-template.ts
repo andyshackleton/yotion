@@ -1,6 +1,6 @@
 import {websiteKnowledge,matchKnowledge} from "./yotion-chat-knowledge";
 import {applySharedWebsitePolish,schoolNavigationLinks} from "./yotion-shared-website-polish";
-import type {WebsiteConfig} from "./yotion-website-config";
+import {legacyHeroFollowUp,socialProfileUrl,type WebsiteConfig} from "./yotion-website-config";
 import {greenlightOriginalHtml} from "./yotion-greenlight-original";
 const esc=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
 /** Preserve the entire original Greenlane design, media and interactions.
@@ -30,7 +30,11 @@ export function renderDrivingSchoolWebsite(c:WebsiteConfig,options:{published:bo
   ? esc(c.hero.headline)+'<br><em>'+esc(colouredHeadline)+'</em>'
   : heroParts?esc(heroParts[1])+'<br><em>'+esc(heroParts[2])+'</em>':fallbackWords.length>1?esc(fallbackWords.slice(0,splitAt).join(' '))+'<br><em>'+esc(fallbackWords.slice(splitAt).join(' '))+'</em>':esc(c.hero.headline);
  replace('Your road to<br><em>feeling confident.</em>',plainHeadline);
- replace('A calm start. A clear plan. Lessons that move at your pace.',esc(c.hero.description));
+ const originalIntro='<p class="lead">A calm start. A clear plan. Lessons that move at your pace.</p><p>'+legacyHeroFollowUp+'</p>';
+ if(c.hero.customIntro){
+  const paragraphs=c.hero.description.split(/\r?\n[ \t]*\r?\n/).map(text=>text.trim()).filter(Boolean);
+  replace(originalIntro,paragraphs.map((paragraph,index)=>'<p'+(index===0?' class="lead"':'')+'>'+esc(paragraph).replace(/\r?\n/g,"<br>")+'</p>').join(""));
+ }else replace('A calm start. A clear plan. Lessons that move at your pace.',esc(c.hero.description));
  replace('AUTOMATIC DRIVING LESSONS IN LIVERPOOL',esc(c.hero.eyebrow));
  replace('Ask about your first lesson →',esc(c.hero.primaryCtaLabel?.trim()||"Contact Us")+' <span class="cta-arrow" aria-hidden="true">→</span>');
  replace('Ask about lessons →','Contact Us');
@@ -69,13 +73,10 @@ export function renderDrivingSchoolWebsite(c:WebsiteConfig,options:{published:bo
   if(open<0||close<=open)return;
   page=page.slice(0,open)+transform(page.slice(open,close))+page.slice(close);
  };
+ const socialLabels: Record<string,string>={facebook:"Facebook",instagram:"Instagram",youtube:"YouTube",tiktok:"TikTok",x:"X"};
  const socialLinks = Object.entries(c.contact.socials||{}).flatMap(([platform,link])=>{
-  if(!link||!["facebook","instagram","youtube","tiktok"].includes(platform))return [];
-  try{
-   const url=new URL(link);
-   if(url.protocol!=="https:"||url.username||url.password||![platform+".com","www."+platform+".com","m."+platform+".com"].includes(url.hostname)||url.pathname==="/")return [];
-   return ['<a href="'+esc(url.href)+'">'+(platform==="facebook"?"Facebook":platform==="instagram"?"Instagram":platform==="youtube"?"YouTube":"TikTok")+'</a>'];
-  }catch{return []}
+  const url=link&&socialProfileUrl(platform,link);
+  return url ? ['<a href="'+esc(url)+'">'+socialLabels[platform]+'</a>'] : [];
  });
  if(socialLinks.length)replace('</footer>','<div class="wrap" style="padding-block:12px"><nav aria-label="Social profiles" style="display:flex;gap:16px">'+socialLinks.join("")+'</nav></div></footer>');
  replace("Let's see what<br>could work for you.",esc(c.contact.heading||"Contact us"));
@@ -87,13 +88,18 @@ export function renderDrivingSchoolWebsite(c:WebsiteConfig,options:{published:bo
    const price=item.price?.trim()||'';
    const formatted=price.match(/^(.*?)\s*(\/\s*(?:hour|hr|lesson))$/i);
    const priceHtml=price?'<div class="sample-price">'+esc(formatted?formatted[1].trim():price)+(formatted?' <small>'+esc(formatted[2])+'</small>':'')+'</div>':'';
-   return '<div class="lesson-option">'+'<h4>'+esc(item.title)+'</h4>'+priceHtml+(item.description?'<p class="sample-info">'+esc(item.description)+'</p>':'')+'</div>';
+   const description=item.description?'<p class="sample-info">'+esc(item.description)+'</p>':'';
+   return c.lessons.cardLayout
+    ? '<article class="outcome"><h3>'+esc(item.title)+'</h3>'+priceHtml+description+'</article>'
+    : '<div class="lesson-option"><h4>'+esc(item.title)+'</h4>'+priceHtml+description+'</div>';
   }).join('');
   const cards=[
-   '<article class="outcome"><h3>'+esc(c.lessons.heading||"Driving lessons")+'</h3>'+(c.lessons.intro?'<p class="sample-info">'+esc(c.lessons.intro)+'</p>':'')+lessonLines+'</article>',
+   c.lessons.cardLayout ? lessonLines : '<article class="outcome"><h3>'+esc(c.lessons.heading||"Driving lessons")+'</h3>'+(c.lessons.intro?'<p class="sample-info">'+esc(c.lessons.intro)+'</p>':'')+lessonLines+'</article>',
    '<article class="outcome"><h3>'+esc(c.teachingAreas.heading)+'</h3><p class="sample-info">'+(c.teachingAreas.areas.length?c.teachingAreas.areas.map(esc).join(' · '):'Ask the instructor to confirm coverage.')+'</p><p class="fine">Pickup coverage must be confirmed before booking.</p></article>',
    '<article class="outcome" id="teaching-schedule"><h3>When we teach</h3><p class="sample-info">'+esc(c.teachingAreas.schedule?.trim()||'Teaching days and times to be confirmed.')+'</p><p class="fine">This is not live availability. Please enquire to confirm a suitable time.</p></article>'
   ].join('');
+  if(c.lessons.cardLayout)html=html.replace('<div class="eyebrow">KNOW WHAT TO EXPECT</div><h2>Simple lessons. Clear prices.</h2>',
+    '<div class="eyebrow">'+esc(c.lessons.heading)+'</div><h2>'+esc(c.lessons.intro)+'</h2>');
   return html
    .replace(/<div class="outcome-grid">[\s\S]*?<\/div><\/div><\/section>$/,
     '<div class="outcome-grid">'+cards+'</div></div></section>');
@@ -144,6 +150,23 @@ export function renderDrivingSchoolWebsite(c:WebsiteConfig,options:{published:bo
  const responseTime=c.contact.responseTime?.trim();
  replace('<p class="fine">This is a demonstration school. Use fictional details. The form prepares a message in your browser; it does not send it.</p>',
   '<p class="fine">'+esc(responseTime||'Response times vary with the teaching schedule.')+(!options.published?' This preview keeps your enquiry on this page.':'')+'</p>');
+ const dayNames=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+ const dayParts=["Morning","Afternoon","Evening"];
+ const dayPicker='<fieldset class="lesson-availability"><legend>Preferred lesson times (optional)</legend><p>Choose days and times that suit you.</p>'
+  +'<label class="availability-flex"><input type="checkbox" data-time-flexible> I’m flexible</label>'
+  +dayNames.map(day=>'<div class="availability-day"><label><input type="checkbox" data-lesson-day="'+day+'"> '+day+'</label>'
+   +'<div class="availability-parts" role="group" aria-label="'+day+' times">'+dayParts.map(part=>'<label><input type="checkbox" value="'+part+'"> '+part+'</label>').join("")+'</div></div>').join("")
+  +'</fieldset>';
+ page=page.replace(/<div><label for="time">Preferred time<\/label><select id="time">[\s\S]*?<\/select><\/div><\/div>/,()=>'</div>'+dayPicker);
+ replace('e.g. a nervous beginner, or returning after a break','e.g. I’m a nervous beginner, or I finish work at 6 pm on Tuesdays.');
+ replace('</head>','<style>.lesson-availability{margin:1rem 0;border:1px solid var(--line);border-radius:12px;padding:.75rem 1rem;min-width:0}.lesson-availability legend{font-weight:700;padding-inline:.35rem}.lesson-availability p{margin:0 0 .6rem}.lesson-availability label{display:flex;align-items:center;gap:.45rem;margin:.2rem 0;font-weight:400}.lesson-availability input{width:auto;margin:0}.availability-day{padding:.32rem 0;border-top:1px solid var(--line)}.availability-parts{display:none;flex-wrap:wrap;gap:.15rem .85rem;padding-left:1.15rem}.availability-day:has([data-lesson-day]:checked) .availability-parts{display:flex}.lesson-availability:has([data-time-flexible]:checked) .availability-day{display:none}</style></head>');
+ const availabilitySummary=`function preferredTimes(form){
+  if(form.querySelector("[data-time-flexible]").checked)return "Flexible";
+  return Array.from(form.querySelectorAll("[data-lesson-day]:checked")).map(day=>{
+    const parts=Array.from(day.closest(".availability-day").querySelectorAll(".availability-parts input:checked"),part=>part.value.toLowerCase());
+    return day.dataset.lessonDay + (parts.length ? ": " + parts.join(", ") : ": any time");
+  }).join("; ");
+ }`;
  if(options.published){
   replace('id="sample-form"','id="yotion-live-enquiry" method="post"');
   replace('<button class="btn full">Review my enquiry →</button>','<span hidden><label for="enquiry-website">Leave this blank</label><input id="enquiry-website" tabindex="-1" autocomplete="off"></span><button class="btn full">Send my enquiry</button><p id="yotion-live-enquiry-status" role="status" aria-live="polite"></p>');
@@ -154,6 +177,7 @@ export function renderDrivingSchoolWebsite(c:WebsiteConfig,options:{published:bo
   replace('id="pickup" required','id="pickup" maxlength="100" required');
   replace('</body>',`<script>
   (() => {
+    ${availabilitySummary}
     const form = document.getElementById("yotion-live-enquiry");
     const status = document.getElementById("yotion-live-enquiry-status");
     const button = form.querySelector('button');
@@ -162,8 +186,9 @@ export function renderDrivingSchoolWebsite(c:WebsiteConfig,options:{published:bo
       if (!form.reportValidity() || button.disabled) return;
       button.disabled = true;
       status.textContent = "Sending your enquiry…";
-      const fields = ["learner-name","learner-email","pickup","experience","time","learner-notes","enquiry-website"];
+      const fields = ["learner-name","learner-email","pickup","experience","learner-notes","enquiry-website"];
       const details = Object.fromEntries(fields.map(id => [id, document.getElementById(id).value]));
+      details.time = preferredTimes(form);
       try {
         const response = await fetch("/api/website-enquiry", {
           method: "POST",
@@ -189,7 +214,21 @@ export function renderDrivingSchoolWebsite(c:WebsiteConfig,options:{published:bo
  page=page.replace('id="sample-form"','id="yotion-demo-enquiry"');
  page=page.replace('Review my enquiry →</button>','Send my enquiry <span class="cta-arrow">→</span></button><p id="yotion-enquiry-confirmation" role="status" hidden>In a live website, this enquiry would be sent to the driving school.</p>');
  page=page.replace('No payment or account needed.','Demonstration only — no details are sent or saved.');
- const demoScript='<script>(function(){var f=document.getElementById("yotion-demo-enquiry");if(!f)return;f.addEventListener("submit",function(e){e.preventDefault();if(!f.reportValidity())return;var n=document.getElementById("yotion-enquiry-confirmation");n.hidden=false;n.scrollIntoView({behavior:"smooth",block:"nearest"});});})();</script>';
+ const demoScript=`<script>(() => {
+  ${availabilitySummary}
+  const form=document.getElementById("yotion-demo-enquiry");
+  if(!form)return;
+  form.addEventListener("submit",event=>{
+   event.preventDefault();
+   if(!form.reportValidity())return;
+   const notice=document.getElementById("yotion-enquiry-confirmation");
+   const preferred=preferredTimes(form);
+   notice.textContent="In a live website, this enquiry would be sent to the driving school."
+    + (preferred ? " Preferred lesson times: " + preferred + "." : "");
+   notice.hidden=false;
+   notice.scrollIntoView({behavior:"smooth",block:"nearest"});
+  });
+ })();</script>`;
  replace('</body>',demoScript+'</body>');
 
  }
@@ -203,6 +242,10 @@ export function renderDrivingSchoolWebsite(c:WebsiteConfig,options:{published:bo
  page=page.replace(/(<span class="chat-avatar" aria-hidden="true">)[^<]*(<\/span>)/,(_,open,close)=>open+esc(initial)+close);
  const shortBrand=esc(c.branding.schoolName.trim().split(/\s+/)[0]||c.branding.schoolName);
  page=page.replace(/Ask Greenlane/g,()=> 'Ask '+shortBrand);
+ if(c.hero.assistantCtaLabel?.trim()){
+  page=page.replace(/(<button class="hero-chat-link" data-open-chat>)[^<]*(<\/button>)/,
+   (_,opening,closing)=>opening+esc(c.hero.assistantCtaLabel!.trim())+' →'+closing);
+ }
  const iconColour:Record<string,string>={green:"#087f78",blue:"#0d397a",purple:"#6840a0",charcoal:"#333c43",emerald:"#087e60",red:"#b43e47",orange:"#bd5a26",amber:"#a66c11",pink:"#b6467a",burgundy:"#762e48",navy:"#1e4267"};
  const faviconColour=iconColour[c.branding.colour]||"#087f78";
  const icon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="'+faviconColour+'"/><text x="32" y="46" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="42" fill="white">'+esc(initial)+'</text></svg>';
