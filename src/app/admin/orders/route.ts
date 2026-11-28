@@ -1,5 +1,5 @@
 import { adminIcon } from "../../../lib/yotion-admin-icons";
-import { queueFilters, queueSearch, queueStyles } from "../../../lib/yotion-admin-queue";
+import { queueSearch, queueStyles } from "../../../lib/yotion-admin-queue";
 import { adminShell } from "../../../lib/yotion-admin-shell";
 import { itinerarySteps, itineraryTasks, readItinerary, taskOwner, taskStatus } from "../../../lib/yotion-order-itinerary";
 import { briefSections } from "../../../lib/yotion-website-brief";
@@ -19,39 +19,39 @@ function render(body: string, status = 200) {
     styles: `${queueStyles}
   h1,h2,h3{margin:0;line-height:1.2;letter-spacing:-.025em}h2{font-size:1.3rem}h3{font-size:1.1rem}
   .admin-shell .admin-content.admin-content--orders{max-width:none;padding:0}
-  .order-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(17rem,22rem);min-height:calc(100vh - 56px)}
-  .order-workspace:not(:has(.order-detail)){grid-template-columns:minmax(0,1fr)}
-  .order-queue{min-width:0;padding:clamp(1rem,2.6vw,2rem)}
-  .order-queue .queue-header{margin-bottom:.65rem}
-  .order-queue .admin-heading{font-size:clamp(1.7rem,3vw,2.15rem);font-weight:700}
-  .order-queue .views{display:flex;gap:1.05rem;border-bottom:1px solid var(--yotion-line);margin-bottom:.95rem}
-  .views a{text-decoration:none;border-bottom:2px solid transparent;font-size:.94rem;color:var(--yotion-muted)}
+  .order-workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(17rem,25vw,28rem);min-height:calc(100dvh - var(--admin-header-height))}
+  .order-queue{min-width:0;padding:1.5rem clamp(1rem,1.8vw,2rem)}
+  .order-queue .queue-header{margin-bottom:.85rem}
+  .order-queue .admin-heading{font-size:clamp(1.75rem,3vw,2.25rem);font-weight:700}
+  .order-queue .views{display:flex;gap:1.05rem;border-bottom:1px solid var(--yotion-line);margin-bottom:1.65rem}
+  .views a{text-decoration:none;border-bottom:2px solid transparent;font-size:1.0625rem;color:var(--yotion-muted)}
   .views a[aria-current]{font-weight:700;color:var(--yotion-ink);border-color:var(--yotion-green)}
-  .order-toolbar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:0 0 .85rem}
-  .order-toolbar form{display:flex;gap:.4rem;align-items:center;flex:1 1 13rem;min-width:0}
-  .order-toolbar .queue-filters{margin:0;gap:.3rem}.order-toolbar .queue-filter{min-height:34px;font-size:.82rem}
-  .order-toolbar .queue-link{min-height:38px}
+  .order-toolbar{display:flex;flex-wrap:wrap;gap:.75rem 1.4rem;align-items:center;margin:0 0 1.8rem}
+  .order-toolbar form{display:flex;gap:.4rem;align-items:center;flex:0 1 20.75rem;min-width:0}
+  .order-toolbar .queue-filters{margin:0;gap:.65rem}.order-toolbar .queue-filter{min-height:40px;font-size:1rem;padding-inline:.8rem}
+  .order-toolbar .queue-filter.selected{background:var(--yotion-green);color:#fff;border-color:var(--yotion-green)}
+  .order-toolbar .queue-search input{min-height:40px;border-color:#aeb9b5;border-radius:8px;font-size:1.0625rem}
+  .order-search-button{position:absolute;clip-path:inset(50%)}
+  .order-search-button:focus-visible{position:static;clip-path:none}
   .table-scroll{overflow-x:auto}
-  .orders-table{width:100%;min-width:33rem;border-collapse:collapse;text-align:left;table-layout:fixed;font-size:.91rem}
-  .orders-table :is(th,td){border-block-end:1px solid var(--yotion-line);padding:.65rem .6rem;vertical-align:middle;overflow-wrap:anywhere}
-  .orders-table th{border-block-start:1px solid var(--yotion-line);font-size:.85rem;font-weight:700}
-  .orders-table th:first-child{width:32%}.orders-table th:nth-child(2){width:23%}.orders-table th:nth-child(3){width:13%}.orders-table th:last-child{width:32%}
-  .orders-table .amount{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .orders-table{width:100%;min-width:29rem;border-collapse:collapse;text-align:left;table-layout:fixed;font-size:1.0625rem}
+  .orders-table :is(th,td){border-block-end:1px solid var(--yotion-line);padding:.95rem .7rem;vertical-align:middle;overflow-wrap:anywhere}
+  .orders-table th{border-block-start:1px solid var(--yotion-line);font-size:1.0625rem;font-weight:700}
+  .orders-table th:first-child{width:32%}.orders-table th:nth-child(2){width:28%}.orders-table th:nth-child(3){width:16%}.orders-table th:last-child{width:24%}
+  .orders-table .amount{text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
   .orders-table tr.selected{background:#e9f2e5}.orders-table tr.selected td:first-child{box-shadow:inset 3px 0 var(--yotion-green)}
   .orders-table tbody tr:hover{background:#f4f8f0}.orders-table tbody tr.selected:hover{background:#e9f2e5}
-  .order-name{color:var(--yotion-ink);text-decoration:none;font-weight:700}.order-name:hover{text-decoration:underline}
-  .badge{display:inline-block;width:fit-content;padding:.17rem .47rem;border-radius:999px;font-size:.8rem;font-weight:700;background:#eaf0e8;color:#274a3b}
-  .badge.wait{background:#f6efdc;color:#613d14}.badge.blocked{background:#fae6e1;color:#792f23}
-  .order-queue .queue-count{margin:.6rem .6rem 0}
-  .order-detail{scroll-margin-top:56px;background:#f3f7ef;border-left:1px solid var(--yotion-line);padding:clamp(1rem,2.4vw,1.65rem);min-width:0}
-  .order-detail h2{font-size:1.5rem;font-weight:700;overflow-wrap:anywhere}
-  .order-detail h3{font-size:.94rem;font-weight:700;margin:0 0 .4rem}
+  .order-name{color:var(--yotion-ink);text-decoration:none}.order-name:hover{text-decoration:underline}
+  .admin-content .orders-table .badge{display:inline-block;width:fit-content;padding:.17rem .47rem;border-radius:999px;font-size:.875rem;font-weight:400;background:#edf0ee;color:#274a3b}
+  .orders-table .badge.wait{background:#e9ecea}.orders-table .badge.blocked{background:#edf0b3;color:#46491c}.orders-table .badge.launched{background:#e0efda}
+  .order-detail{scroll-margin-top:var(--admin-header-height);background:#f2f7ef;border-left:1px solid var(--yotion-line);padding:1.8rem 1.5rem;min-width:0}
+  .admin-content .order-detail h2{font-size:1.75rem;font-weight:700;overflow-wrap:anywhere}
+  .admin-content .order-detail h3{font-size:1rem;font-weight:700;margin:0 0 .55rem;color:var(--yotion-muted)}
   .order-detail dl{margin:.6rem 0}.order-detail dt{font-weight:700;font-size:.85rem}.order-detail dd{margin:0 0 .55rem;overflow-wrap:anywhere;white-space:pre-wrap}
-  .detail-summary{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.65rem;align-items:baseline}
-  .detail-summary dt{color:var(--yotion-muted)}.detail-summary dd{margin:0}
-  .detail-next,.detail-section{border-top:1px solid var(--yotion-line);margin-top:1rem;padding-top:.85rem}
-  .detail-next p{margin:.25rem 0 .7rem;overflow-wrap:anywhere}
-  .detail-next h3,.detail-next .queue-link{display:flex;align-items:center;gap:.4rem}.detail-next svg{flex:none}
+  .detail-summary{margin-top:1.55rem;font-size:1.125rem}.detail-summary p{margin:.3rem 0}
+  .detail-next,.detail-section{border-top:1px solid var(--yotion-line);margin-top:1.8rem;padding-top:1rem}
+  .detail-next p{margin:.25rem 0 1rem;overflow-wrap:anywhere;font-size:1.125rem}
+  .detail-next h3,.detail-next .queue-link{display:flex;align-items:center;gap:.55rem}.admin-content .detail-next .queue-link{width:fit-content;border-color:var(--yotion-green);margin-top:1rem;min-height:42px;font-size:1.0625rem;padding-inline:1rem}.detail-next svg{flex:none}
   .detail-section details{margin:.6rem 0}.detail-section summary{cursor:pointer;font-weight:700;font-size:.9rem}
   .detail-section p{overflow-wrap:anywhere}.metadata{color:var(--yotion-muted);font-size:.84rem;overflow-wrap:anywhere}
   .actions{display:flex;gap:.5rem;flex-wrap:wrap}.actions:empty{display:none}
@@ -62,7 +62,7 @@ function render(body: string, status = 200) {
   select,input,textarea{min-width:0;width:100%;border:1px solid #8ba295;border-radius:5px;padding:.45rem;color:var(--yotion-ink);background:#fff}
   textarea{min-height:5rem;resize:vertical}.reply label,.task-edit label{font-size:.9rem}
   .order-messages{list-style:none;padding:0}.order-messages li{border-bottom:1px solid var(--yotion-line);padding:.55rem 0}.order-messages time{display:block;font-size:.85rem;color:var(--yotion-muted)}.order-messages p{white-space:pre-wrap;overflow-wrap:anywhere}
-  @media(max-width:1090px){.order-workspace{grid-template-columns:1fr}.order-detail{border-left:0;border-top:1px solid var(--yotion-line)}}
+  @media(max-width:960px){.order-workspace{grid-template-columns:1fr}.order-detail{border-left:0;border-top:1px solid var(--yotion-line)}}
   `,
   }), {
     status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY" },
@@ -93,8 +93,6 @@ export async function GET(request: NextRequest) {
     if (search) params.set("q", search);
     return "/admin/orders" + (params.size ? "?" + params : "");
   };
-  const testCount = (data ?? []).filter(isTest).length;
-  const liveCount = (data ?? []).length - testCount;
   const orderRows = await Promise.all((data ?? []).filter((order: Record<string, unknown>) => isTest(order) === viewTest)
     .map(async (order: Record<string, unknown>) => {
     const reference = String(order.order_reference);
@@ -112,7 +110,7 @@ export async function GET(request: NextRequest) {
     const stage = !submitted ? "Awaiting details" : tasks.some(task => task.status === "blocked") ? "Blocked" :
       tasks.every(task => task.status === "complete") ? "Launched" : tasks.some(task => task.task === "review" && task.status === "active") ?
         "Ready for review" : tasks.some(task => task.status === "active") ? "In progress" : "Details received";
-    const stageClass = stage === "Blocked" ? "blocked" : !submitted ? "wait" : "";
+    const stageClass = stage === "Launched" ? "launched" : !submitted ? "wait" : "";
     const controls = itinerary ? `<details><summary>Launch tasks</summary>
       ${tasks.map(task => {
         const id = `${reference}-${task.task}`;
@@ -129,12 +127,10 @@ export async function GET(request: NextRequest) {
     const retries = `<form method="post" class="actions"><input type="hidden" name="reference" value="${reference}">
       ${order.welcome_sent_at ? "" : '<button name="action" value="welcome">Retry welcome email</button>'}
       ${submitted && !order.progress_sent_at ? '<button name="action" value="progress">Retry progress email</button>' : ""}</form>`;
-    const messages = submitted ? `<details><summary>Order messages</summary>
-      ${reference === expanded ? renderOrderMessages(await orderMessages(null, reference), "Customer") : ""}
-      <form method="post" class="reply"><input type="hidden" name="reference" value="${reference}">
+    const reply = submitted ? `<form method="post" class="reply"><input type="hidden" name="reference" value="${reference}">
       <label for="message-${reference}">Reply to customer</label>
       <textarea id="message-${reference}" name="message" maxlength="2000" required></textarea>
-      <button name="action" value="message">Post reply</button></form></details>` : "";
+      <button name="action" value="message">Post reply</button></form>` : "";
     const date = new Date(String(order.created_at ?? ""));
     const when = Number.isNaN(date.getTime()) ? "—" : displayDate.format(date);
     const missingEmail = !order.welcome_sent_at || (submitted && !order.progress_sent_at);
@@ -142,17 +138,17 @@ export async function GET(request: NextRequest) {
     const group = stage === "Launched" && !missingEmail ? "launched" :
       priority <= 1 ? "action" : !submitted ? "waiting" : "active";
     const searchText = [details.school, order.customer_email, order.order_reference, orderPlan(String(order.plan))].join(" ").toLowerCase();
-    return { reference, priority, group, searchText, stage, stageClass, missingEmail, when,
+    return { reference, priority, group, searchText, stage, stageClass: group === "action" ? "blocked" : stageClass, missingEmail, when,
       school: esc(details.school || order.customer_email || "School name pending"), email: esc(order.customer_email),
       plan: orderPlan(String(order.plan)), amount: money(Number(order.amount_paid)), submitted,
-      summary, controls, messages, retries,
+      summary, controls, reply, retries,
       welcomeSent: Boolean(order.welcome_sent_at), progressSent: Boolean(order.progress_sent_at),
       next: tasks.find(task => task.status === "blocked") ?? tasks.find(task => task.status === "active") ?? tasks.find(task => task.status !== "complete"),
     };
   }));
   const visible = orderRows.filter(row => (filter === "all" || row.group === filter) && row.searchText.includes(query.toLowerCase()))
     .sort((a,b) => a.priority - b.priority);
-  const selected = orderRows.find(row => row.reference === expanded);
+  const selected = visible.find(row => row.reference === expanded) ?? visible[0];
   const rowHtml = visible.map(row => {
     const href = new URL(queueUrl(filter), request.url);
     href.searchParams.set("order", row.reference);
@@ -161,45 +157,47 @@ export async function GET(request: NextRequest) {
     return `<tr${active ? ' class="selected"' : ""}>
       <td><a class="order-name" href="${esc(href.pathname + href.search + href.hash)}"${active ? ' aria-current="true"' : ""}>${row.school}</a></td>
       <td>${row.plan}</td><td class="amount">${row.amount}</td>
-      <td><span class="badge ${row.stageClass}">${row.stage}</span></td></tr>`;
+      <td><span class="badge ${row.stageClass}">${row.stageClass === "blocked" ? "Needs attention" : row.stage}</span></td></tr>`;
   }).join("");
+  const selectedMessages = selected?.submitted ? renderOrderMessages(await orderMessages(null, selected.reference), "Customer") : "";
   const detail = selected ? `<aside class="order-detail" id="order-${esc(selected.reference)}" aria-labelledby="selected-order-title">
     <h2 id="selected-order-title">${selected.school}</h2>
-    <dl class="detail-summary"><dt>Plan</dt><dd>${selected.plan}</dd><dt>Paid</dt><dd>${selected.amount}</dd>
-      <dt>Placed</dt><dd>${selected.when}</dd><dt>Contact</dt><dd>${selected.email}</dd></dl>
-    <span class="badge ${selected.stageClass}">${selected.stage}</span>
-    <section class="detail-next"><h3>${selected.stage === "Blocked" || selected.missingEmail ? adminIcon("attention") : ""}Next action</h3>
+    <section class="detail-summary"><h3>Order details</h3>
+      <p>${selected.plan}</p><p>${selected.amount} paid</p></section>
+    <section class="detail-next"><h3>${adminIcon("attention")} Next action</h3>
       <p>${selected.next ? esc(selected.next.title) : selected.submitted ? "All launch tasks are complete." : "Waiting for the customer’s website details."}</p>
       ${selected.next?.note ? `<p>${esc(selected.next.note)}</p>` : ""}
-      ${selected.submitted ? `<a class="queue-link" href="#website-brief">${adminIcon("brief")} View website brief</a>` : ""}</section>
-    <section class="detail-section" id="website-brief"><h3>Website brief</h3>
-      ${selected.submitted ? selected.summary || "<p>No brief details available.</p>" : "<p>Details will appear here after the customer submits their brief.</p>"}</section>
-    <section class="detail-section"><h3>Order activity</h3>${selected.controls}${selected.messages}
+      <details><summary class="queue-link">${adminIcon("brief")} View website brief</summary>
+        ${selected.submitted ? selected.summary || "<p>No brief details available.</p>" : "<p>Details will appear here after the customer submits their brief.</p>"}</details>
+    </section>
+    <details class="detail-section"><summary>Order activity</summary>
+      <p class="metadata">${selected.when} · ${selected.email}</p>${selected.controls}
+      ${selected.reply ? `<details><summary>Order messages</summary>${selectedMessages}${selected.reply}</details>` : ""}
       <details${selected.missingEmail ? " open" : ""}><summary>Email delivery</summary>
         <p class="metadata">Welcome · ${selected.welcomeSent ? "Sent" : "Not sent"}<br>Progress · ${selected.progressSent ? "Sent" : "Not sent"}</p>${selected.retries}</details>
-      <p class="metadata">Order reference · ${esc(selected.reference)}</p></section>
-  </aside>` : "";
-  const metrics = [
-    { key:"all", label:"All orders", value:orderRows.length },
-    { key:"action", label:"Needs attention", value:orderRows.filter(row => row.group === "action").length },
-    { key:"waiting", label:"Awaiting customer details", value:orderRows.filter(row => row.group === "waiting").length },
-    { key:"launched", label:"Launched", value:orderRows.filter(row => row.group === "launched").length },
+      <p class="metadata">Order reference · ${esc(selected.reference)}</p></details>
+  </aside>` : `<aside class="order-detail"><h2>Order details</h2><p>Details will appear here when there are orders to show.</p></aside>`;
+  const filters = [
+    { key: "all", label: "All" },
+    { key: "action", label: "Needs attention" },
+    { key: "waiting", label: "Awaiting details" },
   ];
+  if (filter === "launched") filters.push({ key: "launched", label: "Launched" });
   return render(`<div class="order-workspace"><section class="order-queue" aria-labelledby="paid-orders-title">
-    <div class="queue-header"><h1 class="admin-heading" id="paid-orders-title">Paid orders</h1>
-      <a class="queue-link" href="${esc(queueUrl(filter))}">Refresh</a></div>
+    <div class="queue-header"><h1 class="admin-heading" id="paid-orders-title">Paid orders</h1></div>
     <nav class="views" aria-label="Order views">
-      <a href="${esc(queueUrl("all", false, ""))}"${!viewTest ? ' aria-current="page"' : ""}>Orders (${liveCount})</a>
-      <a href="${esc(queueUrl("all", true, ""))}"${viewTest ? ' aria-current="page"' : ""}>Test orders (${testCount})</a>
+      <a href="${esc(queueUrl("all", false, ""))}"${!viewTest ? ' aria-current="page"' : ""}>Orders</a>
+      <a href="${esc(queueUrl("all", true, ""))}"${viewTest ? ' aria-current="page"' : ""}>Test orders</a>
     </nav>
     <div class="order-toolbar"><form method="get" action="/admin/orders">
       ${viewTest ? '<input type="hidden" name="view" value="test">' : ""}${filter === "all" ? "" : `<input type="hidden" name="filter" value="${filter}">`}
-      ${queueSearch("Search orders", query, "Search orders")}<button class="queue-link" type="submit">Search</button>
-    </form>${queueFilters(metrics.map(item => ({ label:item.label,value:item.value,href:queueUrl(item.key),selected:item.key === filter,attention:item.key==="action"&&item.value>0 })))}</div>
+      ${queueSearch("Search orders", query, "Search orders")}<button class="queue-link order-search-button" type="submit">Search</button>
+    </form><nav class="queue-filters" aria-label="Filter orders">${filters.map(item =>
+      `<a href="${esc(queueUrl(item.key))}" class="queue-filter${item.key === filter ? " selected" : ""}"${item.key === filter ? ' aria-current="true"' : ""}>${item.label}</a>`).join("")}</nav></div>
     ${message ? `<p class="queue-notice" role="status">${message}</p>` : ""}
     ${rowHtml ? `<div class="table-scroll"><table class="orders-table" aria-label="${viewTest ? "Test orders" : "Customer orders"}">
       <thead><tr><th scope="col">Driving school</th><th scope="col">Plan</th><th scope="col" class="amount">Paid</th><th scope="col">Status</th></tr></thead>
-      <tbody>${rowHtml}</tbody></table></div><p class="queue-count">${visible.length} of ${orderRows.length} orders</p>` :
+      <tbody>${rowHtml}</tbody></table></div>` :
       `<div class="queue-panel queue-empty"><h2>${orderRows.length ? "No matching orders" : viewTest ? "No test orders yet" : "No paid orders yet"}</h2>
       <p>${orderRows.length ? `<a href="${esc(queueUrl("all",viewTest,""))}">Clear search and filters</a>` : viewTest ? "Stripe test purchases will appear here." : "Customer purchases appear here as soon as Stripe confirms payment."}</p></div>`}
   </section>${detail}</div>`);

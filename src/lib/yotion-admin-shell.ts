@@ -14,7 +14,7 @@ const shellStyles = `
   :root{
     --yotion-ink:#172e2b;--yotion-green:#175e4c;--yotion-deep:#203a34;--yotion-accent:#cfe77a;
     --yotion-muted:#52665b;--yotion-line:#dce6dd;--yotion-paper:#f2f5ef;--yotion-surface:#fff;
-    --yotion-font:Arial,sans-serif;--yotion-control-size:.9375rem;
+    --admin-header-height:70px;--yotion-font:Arial,sans-serif;--yotion-control-size:.9375rem;
     --yotion-radius:12px;--yotion-shadow:0 1px 2px #172e2b0c,0 3px 10px #172e2b08
   }
   *{box-sizing:border-box}
@@ -22,25 +22,26 @@ const shellStyles = `
   .yotion-admin :focus-visible{outline:3px solid #37836d;outline-offset:3px}
   .yotion-admin .admin-skip{position:absolute;top:-8rem;left:1rem;z-index:20;background:white;color:var(--yotion-green);padding:.55rem .9rem}
   .yotion-admin .admin-skip:focus{top:1rem}
-  .admin-shell{display:grid;grid-template-columns:12rem minmax(0,1fr);min-height:calc(100vh - 56px);background:#fff}
-  .admin-shell .admin-sidebar{position:sticky;top:56px;height:calc(100dvh - 56px);overflow:auto;background:#fff;color:var(--yotion-ink);border-right:1px solid var(--yotion-line);
-    padding:1.1rem .65rem;display:flex;flex-direction:column;gap:1rem}
-  .admin-topbar .admin-brand,.admin-access .admin-brand{display:inline-flex;align-items:center;gap:.7rem;color:inherit;text-decoration:none;font:700 1.25rem/1.2 var(--yotion-font);letter-spacing:-.025em}
+  .admin-shell{display:grid;grid-template-columns:clamp(11rem,14vw,14rem) minmax(0,1fr);min-height:calc(100vh - var(--admin-header-height));background:#fff}
+  .admin-shell .admin-sidebar{position:sticky;top:var(--admin-header-height);height:calc(100dvh - var(--admin-header-height));overflow:auto;background:#fff;color:var(--yotion-ink);border-right:1px solid var(--yotion-line);
+    padding:1.65rem 0 1rem .3rem;display:flex;flex-direction:column;gap:1rem}
+  .admin-topbar .admin-brand,.admin-access .admin-brand{display:inline-flex;align-items:center;gap:.7rem;color:inherit;text-decoration:none;font:700 1.75rem/1.2 var(--yotion-font);letter-spacing:-.025em}
   .admin-sidebar .admin-brand{padding:.1rem .55rem 1.25rem;border-bottom:1px solid var(--yotion-line)}
   .admin-brand img{display:block;flex:none;width:36px;height:36px;background:#eff5e9;border-radius:9px;padding:5px}
   .admin-brand small{display:block;margin-top:.18rem;font:400 .8rem/1.3 var(--yotion-font);letter-spacing:0;color:var(--yotion-muted)}
   .admin-sidebar .admin-primary-nav{display:grid;gap:.28rem;margin:0}
-  .admin-sidebar .admin-primary-nav a{display:flex;align-items:center;gap:.65rem;min-height:42px;padding:.55rem .7rem;
-    color:var(--yotion-muted);background:transparent;border:1px solid transparent;text-decoration:none;border-radius:7px;font:400 .92rem/1.35 var(--yotion-font)}
-  .admin-primary-nav svg{width:18px;height:18px;flex:none}
-  .admin-sidebar .admin-primary-nav a[aria-current]{color:var(--yotion-green);background:#eaf2e8;border-color:#d9e7d9;box-shadow:inset 3px 0 var(--yotion-green);font-weight:700}
+  .admin-sidebar .admin-primary-nav a{display:flex;align-items:center;gap:.65rem;min-height:44px;padding:.55rem 1.1rem;
+    color:var(--yotion-muted);background:transparent;border:1px solid transparent;text-decoration:none;border-radius:0;font:400 1.0625rem/1.35 var(--yotion-font)}
+  .admin-primary-nav svg{width:22px;height:22px;flex:none}
+  .admin-sidebar .admin-primary-nav a[aria-current]{color:var(--yotion-green);background:#eaf2e8;border-color:transparent;box-shadow:inset 3px 0 var(--yotion-green);font-weight:700}
   .admin-sidebar .admin-primary-nav a:hover:not([aria-current]){background:#edf3e9}
   .admin-sidebar :focus-visible{outline-color:var(--yotion-accent)}
   .admin-sign-out{margin:0}
-  .admin-topbar .admin-sign-out button{display:inline-flex;align-items:center;gap:.45rem;min-height:36px;margin:0;padding:.3rem .5rem;background:transparent;color:var(--yotion-muted);border:0;border-radius:6px;font:400 .9rem var(--yotion-font);cursor:pointer}
+  .admin-topbar .admin-sign-out button{display:inline-flex;align-items:center;gap:.8rem;min-height:36px;margin:0;padding:.3rem 0;background:transparent;color:var(--yotion-muted);border:0;border-radius:6px;font:400 1rem var(--yotion-font);cursor:pointer}
+  .admin-topbar .admin-sign-out svg{width:24px;height:24px;margin-right:.3rem}
   .admin-topbar .admin-sign-out button:hover{background:#edf3e9}
   .admin-frame{min-width:0}
-  .admin-topbar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:1rem;height:56px;background:white;border-bottom:1px solid var(--yotion-line);padding:0 clamp(1rem,3vw,2rem)}
+  .admin-topbar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:1rem;height:var(--admin-header-height);background:white;border-bottom:1px solid var(--yotion-line);padding:0 clamp(1rem,3vw,2rem)}
   .admin-topbar .admin-brand img{width:30px;height:28px;background:none;padding:0;border-radius:0}
   .admin-shell .admin-content{width:100%;min-width:0;max-width:84rem;margin:0 auto;padding:clamp(1.2rem,4vw,3rem)}
   .yotion-admin :is(button,input,select,textarea){font-family:var(--yotion-font)}
