@@ -44,7 +44,7 @@ function render(body: string, status = 200) {
   .orders-table :is(th,td){border-block-end:1px solid var(--yotion-line);padding:.95rem .7rem;vertical-align:middle;overflow-wrap:anywhere}
   .orders-table th{border-block-start:1px solid var(--yotion-line);font-size:1.0625rem;font-weight:700}
   .orders-table th:first-child{width:32%}.orders-table th:nth-child(2){width:24%}.orders-table th:nth-child(3){width:14%}.orders-table th:nth-child(4){width:18%}.orders-table th:last-child{width:12%}
-  .orders-table .row-action{text-align:right;white-space:nowrap}.orders-table .row-action .queue-link{gap:.35rem;min-height:34px;font-weight:700}
+  .orders-table .row-action{text-align:right;white-space:nowrap}.orders-table .row-action .queue-link{width:38px;min-height:38px;padding:0}
   .orders-table .amount{text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
   .orders-table tr.selected{background:#e9f2e5}.orders-table tr.selected td:first-child{box-shadow:inset 3px 0 var(--yotion-green)}
   .orders-table tbody tr:hover{background:#f4f8f0}.orders-table tbody tr.selected:hover{background:#e9f2e5}
@@ -55,13 +55,14 @@ function render(body: string, status = 200) {
   .order-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(100%,29rem);max-width:none;height:100dvh;max-height:none;
     border:0;border-left:1px solid var(--yotion-line);padding:0;background:#fff;color:var(--yotion-ink);overflow:auto;overscroll-behavior:contain;box-shadow:-12px 0 40px #172e2b24}
   .order-drawer::backdrop{background:#172e2b55}
+  .order-drawer{font:400 .9375rem/1.5 var(--yotion-font)}
   .drawer-main{min-height:100%;display:flex;flex-direction:column}
   .drawer-heading,.drawer-body,.drawer-footer{padding-inline:clamp(1rem,5vw,1.6rem)}
   .drawer-heading{padding-block:1.4rem;border-bottom:1px solid var(--yotion-line)}
   .drawer-body{flex:1;padding-block:1.3rem}
   .drawer-footer{position:sticky;bottom:0;padding-block:1rem;background:white;border-top:1px solid var(--yotion-line)}
   .drawer-footer .workspace-link{display:flex;justify-content:space-between;width:100%;min-height:42px}
-  .drawer-status{display:inline-block;border-radius:999px;padding:.2rem .6rem;background:#e9f3e6;color:var(--yotion-green);font-size:.8rem;font-weight:700;margin-top:.5rem}
+  .drawer-status{display:inline-block;border-radius:999px;padding:.2rem .6rem;background:#e9f3e6;color:var(--yotion-green);font-size:.8125rem;font-weight:600;margin-top:.65rem}
   .drawer-status.blocked{background:#f8efcf;color:#61491c}
   .drawer-next{background:#f0f6ed;border:1px solid #dbe8d8;border-radius:10px;padding:.9rem 1rem;margin-top:1rem}
   .drawer-next .queue-link{margin-top:.25rem}
@@ -71,17 +72,16 @@ function render(body: string, status = 200) {
   .drawer-heading{display:flex;align-items:start;justify-content:space-between;gap:1rem}
   .drawer-heading .queue-link{flex:none;gap:.35rem}
   .admin-content .drawer-heading h2{font-size:1.75rem;font-weight:700;overflow-wrap:anywhere}
-  .drawer-heading p{margin:0 0 .3rem;color:var(--yotion-muted)}
-  .order-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem 1.3rem;margin:0}
-  .order-facts > :last-child{grid-column:1/-1}
-  .order-facts dt{font-size:.875rem;color:var(--yotion-muted)}
-  .order-facts dd{margin:0;font-weight:700;overflow-wrap:anywhere}
-  .drawer-section{padding-top:1.35rem}
-  .admin-content .drawer-section h3,.admin-content .work-section h2{font-weight:700}
-  .drawer-section p{margin:.4rem 0;overflow-wrap:anywhere}
+  .drawer-heading p{margin:.35rem 0 0;color:var(--yotion-muted);overflow-wrap:anywhere}
+  .drawer-payment{margin:0 0 1.2rem;padding-bottom:1rem;border-bottom:1px solid var(--yotion-line);color:var(--yotion-muted)}
+  .drawer-payment strong{font-weight:600;color:var(--yotion-ink)}
+  .drawer-section{padding-top:1.3rem}
+  .admin-content .order-drawer h3{font-size:.9375rem;font-weight:600}
+  .drawer-note{color:var(--yotion-muted)}
+  .drawer-next p{margin:.35rem 0;overflow-wrap:anywhere}
   .admin-content .workspace-link{gap:.45rem;background:var(--yotion-green);border-color:var(--yotion-green);color:#fff;font-weight:700}
   .admin-content .workspace-link:hover{background:var(--yotion-deep)}
-  @media(max-width:650px){.orders-table{min-width:0;font-size:.9rem}.orders-table :is(th,td){padding:.6rem .25rem}.orders-table th{font-size:.85rem}.orders-table .row-action svg{display:none}.orders-table .row-action .queue-link{padding-inline:.35rem}.orders-table th:last-child{width:15%}.orders-table th:first-child{width:27%}}
+  @media(max-width:650px){.orders-table{min-width:0;font-size:.9rem}.orders-table :is(th,td){padding:.6rem .25rem}.orders-table th{font-size:.85rem}.orders-table th:last-child{width:15%}.orders-table th:first-child{width:27%}}
   `,
   }), status);
 }
@@ -241,53 +241,70 @@ export async function GET(request: NextRequest) {
       styles: orderWorkspaceStyles,
     }));
   }
-  const rowHtml = visible.map(row => {
+  const rowHtml = visible.map((row, index) => {
     const href = orderUrl(row.reference, "overview");
     return `<tr${row === selected ? ' class="selected"' : ""}>
-      <td><a class="order-name" href="${href}">${row.school}</a></td>
+      <td><a class="order-name" href="${href}" data-overview="${index}">${row.school}</a></td>
       <td>${row.plan}</td><td class="amount">${row.amount}</td>
       <td><span class="badge ${row.stageClass}">${summaryStatus(row)}</span></td>
-      <td class="row-action"><a class="queue-link" href="${href}" aria-label="View ${row.school}" aria-haspopup="dialog"
-        ${row === selected ? 'data-drawer-trigger' : ""}>View ${adminIcon("chevron")}</a></td></tr>`;
+      <td class="row-action"><a class="queue-link" href="${href}" aria-label="View ${row.school}" title="View order"
+        aria-haspopup="dialog" data-overview="${index}"${row === selected ? ' data-current-overview' : ""}>${adminIcon("eye")}</a></td></tr>`;
   }).join("");
-  const detail = selected ? `<dialog class="order-drawer" id="order-drawer" aria-labelledby="selected-order-title" open>
-    <div class="drawer-main">
-      <header class="drawer-heading"><div><p>Paid order</p><h2 id="selected-order-title">${selected.school}</h2>
-        <span class="drawer-status ${selected.stageClass}">${summaryStatus(selected)}</span></div>
+  const drawerContent = (row: typeof orderRows[number]) => {
+    const workspace = orderUrl(row.reference, "order");
+    return `<div class="drawer-main">
+      <header class="drawer-heading"><div><h2 id="selected-order-title">${row.school}</h2>
+        <p>${row.email}</p><span class="drawer-status ${row.stageClass}">${summaryStatus(row)}</span></div>
         <a class="queue-link" href="${back}" data-close-drawer autofocus aria-label="Close">${adminIcon("close")}</a></header>
       <div class="drawer-body">
-        <dl class="order-facts"><div><dt>Plan</dt><dd>${selected.plan}</dd></div><div><dt>Paid</dt><dd>${selected.amount}</dd></div>
-          <div><dt>Order placed</dt><dd>${selected.when}</dd></div><div><dt>Customer email</dt><dd>${selected.email}</dd></div></dl>
+        <p class="drawer-payment"><strong>${row.amount} paid</strong> · ${row.plan}<br>${row.when}</p>
         <section class="drawer-next"><h3>Next action</h3>
-          <p>${selected.next ? esc(selected.next.title) : selected.submitted ? "All launch tasks are complete." : "Waiting for the customer’s website details."}</p>
-          ${selected.next?.note ? `<p>${esc(selected.next.note)}</p>` : ""}
-          ${selected.next ? `<a class="queue-link" href="${orderUrl(selected.reference, "order")}#task-${selected.next.task}">Open task</a>` : ""}</section>
+          <p>${row.next ? esc(row.next.title) : row.submitted ? "All launch tasks are complete." : "Waiting for the customer’s website details."}</p>
+          ${row.next?.note ? `<p class="drawer-note">${esc(row.next.note)}</p>` : ""}
+          ${row.next ? `<a class="queue-link" href="${workspace}#task-${row.next.task}">Open task</a>` : ""}</section>
         <nav class="drawer-section" aria-label="Workspace shortcuts"><h3>Shortcuts</h3>
-          <a href="${orderUrl(selected.reference, "order")}#brief">${adminIcon("brief")} Website brief ${adminIcon("chevron")}</a>
-          ${selected.submitted ? `<a href="${orderUrl(selected.reference, "order")}#messages">${adminIcon("message")} Messages ${adminIcon("chevron")}</a>` : ""}
-          ${selected.missingEmail ? `<a href="${orderUrl(selected.reference, "order")}#email">${adminIcon("mail")} Review email delivery ${adminIcon("chevron")}</a>` : ""}
+          <a href="${workspace}#brief">${adminIcon("brief")} Website brief ${adminIcon("chevron")}</a>
+          ${row.submitted ? `<a href="${workspace}#messages">${adminIcon("message")} Messages ${adminIcon("chevron")}</a>` : ""}
+          ${row.missingEmail ? `<a href="${workspace}#email">${adminIcon("mail")} Review email delivery ${adminIcon("chevron")}</a>` : ""}
         </nav>
       </div>
-      <footer class="drawer-footer"><a class="queue-link workspace-link" href="${orderUrl(selected.reference, "order")}">Open order workspace ${adminIcon("chevron")}</a></footer>
-    </div></dialog>
+      <footer class="drawer-footer"><a class="queue-link workspace-link" href="${workspace}">Open workspace ${adminIcon("chevron")}</a></footer>
+    </div>`;
+  };
+  const detail = `<dialog class="order-drawer" id="order-drawer" aria-labelledby="selected-order-title"${selected ? " open" : ""}>${selected ? drawerContent(selected) : ""}</dialog>
+    ${visible.map((row,index) => `<template id="overview-${index}">${drawerContent(row)}</template>`).join("")}
     <script>
       const drawer = document.getElementById("order-drawer");
-      const closeDrawer = drawer.querySelector("[data-close-drawer]");
-      drawer.removeAttribute("open");
-      drawer.showModal();
-      closeDrawer.addEventListener("click", (event) => {
+      let trigger = document.querySelector("[data-current-overview]");
+      if (drawer.open && drawer.showModal) {
+        drawer.removeAttribute("open");
+        drawer.showModal();
+      }
+      document.querySelector(".order-queue").addEventListener("click", (event) => {
+        const link = event.target.closest("[data-overview]");
+        if (!link || !drawer.showModal || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const template = document.getElementById("overview-" + link.dataset.overview);
+        if (!template) return;
         event.preventDefault();
-        drawer.close();
+        trigger = link;
+        link.closest("tr").classList.add("selected");
+        drawer.replaceChildren(template.content.cloneNode(true));
+        drawer.showModal();
+        history.replaceState(null, "", link.href);
       });
       drawer.addEventListener("click", (event) => {
         const bounds = drawer.getBoundingClientRect();
-        if (event.target === drawer && (event.clientX < bounds.left || event.clientX > bounds.right)) drawer.close();
+        const close = event.target.closest("[data-close-drawer]");
+        if (close && drawer.matches(":modal")) event.preventDefault();
+        else if (event.target !== drawer || event.clientX >= bounds.left && event.clientX <= bounds.right) return;
+        drawer.close();
       });
       drawer.addEventListener("close", () => {
-        history.replaceState(null, "", closeDrawer.href);
-        document.querySelector("[data-drawer-trigger]")?.focus({preventScroll: true});
+        history.replaceState(null, "", drawer.querySelector("[data-close-drawer]").href);
+        trigger?.closest("tr")?.classList.remove("selected");
+        trigger?.focus({preventScroll: true});
       });
-    </script>` : "";
+    </script>`;
   const filters = [
     { key: "all", label: "All" },
     { key: "action", label: "Needs attention" },
