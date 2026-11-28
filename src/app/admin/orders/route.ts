@@ -1,5 +1,5 @@
 import { customerWorkspaceShell } from "../../../lib/yotion-admin-workspace";
-import { overviewAction, overviewContent, queueOverview, queueOverviewStyles } from "../../../lib/yotion-admin-queue-overview";
+import { ageLabel, overviewAction, overviewContent, queueOverview, queueOverviewStyles } from "../../../lib/yotion-admin-queue-overview";
 import { adminIcon } from "../../../lib/yotion-admin-icons";
 import { queueSearch, queueStyles } from "../../../lib/yotion-admin-queue";
 import { adminShell } from "../../../lib/yotion-admin-shell";
@@ -41,6 +41,10 @@ function render(body: string, status = 200) {
   .order-search-button{position:absolute;clip-path:inset(50%)}
   .order-search-button:focus-visible{position:static;clip-path:none}
   ${queueOverviewStyles}
+  .orders-table th:first-child{width:27%}.orders-table th:nth-child(2){width:22%}
+  .orders-table th:nth-child(3){width:13%}.orders-table th:nth-child(4){width:19%}
+  .orders-table th:nth-child(5){width:9%}.orders-table th:last-child{width:10%}
+  @media(max-width:650px){.orders-table{min-width:25rem}}
   `,
   }), status);
 }
@@ -165,41 +169,46 @@ export async function GET(request: NextRequest) {
     href.searchParams.set(destination, reference);
     return esc(href.pathname + href.search);
   };
+  const workspaceUrl = (reference: string, section: string, anchor = "") => {
+    const url = new URL(queueUrl(filter), request.url);
+    url.searchParams.set("order", reference);
+    if (section !== "overview") url.searchParams.set("section", section);
+    return url.pathname + url.search + anchor;
+  };
   const summaryStatus = (row: typeof orderRows[number]) => row.stageClass === "blocked" ? "Needs attention" : row.stage;
   if (expanded) {
     if (!selected) return render(`<section class="order-workspace"><h1>Order unavailable</h1><a href="${back}">Back to paid orders</a></section>`, 404);
-    const messages = selected.submitted ? renderOrderMessages(await orderMessages(null, selected.reference), "Customer") : "";
+    const sections = [["overview","Overview"], ["brief","Website brief"], ["tasks","Launch tasks"],
+      ["messages","Messages"], ["email","Email delivery"]] as const;
+    const active = sections.find(([key]) => key === request.nextUrl.searchParams.get("section"))?.[0] ?? "overview";
     const next = selected.next;
-    const body = `<section class="next-work order-next" id="overview"><div><p>Next action</p>
-      <h2>${next ? esc(next.title) : selected.submitted ? "Launch tasks complete" : "Awaiting website details"}</h2>
-      ${next?.note ? `<p>${esc(next.note)}</p>` : ""}</div>
-      ${next ? `<a class="button" href="#task-${next.task}">Open task ${adminIcon("chevron")}</a>` : ""}</section>
-      ${message ? `<p class="queue-notice" role="status">${message}</p>` : ""}
-      <div class="grid"><div class="order-sections">
-        <section class="panel work-section" id="brief"><h2>Website brief</h2>
-          ${selected.summary || "<p class=muted>Website details will appear here once supplied by the customer.</p>"}</section>
-        <section class="panel work-section" id="tasks"><h2>Launch tasks</h2>
-          ${selected.controls || "<p class=muted>Launch tasks are available after the customer submits their website details.</p>"}</section>
-        <section class="panel work-section" id="messages"><h2>Messages</h2>
-          ${selected.reply ? messages + selected.reply : "<p class=muted>Messaging opens after the customer submits their website details.</p>"}</section>
-      </div><aside class="order-sections">
+    const messages = active === "messages" && selected.submitted
+      ? renderOrderMessages(await orderMessages(null, selected.reference), "Customer") : "";
+    const content = {
+      overview: `<section class="next-work order-next"><div><p>Next action</p>
+        <h2>${next ? esc(next.title) : selected.submitted ? "Launch tasks complete" : "Awaiting website details"}</h2>
+        ${next?.note ? `<p>${esc(next.note)}</p>` : ""}</div>
+        ${next ? `<a class="button" href="${esc(workspaceUrl(selected.reference,"tasks","#task-"+next.task))}">Open task ${adminIcon("chevron")}</a>` : ""}</section>
         <section class="panel"><h2>Order at a glance</h2><dl class="meta">
           <dt>Plan</dt><dd>${selected.plan}</dd><dt>Paid</dt><dd>${selected.amount}</dd>
-          <dt>Order placed</dt><dd>${selected.when}</dd><dt>Customer email</dt><dd>${selected.email}</dd>
-          <dt>Reference</dt><dd>${esc(selected.reference)}</dd></dl></section>
-        <section class="panel work-section" id="email"><h2>Email delivery</h2>
-          <dl class="meta"><dt>Welcome</dt><dd>${selected.welcomeSent ? "Sent" : "Not sent"}</dd>
-          <dt>Progress</dt><dd>${selected.progressSent ? "Sent" : selected.submitted ? "Not sent" : "Waiting for website details"}</dd></dl>
-          ${selected.retries}</section></aside></div>`;
+          <dt>Placed</dt><dd>${selected.when}</dd><dt>Email</dt><dd>${selected.email}</dd>
+          <dt>Teaching area</dt><dd>${esc(selected.location)}</dd><dt>Reference</dt><dd>${esc(selected.reference)}</dd>
+        </dl></section>`,
+      brief: `<section class="panel work-section"><h2>Website brief</h2>${selected.summary || "<p class=muted>Website details will appear here once supplied by the customer.</p>"}</section>`,
+      tasks: `<section class="panel work-section"><h2>Launch tasks</h2>${selected.controls || "<p class=muted>Launch tasks are available after the customer submits their website details.</p>"}</section>`,
+      messages: `<section class="panel work-section"><h2>Messages</h2>${selected.reply ? messages + selected.reply : "<p class=muted>Messaging opens after the customer submits their website details.</p>"}</section>`,
+      email: `<section class="panel work-section"><h2>Email delivery</h2><dl class="meta">
+        <dt>Welcome</dt><dd>${selected.welcomeSent ? "Sent" : "Not sent"}</dd>
+        <dt>Progress</dt><dd>${selected.progressSent ? "Sent" : selected.submitted ? "Not sent" : "Waiting for website details"}</dd>
+        </dl>${selected.retries}</section>`,
+    };
+    const body = `${message ? `<p class="queue-notice" role="status">${message}</p>` : ""}${content[active]}`;
     return htmlResponse(customerWorkspaceShell({
       id: selected.reference,
       school: selected.schoolName,
-      active: "overview",
+      active,
       status: summaryStatus(selected),
-      navigation: { section: "orders", back: queueUrl(filter), items: [
-        ["overview","Overview","#overview"], ["brief","Website brief","#brief"], ["tasks","Launch tasks","#tasks"],
-        ["messages","Messages","#messages"], ["email","Email delivery","#email"],
-      ] },
+      navigation: { section: "orders", back: queueUrl(filter), items: sections.map(([key, label]) => [key, label, workspaceUrl(selected.reference, key)]) },
       body,
       styles: orderWorkspaceStyles,
     }));
@@ -210,6 +219,7 @@ export async function GET(request: NextRequest) {
       <td><a class="order-name" href="${href}" data-overview="${index}">${row.school}</a></td>
       <td>${row.plan}</td><td class="amount">${row.amount}</td>
       <td><span class="badge ${row.stageClass}">${summaryStatus(row)}</span></td>
+      <td><span title="${row.when}">${esc(ageLabel(row.placedAt))}</span></td>
       <td class="row-action">${overviewAction(href, row.schoolName, index, row === selected)}</td></tr>`;
   }).join("");
   const detail = queueOverview(visible.map(row => {
@@ -220,17 +230,17 @@ export async function GET(request: NextRequest) {
       placedAt: row.placedAt,
       facts: [["Order", `${row.plan} · ${row.amount} paid`], ["Placed on", row.when], ["Teaching area", row.location]],
       checklist: [
-        { href: `${workspace}#brief`, label: "Receive website brief", status: row.submitted ? "Complete" : "Awaiting customer", tone: row.submitted ? "complete" : "pending" },
+        { href: esc(workspaceUrl(row.reference, "brief")), label: "Receive website brief", status: row.submitted ? "Complete" : "Awaiting customer", tone: row.submitted ? "complete" : "pending" },
         ...(row.tasks.length ? row.tasks : Object.entries(itinerarySteps).map(([task, step]) => ({
           task, title: step.title, status: "upcoming" as const,
         }))).map(task => ({
-          href: row.tasks.length ? `${workspace}#task-${task.task}` : `${workspace}#tasks`,
+          href: esc(workspaceUrl(row.reference, "tasks", row.tasks.length ? "#task-" + task.task : "")),
           label: task.title, status: taskStatus[task.status], tone: task.status === "complete" || task.status === "blocked" ? task.status : "pending" as const,
         })),
       ],
       shortcuts: [
-        ...(row.submitted ? [{ href: `${workspace}#messages`, label: "Messages", icon: "message" as const }] : []),
-        { href: `${workspace}#email`, label: row.missingEmail ? "Review email delivery" : "Email delivery", icon: "mail" },
+        ...(row.submitted ? [{ href: esc(workspaceUrl(row.reference, "messages")), label: "Messages", icon: "message" as const }] : []),
+        { href: esc(workspaceUrl(row.reference, "email")), label: row.missingEmail ? "Review email delivery" : "Email delivery", icon: "mail" },
       ],
       workspace, back,
     });
@@ -254,7 +264,7 @@ export async function GET(request: NextRequest) {
       `<a href="${esc(queueUrl(item.key))}" class="queue-filter${item.key === filter ? " selected" : ""}"${item.key === filter ? ' aria-current="true"' : ""}>${item.label}</a>`).join("")}</nav></div>
     ${message ? `<p class="queue-notice" role="status">${message}</p>` : ""}
     ${rowHtml ? `<div class="table-scroll"><table class="orders-table" aria-label="${viewTest ? "Test orders" : "Customer orders"}">
-      <thead><tr><th scope="col">Driving school</th><th scope="col">Plan</th><th scope="col" class="amount">Paid</th><th scope="col">Status</th><th scope="col" class="row-action">Actions</th></tr></thead>
+      <thead><tr><th scope="col">Driving school</th><th scope="col">Plan</th><th scope="col" class="amount">Paid</th><th scope="col">Status</th><th scope="col">Age</th><th scope="col" class="row-action">Actions</th></tr></thead>
       <tbody>${rowHtml}</tbody></table></div>` :
       `<div class="queue-panel queue-empty"><h2>${orderRows.length ? "No matching orders" : viewTest ? "No test orders yet" : "No paid orders yet"}</h2>
       <p>${orderRows.length ? `<a href="${esc(queueUrl("all",viewTest,""))}">Clear search and filters</a>` : viewTest ? "Stripe test purchases will appear here." : "Customer purchases appear here as soon as Stripe confirms payment."}</p></div>`}
@@ -312,6 +322,7 @@ export async function POST(request: NextRequest) {
     const value = request.nextUrl.searchParams.get(key);
     if (value) destination.searchParams.set(key, value.slice(0, 100));
   }
-  destination.hash = action === "task" ? "tasks" : action === "message" ? "messages" : "email";
+  destination.searchParams.set("section", action === "task" ? "tasks" : action === "message" ? "messages" : "email");
+  if (action === "task") destination.hash = "task-" + String(form.get("task"));
   return NextResponse.redirect(destination, 303);
 }

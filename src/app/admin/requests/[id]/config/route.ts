@@ -1,3 +1,4 @@
+import {renderDrivingSchoolWebsite} from "../../../../../lib/yotion-driving-school-template";
 import {randomUUID} from "node:crypto";
 import {isSameOriginPost} from "../../../../../lib/yotion-admin-csrf";
 import {NextRequest,NextResponse} from "next/server";
@@ -5,7 +6,15 @@ import {isAdmin} from "../../../../../lib/yotion-admin-auth";
 import {db} from "../../../../../lib/yotion-db";
 import {type WebsiteConfig,starterWebsiteConfig,isWebsiteConfig} from "../../../../../lib/yotion-website-config";
 export const dynamic="force-dynamic";
-const back=(r:NextRequest,id:string,result:string)=>NextResponse.redirect(new URL("/admin/requests/"+id+(r.nextUrl.searchParams.get("return")==="website"?"/website":"")+"?config="+result,r.url),303);
+function back(request: NextRequest, id: string, result: string) {
+ const mode = request.nextUrl.searchParams.get("return");
+ if (mode === "preview") return new NextResponse("Preview unavailable. Check the edited fields.", {status:422});
+ const website = mode === "website" || mode === "studio";
+ const url = new URL("/admin/requests/" + id + (website ? "/website" : ""), request.url);
+ if (mode === "studio") url.searchParams.set("view", "studio");
+ url.searchParams.set("config", result);
+ return NextResponse.redirect(url, 303);
+}
 const value=(f:FormData,k:string,max:number)=>String(f.get(k)||"").trim().slice(0,max);
 const lines=(s:string)=>s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 export async function POST(request:NextRequest,context:{params:Promise<{id:string}>}){
@@ -76,6 +85,11 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    config.contact.socials=socials;
   }
   if(!config.hero.headline||!config.contact.email||!config.contact.email.includes("@"))return back(request,id,"invalid");
+  if(request.nextUrl.searchParams.get("return")==="preview") {
+   return new NextResponse(renderDrivingSchoolWebsite(config,{published:false}), {
+    headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Frame-Options":"DENY","X-Robots-Tag":"noindex, nofollow"},
+   });
+  }
   const result=await db().rpc("yotion_admin_save_website_config",{p_request_id:id,p_config:config});
   if(result.error||result.data!==true)throw result.error||Error("Save failed");
   // Saving structured content returns a published demo to draft; preserve the access URL.

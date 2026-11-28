@@ -1,4 +1,4 @@
-import { overviewAction, overviewContent, queueOverview, queueOverviewStyles } from "../../../lib/yotion-admin-queue-overview";
+import { ageLabel, overviewAction, overviewContent, queueOverview, queueOverviewStyles } from "../../../lib/yotion-admin-queue-overview";
 import { NextRequest, NextResponse } from "next/server";
 import { adminShell } from "../../../lib/yotion-admin-shell";
 import { queueFilters, queueSearch, queueStyles } from "../../../lib/yotion-admin-queue";
@@ -25,19 +25,13 @@ const styles = queueStyles + queueOverviewStyles + `
   .order-queue{min-width:0}
   .queue-tools{padding:.7rem 0 1rem;border-bottom:0}
   .queue-tools form{flex:0 1 25rem}
-  .orders-table th:first-child{width:36%}
-  .orders-table th:nth-child(2){width:30%}
-  .orders-table th:nth-child(3){width:22%}
+  .orders-table th:first-child{width:31%}
+  .orders-table th:nth-child(2){width:22%}
+  .orders-table th:nth-child(3){width:25%}
+  .orders-table th:nth-child(4){width:10%}
   .orders-table small{display:block;color:var(--yotion-muted)}
   @media(max-width:650px){.orders-table th:last-child{width:17%}.orders-table th:first-child{width:31%}}
 `;
-const nextAction = {
-  new: ["Review the request", "Check the school and contact details before preparing a demo."],
-  working: ["Prepare the draft", "Review the school’s website draft before sharing it."],
-  ready: ["Send the private demo", "The draft is ready for the customer to review."],
-  closed: ["Review the request history", "This request has left the active queue."],
-} as const;
-
 export async function GET(request: NextRequest) {
   if (!await isAdmin()) return NextResponse.redirect(new URL("/admin/login", request.url));
   const { data, error } = await db().rpc("yotion_admin_list_demo_requests");
@@ -72,20 +66,30 @@ export async function GET(request: NextRequest) {
     const title = String(record.school || "School name pending");
     const status = rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1);
     const tone = bucket === "new" ? "blocked" : bucket === "closed" ? "launched" : "";
-    return { base, href: esc(detailUrl.pathname + detailUrl.search), when, title, status, tone, bucket, record };
+    const placedAt = Number.isNaN(received.getTime()) ? undefined : received.getTime();
+    return { base, placedAt, href: esc(detailUrl.pathname + detailUrl.search), when, title, status, tone, bucket, record };
   });
   const list = entries.map((item, index) => `<tr${index === selected ? ' class="selected"' : ""}>
     <td><a class="order-name" href="${item.href}" data-overview="${index}">${esc(item.title)}</a>
       ${item.record.name ? `<small>${esc(item.record.name)}</small>` : ""}</td>
     <td><span class="badge ${item.tone}">${esc(item.status)}</span></td><td>${item.when}</td>
-    <td class="row-action">${overviewAction(item.href, item.title, index, index === selected)}</td></tr>`).join("");
-  const detail = queueOverview(entries.map(({ base, title, status, tone, record, when, bucket }) => overviewContent({
+    <td><span title="${item.when}">${esc(ageLabel(item.placedAt))}</span></td><td class="row-action">${overviewAction(item.href, item.title, index, index === selected)}</td></tr>`).join("");
+  const detail = queueOverview(entries.map(({ base, title, status, tone, record, when, bucket, placedAt }) => overviewContent({
     title, status, tone,
     contact: String(record.name || record.email || "Contact not supplied"),
     backupContact: record.name && record.email ? String(record.email) : undefined,
     facts: [["Request", "Free website demo"], ["Received", when],
       ["Teaching area", String(record.postcode || "Not supplied")]],
-    next: nextAction[bucket][0], reason: nextAction[bucket][1],
+    placedAt, ageVerb: "Received",
+    checklist: [
+      { href: base + "/workspace", label: "Review request", status: bucket === "new" ? "Awaiting review" : "Complete", tone: bucket === "new" ? "pending" : "complete" },
+      ...((String(record.status) === "declined") ? [] : [
+        { href: base + "/website", label: "Prepare website draft", status: bucket === "ready" || bucket === "closed" ? "Complete" : bucket === "working" ? "In progress" : "Upcoming",
+          tone: (bucket === "ready" || bucket === "closed" ? "complete" : "pending") as "complete" | "pending" },
+        { href: base + "/publishing", label: "Share private demo", status: bucket === "closed" ? "Complete" : bucket === "ready" ? "Ready to send" : "Upcoming",
+          tone: (bucket === "closed" ? "complete" : "pending") as "complete" | "pending" },
+      ]),
+    ],
     shortcuts: [
       { href: base + "/workspace", label: "Request brief", icon: "brief" },
       ...(bucket === "ready" || bucket === "closed" ? [{ href: base + "/publishing", label: "Publishing", icon: "mail" as const }] :
@@ -104,7 +108,7 @@ export async function GET(request: NextRequest) {
           ${queueSearch("Search requests", query, "Search by school, contact or email")}
           <button class="queue-link" type="submit">Search</button></form><p class="queue-count">${visible.length} of ${rows.length} requests</p></div>
         ${list ? `<div class="table-scroll"><table class="orders-table" aria-label="Demo requests"><thead><tr>
-          <th scope="col">Driving school</th><th scope="col">Status</th><th scope="col">Received</th><th scope="col" class="row-action">Actions</th>
+          <th scope="col">Driving school</th><th scope="col">Status</th><th scope="col">Received</th><th scope="col">Age</th><th scope="col" class="row-action">Actions</th>
           </tr></thead><tbody>${list}</tbody></table></div>` :
           `<div class="queue-empty"><h2>${rows.length ? "No matching requests" : "No demo requests yet"}</h2>
           <p>${rows.length ? '<a href="/admin/demo-requests">Clear search and filters</a>' : "New free demo requests will appear here."}</p></div>`}

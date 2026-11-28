@@ -59,6 +59,13 @@ export const queueOverviewStyles = `
   @media(max-width:650px){.orders-table{min-width:0;font-size:.9rem}.orders-table :is(th,td){padding:.6rem .25rem}.orders-table th{font-size:.85rem}.orders-table th:last-child{width:15%}.orders-table th:first-child{width:27%}}
 `;
 
+export function ageLabel(timestamp: number | undefined, now = Date.now()) {
+  if (timestamp === undefined || !Number.isFinite(timestamp)) return "—";
+  const hours = Math.floor(Math.max(0, now - timestamp) / 3_600_000);
+  const days = Math.floor(hours / 24);
+  return hours === 0 ? "<1h" : [days && days + "d", hours % 24 && hours % 24 + "h"].filter(Boolean).join(" ");
+}
+
 export function overviewAction(href: string, title: string, index: number, selected: boolean) {
   return `<a class="queue-link" href="${href}" aria-label="View ${esc(title)}" title="View overview"
     aria-haspopup="dialog" data-overview="${index}"${selected ? " data-current-overview" : ""}>${adminIcon("eye")}</a>`;
@@ -66,7 +73,7 @@ export function overviewAction(href: string, title: string, index: number, selec
 
 export function overviewContent(input: {
   title: string; contact: string; backupContact?: string; status: string; tone: string;
-  facts: [string, string][]; next?: string; reason?: string; placedAt?: number;
+  facts: [string, string][]; next?: string; reason?: string; placedAt?: number; ageVerb?: "Received";
   checklist?: { href: string; label: string; status: string; tone: "complete" | "blocked" | "pending" }[];
   shortcuts: { href: string; label: string; icon: "brief" | "message" | "mail" }[];
   workspace: string; back: string;
@@ -77,7 +84,7 @@ export function overviewContent(input: {
       <span class="drawer-status ${input.tone}">${esc(input.status)}</span></div>
       <a class="queue-link" href="${input.back}" data-close-drawer autofocus aria-label="Close">${adminIcon("close")}</a></header>
     <div class="drawer-body">
-      ${input.placedAt !== undefined ? `<p class="drawer-age" data-placed-at="${input.placedAt}">${adminIcon("clock")} <span></span></p>` : ""}
+      ${input.placedAt !== undefined ? `<p class="drawer-age" data-placed-at="${input.placedAt}" data-age-verb="${input.ageVerb ?? "Placed"}">${adminIcon("clock")} <span></span></p>` : ""}
       ${input.next ? `<section class="drawer-next"><h3>Next action</h3><p class="drawer-next-title">${esc(input.next)}</p>
         ${input.reason ? `<p class="drawer-note">${esc(input.reason)}</p>` : ""}
       </section>` : ""}
@@ -110,7 +117,7 @@ export function queueOverview(entries: string[], selected: number) {
           const remainder = hours % 24;
           const dayLabel = days ? days + (days === 1 ? " day" : " days") : "";
           const hourLabel = remainder ? remainder + (remainder === 1 ? " hour" : " hours") : "";
-          age.querySelector("span").textContent = hours ? "Placed " + [dayLabel, hourLabel].filter(Boolean).join(" ") + " ago" : "Placed less than an hour ago";
+          age.querySelector("span").textContent = hours ? (age.dataset.ageVerb || "Placed") + " " + [dayLabel, hourLabel].filter(Boolean).join(" ") + " ago" : (age.dataset.ageVerb || "Placed") + " less than an hour ago";
         }
         drawer.showModal();
       }
