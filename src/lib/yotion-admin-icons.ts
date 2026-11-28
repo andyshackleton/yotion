@@ -3,6 +3,10 @@ const icons = {
   request: '<path d="M14 3H6v18h12V7zm0 0v5h4M9 12h6m-6 4h6"/>',
   signOut: '<path d="M11 4H5v16h6m-1-8h10m-4-4 4 4-4 4"/>',
   attention: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.25"/>',
+  chevron: '<path d="m9 6 6 6-6 6"/>',
+  message: '<path d="M4 5h16v11H9l-5 4zM8 9h8m-8 3h5"/>',
+  mail: '<path d="M3 5h18v14H3zM3 6l9 7 9-7"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
   brief: '<path d="M7 3h7l4 4v14H7zm7 0v5h4M10 12h5m-5 4h5"/>',
 } as const;
 
