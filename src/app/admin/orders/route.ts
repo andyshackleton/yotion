@@ -1,3 +1,4 @@
+import { customerWorkspaceShell } from "../../../lib/yotion-admin-workspace";
 import { adminIcon } from "../../../lib/yotion-admin-icons";
 import { queueSearch, queueStyles } from "../../../lib/yotion-admin-queue";
 import { adminShell } from "../../../lib/yotion-admin-shell";
@@ -13,8 +14,14 @@ import { escapeOrderHtml as esc, money, orderPlan, orderToken } from "../../../l
 
 export const dynamic = "force-dynamic";
 
+function htmlResponse(body: string, status = 200) {
+  return new Response(body, {
+    status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY" },
+  });
+}
+
 function render(body: string, status = 200) {
-  return new Response(adminShell({
+  return htmlResponse(adminShell({
     title: "Paid orders", section: "orders", body,
     styles: `${queueStyles}
   h1,h2,h3{margin:0;line-height:1.2;letter-spacing:-.025em}h2{font-size:1.3rem}h3{font-size:1.1rem}
@@ -46,36 +53,54 @@ function render(body: string, status = 200) {
   .orders-table .badge.wait{background:#e9ecea}.orders-table .badge.blocked{background:#edf0b3;color:#46491c}.orders-table .badge.launched{background:#e0efda}
   html:has(.order-drawer:modal){overflow:hidden}
   .order-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(100%,29rem);max-width:none;height:100dvh;max-height:none;
-    border:0;border-left:1px solid var(--yotion-line);padding:0;background:#f2f7ef;color:var(--yotion-ink);overflow:auto;overscroll-behavior:contain;box-shadow:-12px 0 40px #172e2b24}
+    border:0;border-left:1px solid var(--yotion-line);padding:0;background:#fff;color:var(--yotion-ink);overflow:auto;overscroll-behavior:contain;box-shadow:-12px 0 40px #172e2b24}
   .order-drawer::backdrop{background:#172e2b55}
-  .drawer-main{padding:clamp(1rem,5vw,1.6rem)}
+  .drawer-main{min-height:100%;display:flex;flex-direction:column}
+  .drawer-heading,.drawer-body,.drawer-footer{padding-inline:clamp(1rem,5vw,1.6rem)}
+  .drawer-heading{padding-block:1.4rem;border-bottom:1px solid var(--yotion-line)}
+  .drawer-body{flex:1;padding-block:1.3rem}
+  .drawer-footer{position:sticky;bottom:0;padding-block:1rem;background:white;border-top:1px solid var(--yotion-line)}
+  .drawer-footer .workspace-link{display:flex;justify-content:space-between;width:100%;min-height:42px}
+  .drawer-status{display:inline-block;border-radius:999px;padding:.2rem .6rem;background:#e9f3e6;color:var(--yotion-green);font-size:.8rem;font-weight:700;margin-top:.5rem}
+  .drawer-status.blocked{background:#f8efcf;color:#61491c}
+  .drawer-next{background:#f0f6ed;border:1px solid #dbe8d8;border-radius:10px;padding:.9rem 1rem;margin-top:1rem}
+  .drawer-next .queue-link{margin-top:.25rem}
+  .drawer-section a{display:flex;align-items:center;gap:.6rem;padding:.7rem 0;color:var(--yotion-green);text-decoration:none;border-bottom:1px solid var(--yotion-line)}
+  .drawer-section a:hover{text-decoration:underline}
+  .drawer-section a svg:last-child{margin-left:auto}
   .drawer-heading{display:flex;align-items:start;justify-content:space-between;gap:1rem}
   .drawer-heading .queue-link{flex:none;gap:.35rem}
   .admin-content .drawer-heading h2{font-size:1.75rem;font-weight:700;overflow-wrap:anywhere}
   .drawer-heading p{margin:0 0 .3rem;color:var(--yotion-muted)}
-  .order-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.5rem 0}
+  .order-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem 1.3rem;margin:0}
   .order-facts > :last-child{grid-column:1/-1}
   .order-facts dt{font-size:.875rem;color:var(--yotion-muted)}
   .order-facts dd{margin:0;font-weight:700;overflow-wrap:anywhere}
-  .drawer-section{border-top:1px solid var(--yotion-line);padding:1rem 0}
+  .drawer-section{padding-top:1.35rem}
   .admin-content .drawer-section h3,.admin-content .work-section h2{font-weight:700}
   .drawer-section p{margin:.4rem 0;overflow-wrap:anywhere}
-  .drawer-shortcuts{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem}
-  .drawer-shortcuts a{gap:.4rem}
   .admin-content .workspace-link{gap:.45rem;background:var(--yotion-green);border-color:var(--yotion-green);color:#fff;font-weight:700}
   .admin-content .workspace-link:hover{background:var(--yotion-deep)}
-  .order-workspace{padding:clamp(1rem,3vw,2rem);max-width:78rem;margin:auto}
-  .order-workspace header{margin:1rem 0 1.5rem}
-  .order-workspace header p{margin:.5rem 0;color:var(--yotion-muted);overflow-wrap:anywhere}
-  .order-workspace .admin-heading{font-weight:700}
-  .work-nav{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem}
-  .work-nav .queue-link{gap:.45rem}
-  .work-section{scroll-margin-top:calc(var(--admin-header-height) + 1rem);padding:1.25rem;border:1px solid var(--yotion-line);border-radius:10px;margin-bottom:1rem}
-  .work-section details{margin:.65rem 0}
-  .work-section summary{cursor:pointer;font-weight:700}
+  @media(max-width:650px){.orders-table{min-width:0;font-size:.9rem}.orders-table :is(th,td){padding:.6rem .25rem}.orders-table th{font-size:.85rem}.orders-table .row-action svg{display:none}.orders-table .row-action .queue-link{padding-inline:.35rem}.orders-table th:last-child{width:15%}.orders-table th:first-child{width:27%}}
+  `,
+  }), status);
+}
+
+
+const orderWorkspaceStyles = `
+  .order-next{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;border:1px solid #bfd5c5;border-radius:10px;padding:1.15rem 1.35rem;margin-bottom:1.25rem}
+  .order-next :is(h2,p){margin:.2rem 0}.order-next .button{display:flex;align-items:center;gap:.4rem}
+  .order-sections{display:grid;gap:1rem;align-content:start;min-width:0}
+  .order-sections .meta{grid-template-columns:minmax(6rem,auto) minmax(0,1fr)}
+  .order-next,.work-section{scroll-margin-top:calc(var(--admin-header-height) + 1rem)}
+  .work-section summary{cursor:pointer;font-weight:700;padding:.55rem 0;border-bottom:1px solid var(--line)}
   .work-section dd{margin:0 0 .55rem;overflow-wrap:anywhere;white-space:pre-wrap}
-  .task-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem}
-  .metadata{color:var(--yotion-muted);font-size:.875rem;overflow-wrap:anywhere}
+  .task-list{display:grid;gap:.5rem}
+  .task-edit{padding:1rem;background:#f8faf7;min-width:0}
+  .task-edit legend{padding-inline:.35rem}
+  .task-list summary{display:list-item}
+  .task-list summary span{float:right;color:var(--muted);font-size:.85rem;font-weight:400}
+  .task-edit button,.reply button,.actions button{cursor:pointer}
   .actions{display:flex;gap:.5rem;flex-wrap:wrap}.actions:empty{display:none}
   button{padding:.45rem .75rem;border:1px solid var(--yotion-green);border-radius:6px;color:white;background:var(--yotion-green);font:400 15px var(--yotion-font)}
   button:hover{filter:brightness(.93)}
@@ -85,12 +110,7 @@ function render(body: string, status = 200) {
   select,input,textarea{min-width:0;width:100%;border:1px solid #8ba295;border-radius:5px;padding:.45rem;color:var(--yotion-ink);background:#fff}
   textarea{min-height:5rem;resize:vertical}.reply label,.task-edit label{font-size:.9rem}
   .order-messages{list-style:none;padding:0}.order-messages li{border-bottom:1px solid var(--yotion-line);padding:.55rem 0}.order-messages time{display:block;font-size:.85rem;color:var(--yotion-muted)}.order-messages p{white-space:pre-wrap;overflow-wrap:anywhere}
-  @media(max-width:650px){.orders-table{min-width:0;font-size:.9rem}.orders-table :is(th,td){padding:.6rem .25rem}.orders-table th{font-size:.85rem}.orders-table .row-action svg{display:none}.orders-table .row-action .queue-link{padding-inline:.35rem}.orders-table th:last-child{width:15%}.orders-table th:first-child{width:27%}}
-  `,
-  }), {
-    status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY" },
-  });
-}
+`;
 
 const displayDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London" });
 
@@ -135,10 +155,12 @@ export async function GET(request: NextRequest) {
       tasks.every(task => task.status === "complete") ? "Launched" : tasks.some(task => task.task === "review" && task.status === "active") ?
         "Ready for review" : tasks.some(task => task.status === "active") ? "In progress" : "Details received";
     const stageClass = stage === "Launched" ? "launched" : !submitted ? "wait" : "";
+    const next = tasks.find(task => task.status === "blocked") ?? tasks.find(task => task.status === "active") ?? tasks.find(task => task.status !== "complete");
     const controls = itinerary ? `<div class="task-list">
       ${tasks.map(task => {
         const id = `${esc(reference)}-${task.task}`;
-        return `<form method="post"><input type="hidden" name="reference" value="${esc(reference)}"><input type="hidden" name="task" value="${task.task}">
+        return `<details${task === next ? " open" : ""}><summary>${esc(task.title)} <span>${esc(taskStatus[task.status])}</span></summary>
+          <form method="post"><input type="hidden" name="reference" value="${esc(reference)}"><input type="hidden" name="task" value="${task.task}">
           <fieldset class="task-edit" id="task-${task.task}"><legend>${task.title}</legend>
           <label for="status-${id}">Status</label><select id="status-${id}" name="status">
           ${Object.entries(taskStatus).map(([key,label]) => `<option value="${key}"${task.status === key ? " selected" : ""}>${label}</option>`).join("")}</select>
@@ -146,7 +168,7 @@ export async function GET(request: NextRequest) {
           ${Object.entries(taskOwner).map(([key,label]) => `<option value="${key}"${task.owner === key ? " selected" : ""}>${key === "customer" ? "Customer" : label}</option>`).join("")}</select>
           <label for="date-${id}">Planned date and time (UK)</label><input id="date-${id}" name="due" type="datetime-local" value="${esc(task.due_at?.slice(0,16))}">
           <label for="note-${id}">Customer-facing update or blocker reason</label><textarea id="note-${id}" name="note" maxlength="1500">${esc(task.note)}</textarea>
-          <button name="action" value="task">Save task</button></fieldset></form>`;
+          <button name="action" value="task">Save task</button></fieldset></form></details>`;
       }).join("")}</div>` : "";
     const retries = `<form method="post" class="actions"><input type="hidden" name="reference" value="${esc(reference)}">
       ${order.welcome_sent_at ? "" : '<button name="action" value="welcome">Retry welcome email</button>'}
@@ -163,11 +185,12 @@ export async function GET(request: NextRequest) {
       priority <= 1 ? "action" : !submitted ? "waiting" : "active";
     const searchText = [details.school, order.customer_email, order.order_reference, orderPlan(String(order.plan))].join(" ").toLowerCase();
     return { reference, priority, group, searchText, stage, stageClass: group === "action" ? "blocked" : stageClass, missingEmail, when,
+      schoolName: String(details.school || order.customer_email || "School name pending"),
       school: esc(details.school || order.customer_email || "School name pending"), email: esc(order.customer_email),
       plan: orderPlan(String(order.plan)), amount: money(Number(order.amount_paid)), submitted,
       summary, controls, reply, retries,
       welcomeSent: Boolean(order.welcome_sent_at), progressSent: Boolean(order.progress_sent_at),
-      next: tasks.find(task => task.status === "blocked") ?? tasks.find(task => task.status === "active") ?? tasks.find(task => task.status !== "complete"),
+      next,
     };
   }));
   const visible = orderRows.filter(row => (filter === "all" || row.group === filter) && row.searchText.includes(query.toLowerCase()))
@@ -183,24 +206,40 @@ export async function GET(request: NextRequest) {
   if (expanded) {
     if (!selected) return render(`<section class="order-workspace"><h1>Order unavailable</h1><a href="${back}">Back to paid orders</a></section>`, 404);
     const messages = selected.submitted ? renderOrderMessages(await orderMessages(null, selected.reference), "Customer") : "";
-    return render(`<article class="order-workspace"><a class="queue-link" href="${back}">← Paid orders</a>
-      <header><h1 class="admin-heading">${selected.school}</h1>
-        <p>${selected.plan} · ${selected.amount} paid · ${summaryStatus(selected)}</p>
-        <p>${selected.email} · ${selected.when}</p><p class="metadata">Order reference · ${esc(selected.reference)}</p></header>
-      <nav class="work-nav" aria-label="Order workspace sections">
-        <a class="queue-link" href="#brief">${adminIcon("brief")} Website brief</a><a class="queue-link" href="#tasks">${adminIcon("attention")} Launch tasks</a>
-        <a class="queue-link" href="#messages">${adminIcon("message")} Messages</a><a class="queue-link" href="#email">${adminIcon("mail")} Email delivery</a></nav>
+    const next = selected.next;
+    const body = `<section class="next-work order-next" id="overview"><div><p>Next action</p>
+      <h2>${next ? esc(next.title) : selected.submitted ? "Launch tasks complete" : "Awaiting website details"}</h2>
+      ${next?.note ? `<p>${esc(next.note)}</p>` : ""}</div>
+      ${next ? `<a class="button" href="#task-${next.task}">Open task ${adminIcon("chevron")}</a>` : ""}</section>
       ${message ? `<p class="queue-notice" role="status">${message}</p>` : ""}
-      <section class="work-section" id="brief"><h2>Website brief</h2>
-        ${selected.summary || "<p>Website details will appear here once supplied by the customer.</p>"}</section>
-      <section class="work-section" id="tasks"><h2>Launch tasks</h2>
-        ${selected.controls || "<p>Launch tasks are available once the website details have been received.</p>"}</section>
-      <section class="work-section" id="messages"><h2>Messages</h2>
-        ${selected.reply ? messages + selected.reply : "<p>Order messaging is available once the customer has submitted their website details.</p>"}</section>
-      <section class="work-section" id="email"><h2>Email delivery</h2>
-        <p>Welcome · ${selected.welcomeSent ? "Sent" : "Not sent"}</p>
-        <p>Progress · ${selected.progressSent ? "Sent" : selected.submitted ? "Not sent" : "Waiting for website details"}</p>
-        ${selected.retries}</section></article>`);
+      <div class="grid"><div class="order-sections">
+        <section class="panel work-section" id="brief"><h2>Website brief</h2>
+          ${selected.summary || "<p class=muted>Website details will appear here once supplied by the customer.</p>"}</section>
+        <section class="panel work-section" id="tasks"><h2>Launch tasks</h2>
+          ${selected.controls || "<p class=muted>Launch tasks are available after the customer submits their website details.</p>"}</section>
+        <section class="panel work-section" id="messages"><h2>Messages</h2>
+          ${selected.reply ? messages + selected.reply : "<p class=muted>Messaging opens after the customer submits their website details.</p>"}</section>
+      </div><aside class="order-sections">
+        <section class="panel"><h2>Order at a glance</h2><dl class="meta">
+          <dt>Plan</dt><dd>${selected.plan}</dd><dt>Paid</dt><dd>${selected.amount}</dd>
+          <dt>Order placed</dt><dd>${selected.when}</dd><dt>Customer email</dt><dd>${selected.email}</dd>
+          <dt>Reference</dt><dd>${esc(selected.reference)}</dd></dl></section>
+        <section class="panel work-section" id="email"><h2>Email delivery</h2>
+          <dl class="meta"><dt>Welcome</dt><dd>${selected.welcomeSent ? "Sent" : "Not sent"}</dd>
+          <dt>Progress</dt><dd>${selected.progressSent ? "Sent" : selected.submitted ? "Not sent" : "Waiting for website details"}</dd></dl>
+          ${selected.retries}</section></aside></div>`;
+    return htmlResponse(customerWorkspaceShell({
+      id: selected.reference,
+      school: selected.schoolName,
+      active: "overview",
+      status: summaryStatus(selected),
+      navigation: { section: "orders", back: queueUrl(filter), items: [
+        ["overview","Overview","#overview"], ["brief","Website brief","#brief"], ["tasks","Launch tasks","#tasks"],
+        ["messages","Messages","#messages"], ["email","Email delivery","#email"],
+      ] },
+      body,
+      styles: orderWorkspaceStyles,
+    }));
   }
   const rowHtml = visible.map(row => {
     const href = orderUrl(row.reference, "overview");
@@ -213,23 +252,23 @@ export async function GET(request: NextRequest) {
   }).join("");
   const detail = selected ? `<dialog class="order-drawer" id="order-drawer" aria-labelledby="selected-order-title" open>
     <div class="drawer-main">
-      <header class="drawer-heading"><div><p>Order overview</p><h2 id="selected-order-title">${selected.school}</h2></div>
-        <a class="queue-link" href="${back}" data-close-drawer autofocus>${adminIcon("close")} Close</a></header>
-      <dl class="order-facts"><div><dt>Plan</dt><dd>${selected.plan}</dd></div><div><dt>Paid</dt><dd>${selected.amount}</dd></div>
-        <div><dt>Status</dt><dd>${summaryStatus(selected)}</dd></div><div><dt>Order placed</dt><dd>${selected.when}</dd></div>
-        <div><dt>Customer email</dt><dd>${selected.email}</dd></div></dl>
-      <section class="drawer-section"><h3>Next action</h3>
-        <p>${selected.next ? esc(selected.next.title) : selected.submitted ? "All launch tasks are complete." : "Waiting for the customer’s website details."}</p>
-        ${selected.next?.note ? `<p class="metadata">${esc(selected.next.note)}</p>` : ""}
-        ${selected.next ? `<a class="queue-link" href="${orderUrl(selected.reference, "order")}#task-${selected.next.task}">Open task</a>` : ""}
-        ${selected.missingEmail ? '<p class="metadata">Email delivery needs attention.</p>' : ""}</section>
-      <section class="drawer-section"><h3>Quick actions</h3><div class="drawer-shortcuts">
-        <a class="queue-link" href="${orderUrl(selected.reference, "order")}#brief">${adminIcon("brief")} Website brief</a>
-        ${selected.submitted ? `<a class="queue-link" href="${orderUrl(selected.reference, "order")}#tasks">Review tasks</a>
-          <a class="queue-link" href="${orderUrl(selected.reference, "order")}#messages">${adminIcon("message")} Reply to customer</a>` : ""}
-        ${selected.missingEmail ? `<a class="queue-link" href="${orderUrl(selected.reference, "order")}#email">${adminIcon("mail")} Review email delivery</a>` : ""}
-      </div></section>
-      <a class="queue-link workspace-link" href="${orderUrl(selected.reference, "order")}">Open order workspace ${adminIcon("chevron")}</a>
+      <header class="drawer-heading"><div><p>Paid order</p><h2 id="selected-order-title">${selected.school}</h2>
+        <span class="drawer-status ${selected.stageClass}">${summaryStatus(selected)}</span></div>
+        <a class="queue-link" href="${back}" data-close-drawer autofocus aria-label="Close">${adminIcon("close")}</a></header>
+      <div class="drawer-body">
+        <dl class="order-facts"><div><dt>Plan</dt><dd>${selected.plan}</dd></div><div><dt>Paid</dt><dd>${selected.amount}</dd></div>
+          <div><dt>Order placed</dt><dd>${selected.when}</dd></div><div><dt>Customer email</dt><dd>${selected.email}</dd></div></dl>
+        <section class="drawer-next"><h3>Next action</h3>
+          <p>${selected.next ? esc(selected.next.title) : selected.submitted ? "All launch tasks are complete." : "Waiting for the customer’s website details."}</p>
+          ${selected.next?.note ? `<p>${esc(selected.next.note)}</p>` : ""}
+          ${selected.next ? `<a class="queue-link" href="${orderUrl(selected.reference, "order")}#task-${selected.next.task}">Open task</a>` : ""}</section>
+        <nav class="drawer-section" aria-label="Workspace shortcuts"><h3>Shortcuts</h3>
+          <a href="${orderUrl(selected.reference, "order")}#brief">${adminIcon("brief")} Website brief ${adminIcon("chevron")}</a>
+          ${selected.submitted ? `<a href="${orderUrl(selected.reference, "order")}#messages">${adminIcon("message")} Messages ${adminIcon("chevron")}</a>` : ""}
+          ${selected.missingEmail ? `<a href="${orderUrl(selected.reference, "order")}#email">${adminIcon("mail")} Review email delivery ${adminIcon("chevron")}</a>` : ""}
+        </nav>
+      </div>
+      <footer class="drawer-footer"><a class="queue-link workspace-link" href="${orderUrl(selected.reference, "order")}">Open order workspace ${adminIcon("chevron")}</a></footer>
     </div></dialog>
     <script>
       const drawer = document.getElementById("order-drawer");
