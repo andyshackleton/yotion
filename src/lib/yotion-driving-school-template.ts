@@ -1,3 +1,4 @@
+import {applyWeeklyAvailability} from "./yotion-weekly-availability";
 import {websiteKnowledge,matchKnowledge} from "./yotion-chat-knowledge";
 import {applySharedWebsitePolish,schoolNavigationLinks} from "./yotion-shared-website-polish";
 import {legacyHeroFollowUp,socialProfileUrl,type WebsiteConfig} from "./yotion-website-config";
@@ -150,23 +151,7 @@ export function renderDrivingSchoolWebsite(c:WebsiteConfig,options:{published:bo
  const responseTime=c.contact.responseTime?.trim();
  replace('<p class="fine">This is a demonstration school. Use fictional details. The form prepares a message in your browser; it does not send it.</p>',
   '<p class="fine">'+esc(responseTime||'Response times vary with the teaching schedule.')+(!options.published?' This preview keeps your enquiry on this page.':'')+'</p>');
- const dayNames=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
- const dayParts=["Morning","Afternoon","Evening"];
- const dayPicker='<fieldset class="lesson-availability"><legend>Preferred lesson times (optional)</legend><p>Choose days and times that suit you.</p>'
-  +'<label class="availability-flex"><input type="checkbox" data-time-flexible> I’m flexible</label>'
-  +dayNames.map(day=>'<div class="availability-day"><label><input type="checkbox" data-lesson-day="'+day+'"> '+day+'</label>'
-   +'<div class="availability-parts" role="group" aria-label="'+day+' times">'+dayParts.map(part=>'<label><input type="checkbox" value="'+part+'"> '+part+'</label>').join("")+'</div></div>').join("")
-  +'</fieldset>';
- page=page.replace(/<div><label for="time">Preferred time<\/label><select id="time">[\s\S]*?<\/select><\/div><\/div>/,()=>'</div>'+dayPicker);
- replace('e.g. a nervous beginner, or returning after a break','e.g. I’m a nervous beginner, or I finish work at 6 pm on Tuesdays.');
- replace('</head>','<style>.lesson-availability{margin:1rem 0;border:1px solid var(--line);border-radius:12px;padding:.75rem 1rem;min-width:0}.lesson-availability legend{font-weight:700;padding-inline:.35rem}.lesson-availability p{margin:0 0 .6rem}.lesson-availability label{display:flex;align-items:center;gap:.45rem;margin:.2rem 0;font-weight:400}.lesson-availability input{width:auto;margin:0}.availability-day{padding:.32rem 0;border-top:1px solid var(--line)}.availability-parts{display:none;flex-wrap:wrap;gap:.15rem .85rem;padding-left:1.15rem}.availability-day:has([data-lesson-day]:checked) .availability-parts{display:flex}.lesson-availability:has([data-time-flexible]:checked) .availability-day{display:none}</style></head>');
- const availabilitySummary=`function preferredTimes(form){
-  if(form.querySelector("[data-time-flexible]").checked)return "Flexible";
-  return Array.from(form.querySelectorAll("[data-lesson-day]:checked")).map(day=>{
-    const parts=Array.from(day.closest(".availability-day").querySelectorAll(".availability-parts input:checked"),part=>part.value.toLowerCase());
-    return day.dataset.lessonDay + (parts.length ? ": " + parts.join(", ") : ": any time");
-  }).join("; ");
- }`;
+ const availabilitySummary=`function preferredTimes(form){return form.querySelector("#time").value;}`;
  if(options.published){
   replace('id="sample-form"','id="yotion-live-enquiry" method="post"');
   replace('<button class="btn full">Review my enquiry →</button>','<span hidden><label for="enquiry-website">Leave this blank</label><input id="enquiry-website" tabindex="-1" autocomplete="off"></span><button class="btn full">Send my enquiry</button><p id="yotion-live-enquiry-status" role="status" aria-live="polite"></p>');
@@ -180,7 +165,7 @@ export function renderDrivingSchoolWebsite(c:WebsiteConfig,options:{published:bo
     ${availabilitySummary}
     const form = document.getElementById("yotion-live-enquiry");
     const status = document.getElementById("yotion-live-enquiry-status");
-    const button = form.querySelector('button');
+    const button = form.querySelector('button.btn.full');
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!form.reportValidity() || button.disabled) return;
@@ -292,5 +277,5 @@ export function renderDrivingSchoolWebsite(c:WebsiteConfig,options:{published:bo
  replace('</head>','<style>#yotion-demo-enquiry :is(input,select,textarea),#yotion-live-enquiry :is(input,select,textarea){font-size:16px}</style><meta name="robots" content="noindex,nofollow">'+(options.published?'<meta name="yotion-demo-ready" content="true">':'')+'</head>');
 
  replace('</head>','<style>.lesson-option{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.lesson-option h4{margin:0 0 5px;font-size:16px}.story-card{height:100%}</style></head>');
- return page;
+ return applyWeeklyAvailability(page);
 }
