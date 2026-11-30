@@ -1,3 +1,4 @@
+import {applyWeeklyAvailability} from "../../lib/yotion-weekly-availability";
 import {applySharedWebsitePolish,schoolNavigationLinks} from "../../lib/yotion-shared-website-polish";
 import {greenlightOriginalHtml as html} from "../../lib/yotion-greenlight-original";
 // Preserved original Greenlane Driving example template (including theme picker).
@@ -59,7 +60,7 @@ const menuScript = `<script>
 </script>`;
 
 function renderStandaloneSample() {
- const sample = applySharedWebsitePolish(html);
+ const sample = applyWeeklyAvailability(applySharedWebsitePolish(html));
  const chatIcon = sample.match(/id="chat-launcher"[^>]*>(<svg[\s\S]*?<\/svg>)/)?.[1] ?? "";
  const chatButton = '<button type="button" class="sample-chat-button" data-open-chat aria-haspopup="dialog" aria-controls="chat-dialog">'
   + chatIcon + '<span>Ask Greenlane</span></button>';
@@ -86,5 +87,5 @@ export function GET(request:NextRequest) {
  }
  const embedded=new URL(request.url).searchParams.get("embedded")==="1";
  const page=embedded?html.slice(0,html.indexOf("<aside class=")).replace("</head>","<style>header,.nav,body>header{position:static!important;top:auto!important}</style></head>")+html.slice(html.indexOf("<header>")):wrapper;
- return new Response(page,{headers:{"Content-Type":"text/html; charset=utf-8","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","Cache-Control":"no-store"}});
+ return new Response(embedded?applyWeeklyAvailability(page):page,{headers:{"Content-Type":"text/html; charset=utf-8","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","Cache-Control":"no-store"}});
 }
