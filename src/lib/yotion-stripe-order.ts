@@ -11,7 +11,7 @@ function orderConfiguration(
     signingSecret,
     liveMode: mode === "live",
     plans: new Map([
-      [essential, { name: "essential", total: mode === "live" ? 9999 : 9900 }],
+      [essential, { name: "essential", total: 19900 }],
       [managed, { name: "managed", total: 3999 }],
     ]),
   };

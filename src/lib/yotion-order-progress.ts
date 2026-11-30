@@ -12,5 +12,5 @@ export const escapeOrderHtml = (value: unknown) => String(value ?? "").replace(/
 }[ch] ?? ch));
 
 export function orderRenewal(plan: string, initialPayment: number) {
-  return plan === "essential" ? money(initialPayment - 3000) + " a year" : money(initialPayment) + " a month";
+  return money(initialPayment) + (plan === "essential" ? " a year" : " a month");
 }
