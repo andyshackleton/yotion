@@ -203,6 +203,36 @@ export async function POST(request: NextRequest) {
   if (action !== "save" && action !== "submit") return new Response("Invalid action", { status: 400 });
   const values = Object.fromEntries(briefFields.map(field => [field.key, (form.get(field.key) ?? "").trim()]));
   values.domain_status = form.get("domain_status") ?? "";
+  const choices: Record<string,string[]> = {
+    school_characteristics:["Beginners","Nervous learners","Refresher lessons","Intensive lessons","Motorway lessons","Test preparation"],
+    teaching_style:["Patient","Friendly","Calm","Encouraging","Structured","Flexible"],
+    contact_methods:["Enquiry form","Phone","WhatsApp","Email"],
+  };
+  let invalidStructured = false;
+  for(const [key,allowed] of Object.entries(choices)){
+    const selected=(form.get(key)??"").split("|").filter(Boolean);
+    if(selected.some(v=>!allowed.includes(v))||new Set(selected).size!==selected.length)invalidStructured=true;
+    values[key]=selected.join("|");
+  }
+  for(const key of ["instructor_experience","transmission","manual_hourly_price","automatic_hourly_price","whatsapp_number"]){
+    values[key]=(form.get(key)??"").trim();
+  }
+  if(!["","Recently qualified","1–5 years","5–10 years","More than 10 years"].includes(values.instructor_experience))invalidStructured=true;
+  if(!["","Manual","Automatic","Both"].includes(values.transmission))invalidStructured=true;
+  for(const mode of ["manual","automatic"]){
+    const active=values.transmission.toLowerCase()===mode||values.transmission==="Both";
+    const key=mode+"_hourly_price";
+    if(!active)values[key]="";
+    if(values[key]&&(!/^\d{1,3}(?:\.\d{1,2})?$/.test(values[key])||Number(values[key])<=0||Number(values[key])>999))invalidStructured=true;
+  }
+  const methods=values.contact_methods.split("|");
+  if(values.whatsapp_number.length>50)invalidStructured=true;
+  if(action==="submit"){
+    if(methods.includes("Phone")&&!values.public_phone)invalidStructured=true;
+    if(methods.includes("WhatsApp")&&!values.whatsapp_number)invalidStructured=true;
+    if((methods.includes("Email")||methods.includes("Enquiry form"))&&!values.public_email)invalidStructured=true;
+  }
+
   const step = form.get("step");
   if (briefSections.some(section => section.id === step)) values.setup_step = String(step);
   let facts: unknown;
@@ -212,7 +242,7 @@ export async function POST(request: NextRequest) {
     const order = await readSetup(token);
     if (!order) return unavailable();
     if (order.submitted_at) return action === "submit" ? notifySubmission(token) : redirect(setupPath(token));
-    const invalid = (action === "submit" && !validateCustomerFacts(facts)) || briefFields.some(field => values[field.key].length > field.max) ||
+    const invalid = invalidStructured || (action === "submit" && !validateCustomerFacts(facts)) || briefFields.some(field => values[field.key].length > field.max) ||
       (Boolean(values.domain_status) && !validDomainChoice) ||
       (action === "submit" && (!validDomainChoice ||
         (Boolean(values.public_email) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.public_email)) ||
