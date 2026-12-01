@@ -2,7 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {isAdmin} from "../../../../../lib/yotion-admin-auth";
 import {isSameOriginPost} from "../../../../../lib/yotion-admin-csrf";
 import {getWebsite,publishWebsite} from "../../../../../lib/yotion-website-repository";
-import {customerWorkspaceShell} from "../../../../../lib/yotion-admin-workspace";
+import {customerWorkspaceShell,websiteWorkspaceNavigation} from "../../../../../lib/yotion-admin-workspace";
 import {db} from "../../../../../lib/yotion-db";
 import {isWebsiteConfig} from "../../../../../lib/yotion-website-config";
 export const dynamic="force-dynamic";
@@ -21,7 +21,7 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{id:strin
  const result=request.nextUrl.searchParams.get("result");
  const notice=result?'<p role="status">'+(result==="saved"?"Publication status updated.":"Publication action rejected or unavailable.")+'</p>':"";
  const body=notice+'<section class="panel"><h2>Website readiness</h2>'+checks.map(([label,done])=>'<p>'+ (done?"✓":"○")+' '+esc(label)+'</p>').join("")+'<p class="muted">A linked live paid order is also required. Subscription and final content review checks are not yet integrated.</p><a class="button" href="'+base+'/preview-v2" target="_blank" rel="noopener noreferrer">Preview website</a></section><section class="panel"><h2>Domains</h2>'+ (domains.length?'<dl class="meta">'+domains.map(d=>'<dt>'+esc(d.hostname)+'</dt><dd>'+esc(d.verification_status)+(d.is_primary?" · Primary":"")+'</dd>').join("")+'</dl>':'<p>No domains associated.</p>')+'<p class="muted">Domain connection and verification are managed separately.</p></section><section class="panel"><h2>Publication</h2><p>Current status: '+esc(website.status)+'</p><form method="post">'+(website.status==="published"?'<button class="button" name="action" value="unpublish" onclick="return confirm(&quot;Unpublish this website?&quot;)">Unpublish website</button>':'<button class="button" disabled title="Subscription and review checks must be completed">Publish website</button>')+'</form></section>';
- return new NextResponse(customerWorkspaceShell({id,school:website.school_name,active:"publishing",status:website.status,navigation:{section:"orders",back:"/admin/orders",items:[["overview","Overview",base],["website","Website",base+"/website"],["media","Media library",base+"/media"],["knowledge","Knowledge base",base+"/knowledge"],["assistant","Assistant",base+"/assistant"],["publishing","Publishing",base+"/publishing"]]},body,styles:".container>.panel{margin-bottom:16px}.panel button{border:0;cursor:pointer}.panel button:disabled{opacity:.5;cursor:not-allowed}"}),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store","X-Frame-Options":"DENY"}});
+ return new NextResponse(customerWorkspaceShell({id,school:website.school_name,active:"publishing",status:website.status,navigation:websiteWorkspaceNavigation(id),body,styles:".container>.panel{margin-bottom:16px}.panel button{border:0;cursor:pointer}.panel button:disabled{opacity:.5;cursor:not-allowed}"}),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store","X-Frame-Options":"DENY"}});
 }
 export async function POST(request:NextRequest,{params}:{params:Promise<{id:string}>}){
  if(!await isAdmin())return NextResponse.redirect(new URL("/admin/login",request.url),303);
