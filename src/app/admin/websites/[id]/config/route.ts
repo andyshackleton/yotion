@@ -1,3 +1,4 @@
+import {getMedia} from "../../../../../lib/yotion-media-repository";
 import {getWebsite,saveWebsite} from "../../../../../lib/yotion-website-repository";
 import {resolveMediaMetadata} from "../../../../../lib/yotion-media-metadata";
 import {renderDrivingSchoolWebsite} from "../../../../../lib/yotion-driving-school-template";
@@ -55,10 +56,8 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    const url=value(f,field,1500);
    const match=url.match(/^\/api\/website-media\/([0-9a-f-]{36})$/i);
    if(match){
-    const client=db(),catalogue=client.schema("yotion");
-    const site={data:website};
-    const media=await catalogue.from("website_media").select("id").eq("website_id",site.data.id).eq("id",match[1]).eq("publication_status","approved").maybeSingle();
-    if(media.error||!media.data)return back(request,id,"invalid");
+    const media=await getMedia(match[1]);
+    if(!media||media.website_id!==website.id||media.publication_status!=="approved")return back(request,id,"invalid");
    }else if(url&&!/^https:\/\/[^\s]+$/i.test(url))return back(request,id,"invalid");
    if(field==="instructor_photo_url")config.instructor.photoUrl=url||undefined;
    if(field==="hero_image_url")config.hero.imageUrl=url||undefined;
