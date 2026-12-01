@@ -8,7 +8,7 @@ import {type WebsiteConfig,starterWebsiteConfig,isWebsiteConfig,socialProfileUrl
 export const dynamic="force-dynamic";
 function back(request: NextRequest, id: string, result: string) {
  const mode = request.nextUrl.searchParams.get("return");
- if (mode === "preview") return new NextResponse("Preview unavailable. Check the edited fields.", {status:422});
+ if (mode === "preview" || mode === "preview-v2") return new NextResponse("Preview unavailable. Check the edited fields.", {status:422});
  const website = mode === "website" || mode === "studio";
  const url = new URL("/admin/requests/" + id + (website ? "/website" : ""), request.url);
  if (mode === "studio") url.searchParams.set("view", "studio");
@@ -91,6 +91,10 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    config.contact.socials=socials;
   }
   if(!config.hero.headline||!config.contact.email||!config.contact.email.includes("@"))return back(request,id,"invalid");
+  if(request.nextUrl.searchParams.get("return")==="preview-v2") {
+   const safeConfig:WebsiteConfig={...config,contact:{...config.contact,email:""},assistant:{...config.assistant,knowledge:config.assistant.knowledge?.filter(k=>k.approved),unansweredQuestions:undefined}};
+   return NextResponse.json(safeConfig,{headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+  }
   if(request.nextUrl.searchParams.get("return")==="preview") {
    return new NextResponse(renderDrivingSchoolWebsite(config,{published:false}), {
     headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Frame-Options":"DENY","X-Robots-Tag":"noindex, nofollow"},
