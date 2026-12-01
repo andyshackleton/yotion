@@ -23,5 +23,7 @@ body:has(.school-navigation)>header{display:block;min-height:0;padding:0}body:ha
 /* Match the shared content container; avoid independent header width rules. */
 body:has(.school-navigation)>header>.wrap.nav{max-width:var(--school-content-width,1180px);padding-inline:25px}
 @media(max-width:760px){body:has(.school-navigation)>header>.wrap.nav{padding-inline:18px}}
-.hero-handwritten{font-weight:500;font-size:30px}.hero-handwritten small{font-weight:400;font-size:24px}
-@media(max-width:600px){.hero-handwritten{font-size:26px}.hero-handwritten small{font-size:21px}}
+.hero-handwritten{font-weight:600;font-size:32px;line-height:1.02}.hero-handwritten small{font:500 25px/normal 'Caveat',cursive}
+
+
+.hero-handwritten>span{display:block;font-family:'Caveat',cursive;font-size:inherit;font-weight:600;line-height:1.02;letter-spacing:normal}.hero-handwritten small{display:inline;letter-spacing:normal;font-weight:500;font-size:25px;line-height:normal}.chat-launcher{display:inline-flex;align-items:center;gap:10px;border:1px solid #fff4;background:var(--teal);color:white;border-radius:35px;padding:12px 17px;font:700 14px 'DM Sans',sans-serif;cursor:pointer;transition:background-color 230ms ease,color 230ms ease,border-color 230ms ease}.chat-launcher svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.7;fill:none}.chat-launcher:is(:hover,:focus-visible){background-color:var(--palette-05675f,#05675f);color:white}@media(max-width:600px){.hero-handwritten{font-size:29px}.hero-handwritten small{font-size:22px}}
