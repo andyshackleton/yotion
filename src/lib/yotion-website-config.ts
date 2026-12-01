@@ -10,9 +10,9 @@ export interface WebsiteConfig {
  version: 1;
  seo?: {title?:string;description?:string};
  branding: {schoolName:string;colour:BrandColour;customColourHex?:string;logoUrl?:string;};
- hero: {eyebrow:string;headline:string;customIntro?:boolean;assistantCtaLabel?:string;headlineAccent?:string;description:string;primaryCtaLabel:string;primaryCtaTarget:"#enquire";imageUrl?:string;};
+ hero: {eyebrow:string;headline:string;customIntro?:boolean;assistantCtaLabel?:string;headlineAccent?:string;description:string;primaryCtaLabel:string;primaryCtaTarget:"#enquire";imageUrl?:string;imageAlt?:string;imageCaption?:string;};
  lessons: {cardLayout?:boolean;heading:string;intro:string;items:Array<{id:string;title:string;description:string;price?:string}>;};
- instructor: {heading:string;name?:string;biography:string;photoUrl?:string;profileNoteHeading?:string;profileNote?:string;};
+ instructor: {heading:string;name?:string;biography:string;photoUrl?:string;photoAlt?:string;photoCaption?:string;profileNoteHeading?:string;profileNote?:string;};
  teachingAreas: {heading:string;areas:string[];schedule?:string;workingHours?:WeeklyWorkingHours|null;scheduleIntro?:string;scheduleIntroSource?:string;waitingListWelcome?:boolean;};
  reviews: {heading:string;items:Array<{id:string;quote:string;attribution:string;theme?:string;milestone?:string;passDate?:string}>;};
  faq: {heading:string;items:Array<{id:string;question:string;answer:string}>;};
