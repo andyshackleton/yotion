@@ -16,13 +16,13 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{id:strin
  if(!media||!media.storage_path.startsWith("websites/"+media.website_id+"/"))return missing();
  let allowed=await isAdmin();
  if(!allowed&&media.publication_status==="approved"){
- const host=(request.headers.get("host")||"").toLowerCase();
- if(/^(?!www\.|sample\.|demo\.)[a-z0-9-]+\.yotion\.co\.uk$/.test(host)){
+ const host=(request.headers.get("host")||"").toLowerCase().replace(/:\d+$/,"").replace(/\.$/,"");
+ if(host.length<=253&&/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(host)&&!["yotion.co.uk","www.yotion.co.uk","sample.yotion.co.uk","demo.yotion.co.uk"].includes(host)){
  const {data:site,error}=await client.rpc("yotion_resolve_published_website_domain",{p_hostname:host});
  allowed=!error&&!!site&&site.id===media.website_id;
  }
  const slug=request.nextUrl.searchParams.get("slug")||"",token=request.nextUrl.searchParams.get("token")||"";
- if(!allowed&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)&&/^[A-Za-z0-9_-]{32}$/.test(token)){
+ if(!allowed&&host==="demo.yotion.co.uk"&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)&&/^[A-Za-z0-9_-]{32}$/.test(token)){
  const {data:site,error}=await client.rpc("yotion_get_website_demo",{p_slug:slug,p_access_hash:createHash("sha256").update(token).digest("hex")});
  allowed=!error&&!!site&&site.id===media.website_id;
  }
