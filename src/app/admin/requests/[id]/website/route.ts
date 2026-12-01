@@ -16,7 +16,7 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
  const input=(name:string,label:string,value:unknown,max=250)=>'<label for="'+name+'">'+esc(label)+'</label><input id="'+name+'" name="'+name+'" maxlength="'+max+'" value="'+esc(value)+'">';
  const area=(name:string,label:string,value:unknown,max=1200)=>'<label for="'+name+'">'+esc(label)+'</label><textarea id="'+name+'" name="'+name+'" maxlength="'+max+'">'+esc(value)+'</textarea>';
  const client=db();
- const site=await client.schema("yotion").from("website_demos").select("id").eq("request_id",id).maybeSingle();
+ const site=await client.schema("yotion").from("websites").select("id").eq("request_id",id).maybeSingle();
  const media=site.data?await client.schema("yotion").from("website_media").select("id,original_filename,alt_text").eq("website_id",site.data.id).eq("publication_status","approved").order("created_at",{ascending:false}):null;
  const imagePicker=(name:string,label:string,current?:string)=>{
  const items=(media?.data||[]).map(m=>({url:"/api/website-media/"+m.id,label:m.alt_text||m.original_filename}));
