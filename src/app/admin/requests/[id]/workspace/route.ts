@@ -14,14 +14,15 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
  const record=req.data?.request;if(!record)return new NextResponse("Customer not found",{status:404});
  const events=(req.data?.events||[]) as Array<Record<string,unknown>>;
  const school=String(demo.data?.school_name||record.school||"Customer"),base="/admin/requests/"+id;
+ const websiteBase=demo.data?.id?"/admin/websites/"+encodeURIComponent(String(demo.data.id)):"";
  const cfg=isWebsiteConfig(demo.data?.config)?demo.data.config:null;
  const knowledge: Array<{approved:boolean}>=cfg?.assistant.knowledge||[];
  const status=String(record.status||"received");
  const isClosed=["sent","converted","declined","activated"].includes(status);
  const published=demo.data?.status==="published";
  const next=!demo.data ? {title:"Create the website draft",description:"Set the school name, private demo address and brand colour.",link:base,label:"Manage request"} :
-   !published ? {title:"Review and prepare the website",description:"Check the lessons, instructor details and contact routes before publishing.",link:base+"/website",label:"Open website editor"} :
-   {title:"Send the private demo link",description:"Review the published demo and deliver it to the customer.",link:base+"/publishing",label:"Open publishing"};
+   !published ? {title:"Review and prepare the website",description:"Check the lessons, instructor details and contact routes before publishing.",link:websiteBase+"/website",label:"Open website editor"} :
+   {title:"Send the private demo link",description:"Review the published demo and deliver it to the customer.",link:base,label:"Manage demonstration delivery"};
  const facts=[["Contact",record.name],["Email",record.email],["Teaching area",record.postcode],
    ["Existing website",record.current_website||record.website],["Preferred colour",record.brand_colour||record.preferred_brand_colour||cfg?.branding.colour]];
  const body=`<div class="request-overview">
@@ -38,7 +39,7 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
      <section class="panel"><h2>Demo at a glance</h2><dl class="meta">
        <dt>Received</dt><dd>${esc(displayDate(record.created_at))}</dd><dt>Website</dt><dd>${published ? "Published demo" : demo.data ? "Private draft" : "Draft pending"}</dd>
        <dt>Knowledge</dt><dd>${knowledge.filter(item=>item.approved).length} of ${knowledge.length} entries approved</dd></dl>
-       ${demo.data ? `<a class="button" href="${base}/preview" target="_blank" rel="noopener noreferrer">Preview website</a>` : ""}
+       ${demo.data ? `<a class="button" href="${websiteBase}/preview-v2" target="_blank" rel="noopener noreferrer">Preview website</a>` : ""}
      </section>
    </aside></div></div>`;
  const styles=`
@@ -49,5 +50,5 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
   .brief-grid dt{font-size:.85rem;color:var(--muted)}.brief-grid dd{margin:.1rem 0;font-weight:700;overflow-wrap:anywhere}
   .notes{border-top:1px solid var(--line);padding:.8rem 0}.notes h3{margin:0;font-size:1rem}.notes p{margin:.35rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
  `;
- return new NextResponse(customerWorkspaceShell({id,school,active:"overview",status:status.replace(/_/g," "),body,styles}),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Frame-Options":"DENY"}});
+ return new NextResponse(customerWorkspaceShell({id,school,active:"overview",navigation:{section:"demos",back:"/admin/demo-requests",items:[["overview","Overview",base+"/workspace"],["delivery","Request and delivery",base],...(websiteBase?[["website","Website management",websiteBase] as const]:[])]},status:status.replace(/_/g," "),body,styles}),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Frame-Options":"DENY"}});
 }
