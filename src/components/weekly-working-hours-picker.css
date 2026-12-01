@@ -1,0 +1,12 @@
+.wwh{border:0;padding:0;margin:0;min-width:0;color:var(--ink,#172e2b);font:inherit}
+.wwh legend{font-weight:700;font-size:1.1rem;padding:0}.wwh p{margin:.35rem 0 .8rem;color:var(--muted,#465d51);font-size:.9rem}
+.wwh-columns,.wwh-row{display:grid;grid-template-columns:minmax(75px,1fr) minmax(104px,1.4fr) minmax(104px,1.4fr) minmax(40px,.6fr) 60px;gap:8px;align-items:center}
+.wwh-columns{font-size:.75rem;color:var(--muted,#465d51);padding:0 0 8px}.wwh-row{padding:9px 0;border-bottom:1px solid var(--line,#dce6dd);font-size:.85rem}
+.wwh button{font:inherit;min-height:40px;cursor:pointer;color:var(--green,#175e4c);background:white;border:1px solid var(--line,#dce6dd);border-radius:7px;padding:4px 8px;box-shadow:none;transform:none}
+.wwh button:disabled{opacity:.45;cursor:default}.wwh button:focus-visible,.wwh input:focus-visible{outline:2px solid var(--green,#175e4c);outline-offset:2px}
+.wwh-time{display:flex;align-items:center;justify-content:center;min-width:0;border:1px solid var(--line,#dce6dd);border-radius:7px;min-height:40px;background:white}
+.wwh-time button{border:0;padding:0 6px;flex:0 0 24px}.wwh .wwh-time input{min-width:0;width:100%;padding:0 2px;border:0;background:transparent;text-align:center;font:inherit;color:inherit;min-height:38px}
+.wwh-time input[aria-invalid=true]{color:#a12626}.wwh-off{color:var(--muted,#465d51)}.wwh-off .wwh-time{background:transparent;border-color:transparent}
+.wwh-toggle[aria-pressed=true]{background:var(--green,#175e4c);color:white}.wwh-copy{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0 12px}.wwh-copy small,.wwh-group small{color:var(--muted,#465d51);font-size:.8rem}
+.wwh-summary{margin-top:16px;background:var(--paper,#f6f8f2);padding:14px;border-radius:12px}.wwh-summary h3{font-size:1rem;margin:0}.wwh-group{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line,#dce6dd);font-size:.85rem}.wwh-group small{display:block}.wwh-total{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line,#dce6dd);padding-top:10px;font-size:.8rem}
+@media(max-width:600px){.wwh-columns{display:none}.wwh-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px;gap:6px}.wwh-row>strong{grid-column:1/3;grid-row:1}.wwh-toggle{grid-column:3;grid-row:1}.wwh-duration{grid-column:3;grid-row:2}.wwh-time{grid-row:2}.wwh-time button{flex-basis:28px}.wwh-copy{align-items:flex-start;flex-direction:column}}
