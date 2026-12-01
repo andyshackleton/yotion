@@ -44,3 +44,19 @@ export async function deleteMedia(websiteId:string,mediaId:string):Promise<"reje
  const completed=await client.rpc("yotion_admin_complete_media_cleanup",{p_storage_path:data});
  return completed.error||completed.data!==true?"cleanup-pending":"deleted";
 }
+
+export async function retryMediaCleanup(websiteId:string):Promise<{completed:number;pending:number}>{
+ const client=db();
+ const {data,error}=await client.rpc("yotion_admin_list_media_cleanup",{p_website_id:websiteId});
+ if(error)throw error;
+ if(!Array.isArray(data))throw new Error("Invalid cleanup queue");
+ let completed=0,pending=0;
+ for(const path of data){
+  if(typeof path!=="string"||!path.startsWith("websites/"+websiteId+"/")){pending++;continue;}
+  const removed=await client.storage.from("yotion-website-assets").remove([path]);
+  if(removed.error){pending++;continue;}
+  const ack=await client.rpc("yotion_admin_complete_media_cleanup",{p_storage_path:path});
+  if(ack.error||ack.data!==true)pending++;else completed++;
+ }
+ return {completed,pending};
+}
