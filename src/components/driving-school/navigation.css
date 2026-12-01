@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600&display=swap");
 .site-menu-toggle{display:none;background:white;border:1px solid var(--line);border-radius:8px;padding:9px;cursor:pointer}.site-menu-toggle span{display:block;width:22px;height:2px;background:var(--teal);margin:4px}.school-navigation .nav-cta{background:var(--mint);color:var(--teal);border:1px solid transparent}.school-navigation .nav-cta:hover,.school-navigation .nav-cta:focus-visible{background:var(--teal);color:white;border-color:var(--teal)}@media(max-width:950px){.nav{position:relative;z-index:1001;flex-wrap:nowrap}.site-menu-toggle{display:block;margin-left:auto;flex-shrink:0}.nav .school-navigation{display:none!important;position:absolute;top:calc(100% + 8px);right:0;width:min(360px,calc(100vw - 36px));max-height:calc(100dvh - 110px);overflow-y:auto;background:white;border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 16px 40px #0002;flex-direction:column;align-items:stretch}.nav .school-navigation.is-open{display:flex!important}.nav .school-navigation a,.nav .school-navigation button{width:100%;justify-content:center}}
 
 
@@ -18,19 +17,19 @@ body:has(.chat-dialog[open]) .chat-launcher{display:none!important}
 @media(max-width:600px){.chat-dialog[open]{right:12px!important;bottom:12px!important;width:calc(100vw - 24px)!important;height:min(580px,calc(100dvh - 24px))!important;max-height:calc(100dvh - 24px)!important}}
 @media(prefers-reduced-motion:reduce){.btn,.nav-cta,.hero-chat-link,.cta-arrow{transition:none!important}}
 
-body:has(.school-navigation)>header{display:block;min-height:0;padding:0}body:has(.school-navigation)>header>.wrap.nav{width:100%;margin:0 auto;justify-content:space-between}.hero-handwritten{font-family:'Caveat',cursive!important}.hero-handwritten small{font-family:'Caveat',cursive!important}@media(max-width:600px){.hero-handwritten>span{white-space:normal}}
+body:has(.school-navigation)>header{display:block;min-height:0;padding:0}body:has(.school-navigation)>header>.wrap.nav{width:100%;margin:0 auto;justify-content:space-between}@media(max-width:600px){}
 
 /* Match the shared content container; avoid independent header width rules. */
 body:has(.school-navigation)>header>.wrap.nav{max-width:var(--school-content-width,1180px);padding-inline:25px}
 @media(max-width:760px){body:has(.school-navigation)>header>.wrap.nav{padding-inline:18px}}
-.hero-handwritten small{font:500 25px/normal 'Caveat',cursive}
 
 
-.hero-handwritten small{display:inline;letter-spacing:normal;font-weight:500;font-size:25px;line-height:normal}.chat-launcher{display:inline-flex;align-items:center;gap:10px;border:1px solid #fff4;background:var(--teal);color:white;border-radius:35px;padding:12px 17px;font:700 14px 'DM Sans',sans-serif;cursor:pointer;transition:background-color 230ms ease,color 230ms ease,border-color 230ms ease}.chat-launcher svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.7;fill:none}.chat-launcher:is(:hover,:focus-visible){background-color:var(--palette-05675f,#05675f);color:white}@media(max-width:600px){.hero-handwritten{font-size:29px}.hero-handwritten small{font-size:22px}}
+
+.chat-launcher{display:inline-flex;align-items:center;gap:10px;border:1px solid #fff4;background:var(--teal);color:white;border-radius:35px;padding:12px 17px;font:700 14px 'DM Sans',sans-serif;cursor:pointer;transition:background-color 230ms ease,color 230ms ease,border-color 230ms ease}.chat-launcher svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.7;fill:none}.chat-launcher:is(:hover,:focus-visible){background-color:var(--palette-05675f,#05675f);color:white}@media(max-width:600px){}
 
 /* Original annotation computed styles: container and text have distinct typography. */
-.hero-handwritten{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 9px 8px;color:var(--teal);font:500 30px/1.02 'Caveat',cursive;transform:rotate(-4deg)}
-.hero-handwritten>span{display:block;font:600 32px/1.02 'Caveat',cursive;letter-spacing:normal;white-space:normal}
-.hero-handwritten small{display:inline;font:500 25px/normal 'Caveat',cursive;letter-spacing:normal}
-.hero-handwritten svg{width:90px;height:65px;flex:none;margin-top:15px;transform:rotate(4deg)}
-@media(max-width:600px){.hero-handwritten{font-size:29px;margin-right:0;gap:0}.hero-handwritten>span{font-size:29px}.hero-handwritten small{font-size:22px}.hero-handwritten svg{width:70px;height:55px}}
+
+
+
+
+@media(max-width:600px){}
