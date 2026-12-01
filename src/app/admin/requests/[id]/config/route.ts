@@ -48,9 +48,21 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   config.instructor.biography=value(f,"biography",1800);
   config.instructor.profileNoteHeading=value(f,"profile_note_heading",120);
   config.instructor.profileNote=value(f,"profile_note",1200);
-  const photoUrl=value(f,"instructor_photo_url",1500);
-  if(photoUrl&&!/^https:\/\/[^\s]+$/i.test(photoUrl))return back(request,id,"invalid");
-  config.instructor.photoUrl=photoUrl||undefined;
+  for(const field of ["instructor_photo_url","hero_image_url","logo_url"] as const){
+   if(!f.has(field))continue;
+   const url=value(f,field,1500);
+   const match=url.match(/^\/api\/website-media\/([0-9a-f-]{36})$/i);
+   if(match){
+    const client=db(),catalogue=client.schema("yotion");
+    const site=await catalogue.from("website_demos").select("id").eq("request_id",id).single();
+    if(site.error||!site.data)return back(request,id,"invalid");
+    const media=await catalogue.from("website_media").select("id").eq("website_id",site.data.id).eq("id",match[1]).eq("publication_status","approved").maybeSingle();
+    if(media.error||!media.data)return back(request,id,"invalid");
+   }else if(url&&!/^https:\/\/[^\s]+$/i.test(url))return back(request,id,"invalid");
+   if(field==="instructor_photo_url")config.instructor.photoUrl=url||undefined;
+   if(field==="hero_image_url")config.hero.imageUrl=url||undefined;
+   if(field==="logo_url")config.branding.logoUrl=url||undefined;
+  }
   config.teachingAreas.heading=value(f,"areas_heading",100);
   config.teachingAreas.areas=lines(value(f,"areas",1200)).slice(0,40);
   config.teachingAreas.schedule=value(f,"teaching_schedule",600);
