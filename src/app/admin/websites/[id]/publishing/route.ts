@@ -1,0 +1,34 @@
+import {NextRequest,NextResponse} from "next/server";
+import {isAdmin} from "../../../../../lib/yotion-admin-auth";
+import {isSameOriginPost} from "../../../../../lib/yotion-admin-csrf";
+import {getWebsite,publishWebsite} from "../../../../../lib/yotion-website-repository";
+import {customerWorkspaceShell} from "../../../../../lib/yotion-admin-workspace";
+import {db} from "../../../../../lib/yotion-db";
+import {isWebsiteConfig} from "../../../../../lib/yotion-website-config";
+export const dynamic="force-dynamic";
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const esc=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]||c));
+export async function GET(request:NextRequest,{params}:{params:Promise<{id:string}>}){
+ if(!await isAdmin())return NextResponse.redirect(new URL("/admin/login",request.url));
+ const {id}=await params;if(!uuid.test(id))return new NextResponse("Not found",{status:404});
+ const website=await getWebsite(id);if(!website)return new NextResponse("Not found",{status:404});
+ const {data,error}=await db().rpc("yotion_admin_list_website_domains",{p_website_id:id});
+ if(error)return new NextResponse("Unable to retrieve domains",{status:503});
+ const domains=(Array.isArray(data)?data:[]) as {hostname:string;is_primary:boolean;verification_status:string}[];
+ const config=isWebsiteConfig(website.config)?website.config:null;
+ const checks=[["Website configuration saved",!!config],["Contact email configured",!!config?.contact.email?.includes("@")],["Primary domain verified",domains.some(d=>d.is_primary&&d.verification_status==="verified")]] as const;
+ const base="/admin/websites/"+id;
+ const result=request.nextUrl.searchParams.get("result");
+ const notice=result?'<p role="status">'+(result==="saved"?"Publication status updated.":"Publication action rejected or unavailable.")+'</p>':"";
+ const body=notice+'<section class="panel"><h2>Website readiness</h2>'+checks.map(([label,done])=>'<p>'+ (done?"✓":"○")+' '+esc(label)+'</p>').join("")+'<p class="muted">A linked live paid order is also required. Subscription and final content review checks are not yet integrated.</p><a class="button" href="'+base+'/preview-v2" target="_blank" rel="noopener noreferrer">Preview website</a></section><section class="panel"><h2>Domains</h2>'+ (domains.length?'<dl class="meta">'+domains.map(d=>'<dt>'+esc(d.hostname)+'</dt><dd>'+esc(d.verification_status)+(d.is_primary?" · Primary":"")+'</dd>').join("")+'</dl>':'<p>No domains associated.</p>')+'<p class="muted">Domain connection and verification are managed separately.</p></section><section class="panel"><h2>Publication</h2><p>Current status: '+esc(website.status)+'</p><form method="post">'+(website.status==="published"?'<button class="button" name="action" value="unpublish" onclick="return confirm(&quot;Unpublish this website?&quot;)">Unpublish website</button>':'<button class="button" disabled title="Subscription and review checks must be completed">Publish website</button>')+'</form></section>';
+ return new NextResponse(customerWorkspaceShell({id,school:website.school_name,active:"publishing",status:website.status,navigation:{section:"orders",back:"/admin/orders",items:[["overview","Overview",base],["website","Website",base+"/website"],["media","Media library",base+"/media"],["knowledge","Knowledge base",base+"/knowledge"],["assistant","Assistant",base+"/assistant"],["publishing","Publishing",base+"/publishing"]]},body,styles:".container>.panel{margin-bottom:16px}.panel button{border:0;cursor:pointer}.panel button:disabled{opacity:.5;cursor:not-allowed}"}),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store","X-Frame-Options":"DENY"}});
+}
+export async function POST(request:NextRequest,{params}:{params:Promise<{id:string}>}){
+ if(!await isAdmin())return NextResponse.redirect(new URL("/admin/login",request.url),303);
+ if(!isSameOriginPost(request))return new NextResponse("Forbidden",{status:403});
+ const {id}=await params;if(!uuid.test(id))return new NextResponse("Not found",{status:404});
+ const form=await request.formData();
+ if(form.get("action")!=="unpublish")return new NextResponse("Publication is not yet enabled",{status:409});
+ const {data,error}=await db().rpc("yotion_admin_unpublish_website",{p_website_id:id});
+ return NextResponse.redirect(new URL("/admin/websites/"+id+"/publishing?result="+(!error&&data===true?"saved":"failed"),request.url),303);
+}
