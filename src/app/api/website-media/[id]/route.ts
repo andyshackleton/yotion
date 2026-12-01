@@ -1,5 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {createHash} from "node:crypto";
+import {getMedia} from "../../../../lib/yotion-media-repository";
 import {db} from "../../../../lib/yotion-db";
 import {isAdmin} from "../../../../lib/yotion-admin-auth";
 import {MEDIA_BUCKET} from "../../../../lib/yotion-media";
@@ -11,8 +12,8 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{id:strin
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return missing();
  try{
  const client=db();
- const {data:media,error}=await client.schema("yotion").from("website_media").select("website_id,storage_path,publication_status").eq("id",id).maybeSingle();
- if(error||!media)return missing();
+ const media=await getMedia(id);
+ if(!media||!media.storage_path.startsWith("websites/"+media.website_id+"/"))return missing();
  let allowed=await isAdmin();
  if(!allowed&&media.publication_status==="approved"){
  const host=(request.headers.get("host")||"").toLowerCase();
