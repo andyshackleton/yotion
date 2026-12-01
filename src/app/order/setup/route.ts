@@ -1,3 +1,4 @@
+import { validateCustomerFacts } from "../../../lib/yotion-customer-facts";
 import { customerIcon, type CustomerIcon } from "../../../lib/yotion-customer-icons";
 import { briefFields, briefSections } from "../../../lib/yotion-website-brief";
 import { customerTypography } from "../../../lib/yotion-customer-typography";
@@ -170,7 +171,7 @@ export async function GET(request: NextRequest) {
     const order = await readSetup(token);
     if (!order) return unavailable();
     if (order.submitted_at) return submitted(token);
-    return formPage(token, order.order_reference, order.details, request.nextUrl.searchParams.has("saved") ? "Progress saved. Your private link will take you back here whenever you’re ready." : "", 200, request.nextUrl.searchParams.get("step") ?? order.details.setup_step ?? "");
+    return redirect(`/order/setup/edit?key=${encodeURIComponent(token)}&step=${encodeURIComponent(request.nextUrl.searchParams.get("step") ?? order.details.setup_step ?? "")}${request.nextUrl.searchParams.has("saved") ? "&saved=1" : ""}`);
   } catch {
     return temporarilyUnavailable();
   }
@@ -204,17 +205,20 @@ export async function POST(request: NextRequest) {
   values.domain_status = form.get("domain_status") ?? "";
   const step = form.get("step");
   if (briefSections.some(section => section.id === step)) values.setup_step = String(step);
+  let facts: unknown;
+  try { facts = JSON.parse(form.get("customerFacts") ?? "null"); } catch { return new Response("Invalid customer information", {status:400}); }
   const validDomainChoice = domains.some(([value]) => value === values.domain_status);
   try {
     const order = await readSetup(token);
     if (!order) return unavailable();
     if (order.submitted_at) return action === "submit" ? notifySubmission(token) : redirect(setupPath(token));
-    const invalid = briefFields.some(field => values[field.key].length > field.max) ||
+    const invalid = (action === "submit" && !validateCustomerFacts(facts)) || briefFields.some(field => values[field.key].length > field.max) ||
       (Boolean(values.domain_status) && !validDomainChoice) ||
       (action === "submit" && (!validDomainChoice ||
         (Boolean(values.public_email) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.public_email)) ||
         briefFields.some(field => field.required && !values[field.key]) ||
         (values.domain_status === "owned" && !values.domain)));
+    if (invalid && form.has("customerFacts")) return new Response("Please return to the form and check the required details.", {status:400, headers:{"Cache-Control":"no-store"}});
     if (invalid) {
       const first = briefSections.find(section =>
         section.fields.some(field => values[field.key].length > field.max ||
@@ -226,7 +230,7 @@ export async function POST(request: NextRequest) {
         "Check the highlighted section. Fill in any missing fields marked * and check the details you entered.", 400, first?.id);
     }
     const { error } = await db().rpc("yotion_save_order_setup", {
-      p_token: token, p_details: values, p_submit: action === "submit",
+      p_token: token, p_details: {...order.details, ...values, customerFacts: facts, location: typeof facts === "object" && facts !== null && "location" in facts && typeof facts.location === "string" ? facts.location : ""}, p_submit: action === "submit",
     });
     if (error) return formPage(token, order.order_reference, values, "We couldn’t save your details. Please try again.", 503);
     return action === "submit" ? notifySubmission(token) : redirect(setupPath(token) + "&saved=1&step=" + encodeURIComponent(form.get("step") ?? ""));
