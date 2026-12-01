@@ -54,7 +54,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    const match=url.match(/^\/api\/website-media\/([0-9a-f-]{36})$/i);
    if(match){
     const client=db(),catalogue=client.schema("yotion");
-    const site=await catalogue.from("website_demos").select("id").eq("request_id",id).single();
+    const site=await catalogue.from("websites").select("id").eq("request_id",id).single();
     if(site.error||!site.data)return back(request,id,"invalid");
     const media=await catalogue.from("website_media").select("id").eq("website_id",site.data.id).eq("id",match[1]).eq("publication_status","approved").maybeSingle();
     if(media.error||!media.data)return back(request,id,"invalid");
