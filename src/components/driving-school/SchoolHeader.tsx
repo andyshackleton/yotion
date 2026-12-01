@@ -11,7 +11,6 @@ export function SchoolHeader({config,onOpenAssistant}:{config:WebsiteConfig;onOp
  <button type="button" className="site-menu-toggle" aria-expanded={open} aria-controls={navId} aria-label={open?"Close menu":"Open menu"} onClick={()=>setOpen(v=>!v)}><span/><span/><span/></button>
  <nav id={navId} className={"school-navigation"+(open?" is-open":"")} aria-label="Driving school" onKeyDown={e=>{if(e.key==="Escape")setOpen(false)}}>
  {[["#lessons","Lessons & prices"],["#instructor","Your instructor"],["#stories","Learner stories"],["#questions","FAQs"]].filter(([href])=>href!=="#stories"||config.reviews.items.length>0).map(([href,label])=><a key={href} className="nav-pill" href={href} onClick={()=>setOpen(false)}>{label}</a>)}
- {config.assistant.enabled&&onOpenAssistant&&<button type="button" className="nav-chat" onClick={()=>{setOpen(false);onOpenAssistant()}}>Ask {name.split(" ")[0]}</button>}
  <a className="nav-cta" href="#enquire" onClick={()=>setOpen(false)}>Contact Us</a>
  </nav></div></header>;
 }
