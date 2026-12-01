@@ -20,5 +20,9 @@ export default async function Page({params}:{params:Promise<{slug:string;token:s
  fallback.teachingAreas.areas=String(demo.teaching_areas||"").split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
  const config:WebsiteConfig=isWebsiteConfig(demo.config)?demo.config:fallback;
  const safeConfig:WebsiteConfig={...config,contact:{...config.contact,email:""},assistant:{...config.assistant,knowledge:config.assistant.knowledge?.filter(k=>k.approved),unansweredQuestions:undefined}};
+ const authorize=(url?:string)=>url&&/^\/api\/website-media\/[0-9a-f-]{36}$/i.test(url)?url+"?"+new URLSearchParams({slug,token}).toString():url;
+ safeConfig.hero={...safeConfig.hero,imageUrl:authorize(safeConfig.hero.imageUrl)};
+ safeConfig.instructor={...safeConfig.instructor,photoUrl:authorize(safeConfig.instructor.photoUrl)};
+ safeConfig.branding={...safeConfig.branding,logoUrl:authorize(safeConfig.branding.logoUrl)};
  return <><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" precedence="school-fonts"/><DrivingSchoolTemplate config={safeConfig} form={<SampleEnquiry/>}/></>;
 }
