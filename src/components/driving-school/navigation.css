@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600&display=swap");
 .site-menu-toggle{display:none;background:white;border:1px solid var(--line);border-radius:8px;padding:9px;cursor:pointer}.site-menu-toggle span{display:block;width:22px;height:2px;background:var(--teal);margin:4px}.school-navigation .nav-cta{background:var(--mint);color:var(--teal);border:1px solid transparent}.school-navigation .nav-cta:hover,.school-navigation .nav-cta:focus-visible{background:var(--teal);color:white;border-color:var(--teal)}@media(max-width:950px){.nav{position:relative;z-index:1001;flex-wrap:nowrap}.site-menu-toggle{display:block;margin-left:auto;flex-shrink:0}.nav .school-navigation{display:none!important;position:absolute;top:calc(100% + 8px);right:0;width:min(360px,calc(100vw - 36px));max-height:calc(100dvh - 110px);overflow-y:auto;background:white;border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 16px 40px #0002;flex-direction:column;align-items:stretch}.nav .school-navigation.is-open{display:flex!important}.nav .school-navigation a,.nav .school-navigation button{width:100%;justify-content:center}}
 
 
@@ -18,4 +18,10 @@ body:has(.chat-dialog[open]) .chat-launcher{display:none!important}
 @media(max-width:600px){.chat-dialog[open]{right:12px!important;bottom:12px!important;width:calc(100vw - 24px)!important;height:min(580px,calc(100dvh - 24px))!important;max-height:calc(100dvh - 24px)!important}}
 @media(prefers-reduced-motion:reduce){.btn,.nav-cta,.hero-chat-link,.cta-arrow{transition:none!important}}
 
-body:has(.school-navigation)>header{display:block;min-height:0;padding:0}body:has(.school-navigation)>header>.wrap.nav{width:100%;max-width:none;margin:0 auto;padding-inline:clamp(18px,3.4vw,56px);justify-content:space-between}.hero-handwritten>span{white-space:nowrap}.hero-handwritten{font-family:'Caveat',cursive!important}.hero-handwritten small{font-family:'Caveat',cursive!important}@media(max-width:600px){.hero-handwritten>span{white-space:normal}}
+body:has(.school-navigation)>header{display:block;min-height:0;padding:0}body:has(.school-navigation)>header>.wrap.nav{width:100%;margin:0 auto;justify-content:space-between}.hero-handwritten>span{white-space:nowrap}.hero-handwritten{font-family:'Caveat',cursive!important}.hero-handwritten small{font-family:'Caveat',cursive!important}@media(max-width:600px){.hero-handwritten>span{white-space:normal}}
+
+/* Match the shared content container; avoid independent header width rules. */
+body:has(.school-navigation)>header>.wrap.nav{max-width:var(--school-content-width,1180px);padding-inline:25px}
+@media(max-width:760px){body:has(.school-navigation)>header>.wrap.nav{padding-inline:18px}}
+.hero-handwritten{font-weight:500;font-size:30px}.hero-handwritten small{font-weight:400;font-size:24px}
+@media(max-width:600px){.hero-handwritten{font-size:26px}.hero-handwritten small{font-size:21px}}
