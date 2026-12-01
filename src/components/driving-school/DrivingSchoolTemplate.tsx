@@ -1,5 +1,6 @@
 "use client";
 import {useState,useEffect,type ReactNode} from "react";
+import {customSchoolPalette} from "../../lib/yotion-custom-palette";
 import type {WebsiteConfig} from "../../lib/yotion-website-config";
 import {SchoolHeader} from "./SchoolHeader";
 import {HeroSection} from "./HeroSection";
@@ -17,8 +18,11 @@ export function DrivingSchoolTemplate({config,form,showcase,heroImage,instructor
   const root=document.documentElement;
   const previous=root.getAttribute("data-theme");
   root.setAttribute("data-theme",config.branding.colour);
-  return ()=>{if(previous===null)root.removeAttribute("data-theme");else root.setAttribute("data-theme",previous)};
- },[config.branding.colour]);
+  const palette=customSchoolPalette(config.branding.customColourHex);
+  const saved=Object.keys(palette).map(key=>({key,value:root.style.getPropertyValue(key),priority:root.style.getPropertyPriority(key)}));
+  for(const [key,value] of Object.entries(palette))root.style.setProperty(key,value);
+  return ()=>{for(const {key,value,priority} of saved){if(value)root.style.setProperty(key,value,priority);else root.style.removeProperty(key)}if(previous===null)root.removeAttribute("data-theme");else root.setAttribute("data-theme",previous)};
+ },[config.branding.colour,config.branding.customColourHex]);
  const openAssistant=()=>setOpen(true);
  return <><SchoolHeader config={config} onOpenAssistant={openAssistant}/><main id="home"><HeroSection config={config} imageUrl={heroImage||config.instructor.photoUrl} imageCaption={showcase?.heroPhotoCaption} reassurance={reassurance}/><LessonsSection config={config} showcase={showcase}/><InstructorSection instructor={config.instructor} imageUrl={instructorImage} imageCaption={showcase?.instructorPhotoCaption} showcase={!!showcase}/><LearnerStoriesSection reviews={config.reviews} instructorName={config.instructor.name} showcase={showcase}/><FAQSection faq={config.faq}/><EnquirySection contact={config.contact} form={form} showcaseNotice={showcase?.enquiryNotice}/>{privacyContent}</main><SchoolFooter config={config} description={footerDescription} privacyHref={privacyHref} showcase={showcase} onOpenAssistant={openAssistant}/><WebsiteAssistant config={config} open={open} onClose={()=>setOpen(false)}/></>;
 }
