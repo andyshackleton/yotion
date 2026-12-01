@@ -1,3 +1,4 @@
+import {isWeeklyWorkingHours,type WeeklyWorkingHours} from "./yotion-customer-facts";
 /**
  * Yotion's reusable driving-school website configuration contract.
  * Content is managed by Yotion admins, not by instructors.
@@ -7,11 +8,12 @@ export type BrandColour = "green"|"blue"|"purple"|"charcoal"|"emerald"|"red"|"or
 export type WebsiteStatus = "draft"|"published";
 export interface WebsiteConfig {
  version: 1;
- branding: {schoolName:string;colour:BrandColour;logoUrl?:string;};
+ seo?: {title?:string;description?:string};
+ branding: {schoolName:string;colour:BrandColour;customColourHex?:string;logoUrl?:string;};
  hero: {eyebrow:string;headline:string;customIntro?:boolean;assistantCtaLabel?:string;headlineAccent?:string;description:string;primaryCtaLabel:string;primaryCtaTarget:"#enquire";imageUrl?:string;};
  lessons: {cardLayout?:boolean;heading:string;intro:string;items:Array<{id:string;title:string;description:string;price?:string}>;};
  instructor: {heading:string;name?:string;biography:string;photoUrl?:string;profileNoteHeading?:string;profileNote?:string;};
- teachingAreas: {heading:string;areas:string[];schedule?:string;};
+ teachingAreas: {heading:string;areas:string[];schedule?:string;workingHours?:WeeklyWorkingHours|null;scheduleIntro?:string;scheduleIntroSource?:string;waitingListWelcome?:boolean;};
  reviews: {heading:string;items:Array<{id:string;quote:string;attribution:string;theme?:string;milestone?:string;passDate?:string}>;};
  faq: {heading:string;items:Array<{id:string;question:string;answer:string}>;};
  contact: {heading:string;description:string;email:string;responseTime?:string;phone?:string;whatsapp?:string;socials?:{facebook?:string;instagram?:string;youtube?:string;tiktok?:string;x?:string};};
@@ -37,7 +39,12 @@ export function starterWebsiteConfig(input:{schoolName:string;colour?:string;ema
 export function isWebsiteConfig(value:unknown):value is WebsiteConfig {
  if(!value||typeof value!=="object")return false;
  const v=value as Partial<WebsiteConfig>;
- return v.version===1&&!!v.branding&&typeof v.branding.schoolName==="string"&&BRAND_COLOURS.includes(v.branding.colour)&&!!v.hero&&typeof v.hero.headline==="string"&&!!v.lessons&&Array.isArray(v.lessons.items)&&!!v.instructor&&!!v.teachingAreas&&Array.isArray(v.teachingAreas.areas)&&!!v.reviews&&Array.isArray(v.reviews.items)&&!!v.faq&&Array.isArray(v.faq.items)&&!!v.contact&&typeof v.contact.email==="string"&&!!v.assistant;
+ return v.version===1&&!!v.branding&&typeof v.branding.schoolName==="string"&&BRAND_COLOURS.includes(v.branding.colour)&&!!v.hero&&typeof v.hero.headline==="string"&&!!v.lessons&&Array.isArray(v.lessons.items)&&!!v.instructor&&!!v.teachingAreas&&Array.isArray(v.teachingAreas.areas)&&!!v.reviews&&Array.isArray(v.reviews.items)&&!!v.faq&&Array.isArray(v.faq.items)&&!!v.contact&&typeof v.contact.email==="string"&&!!v.assistant&&
+ (v.branding.customColourHex===undefined||(typeof v.branding.customColourHex==="string"&&/^#[0-9a-f]{6}$/i.test(v.branding.customColourHex)))&&
+ (v.teachingAreas.workingHours==null||isWeeklyWorkingHours(v.teachingAreas.workingHours))&&
+ (v.teachingAreas.scheduleIntro===undefined||typeof v.teachingAreas.scheduleIntro==="string")&&
+ (v.teachingAreas.scheduleIntroSource===undefined||typeof v.teachingAreas.scheduleIntroSource==="string")&&
+ (v.teachingAreas.waitingListWelcome===undefined||typeof v.teachingAreas.waitingListWelcome==="boolean");
 }
 
 
@@ -59,4 +66,13 @@ export function socialProfileUrl(platform: string, value: string) {
     profileHosts[platform].includes(url.hostname) && url.pathname !== "/") return url.href;
  } catch { /* Invalid URL. */ }
  return undefined;
+}
+
+/** Stable snapshot of the local-time schedule used when drafting the introduction. */
+export function workingHoursSource(hours:WeeklyWorkingHours|null|undefined):string {
+ return JSON.stringify(hours?.map(d=>[d.day,d.isWorkingDay,d.startTime,d.endTime])??null);
+}
+export function isScheduleIntroStale(config:WebsiteConfig):boolean {
+ const area=config.teachingAreas;
+ return !!area.scheduleIntro && area.scheduleIntroSource!==workingHoursSource(area.workingHours);
 }
