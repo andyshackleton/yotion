@@ -1,1 +1,21 @@
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap");
 .site-menu-toggle{display:none;background:white;border:1px solid var(--line);border-radius:8px;padding:9px;cursor:pointer}.site-menu-toggle span{display:block;width:22px;height:2px;background:var(--teal);margin:4px}.school-navigation .nav-cta{background:var(--mint);color:var(--teal);border:1px solid transparent}.school-navigation .nav-cta:hover,.school-navigation .nav-cta:focus-visible{background:var(--teal);color:white;border-color:var(--teal)}@media(max-width:950px){.nav{position:relative;z-index:1001;flex-wrap:nowrap}.site-menu-toggle{display:block;margin-left:auto;flex-shrink:0}.nav .school-navigation{display:none!important;position:absolute;top:calc(100% + 8px);right:0;width:min(360px,calc(100vw - 36px));max-height:calc(100dvh - 110px);overflow-y:auto;background:white;border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 16px 40px #0002;flex-direction:column;align-items:stretch}.nav .school-navigation.is-open{display:flex!important}.nav .school-navigation a,.nav .school-navigation button{width:100%;justify-content:center}}
+
+
+.site-footer .footer-bottom{margin-top:34px;padding-top:26px}
+.btn .cta-arrow{display:inline-block;transition:transform .25s ease}
+.btn:hover .cta-arrow{transform:translateX(5px)}
+.btn,.nav-cta,.hero-chat-link{transition:background-color .25s ease,color .25s ease,transform .25s ease,box-shadow .25s ease}
+.btn:is(:hover,:focus-visible,:active),.nav nav .nav-cta:is(:hover,:focus-visible,:active){transform:none;box-shadow:none}
+.nav nav .nav-cta{background:var(--palette-167b70,#167b70)!important;color:#fff!important;border:1px solid transparent!important;box-shadow:none!important;transition:background-color 230ms ease,color 230ms ease}
+.nav nav .nav-cta:is(:hover,:focus-visible){background:var(--palette-05675f,#05675f)!important;color:#fff!important;border-color:transparent!important;box-shadow:none!important}
+.btn .cta-arrow{animation:none!important}
+@media(prefers-reduced-motion:reduce){.btn .cta-arrow{transform:none!important}}
+.chat-dialog[open]{position:fixed!important;top:auto!important;right:24px!important;bottom:24px!important;left:auto!important;margin:0!important;z-index:1000!important;height:min(580px,calc(100dvh - 48px))!important;max-height:calc(100dvh - 48px)!important;display:flex;flex-direction:column}
+.chat-dialog[open] .chat-header{position:relative;z-index:2;flex-shrink:0}
+.chat-dialog[open] .chat-log{min-height:0;overflow-y:auto}
+body:has(.chat-dialog[open]) .chat-launcher{display:none!important}
+@media(max-width:600px){.chat-dialog[open]{right:12px!important;bottom:12px!important;width:calc(100vw - 24px)!important;height:min(580px,calc(100dvh - 24px))!important;max-height:calc(100dvh - 24px)!important}}
+@media(prefers-reduced-motion:reduce){.btn,.nav-cta,.hero-chat-link,.cta-arrow{transition:none!important}}
+
+body:has(.school-navigation)>header{display:block;min-height:0;padding:0}body:has(.school-navigation)>header>.wrap.nav{width:100%;max-width:none;margin:0 auto;padding-inline:clamp(18px,3.4vw,56px);justify-content:space-between}.hero-handwritten>span{white-space:nowrap}.hero-handwritten{font-family:'Caveat',cursive!important}.hero-handwritten small{font-family:'Caveat',cursive!important}@media(max-width:600px){.hero-handwritten>span{white-space:normal}}
