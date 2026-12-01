@@ -19,6 +19,12 @@ export async function GET(request:NextRequest,context:{params:Promise<{slug:stri
  const config=isWebsiteConfig(demo.config)
   ? {...demo.config,branding:{...demo.config.branding,...fallback.branding}}
   : fallback;
+ if(request.nextUrl.searchParams.get("renderer")==="v2"&&!isPublished){
+  const url=request.nextUrl.clone();
+  url.pathname="/demo/"+slug+"/"+token+"/component";
+  url.searchParams.delete("renderer");
+  return NextResponse.redirect(url,307);
+ }
  const html=renderDrivingSchoolWebsite(config,{published:isPublished});
  return new NextResponse(html,{headers:{"Content-Type":"text/html; charset=utf-8","X-Robots-Tag":"noindex, nofollow","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}});
 }
