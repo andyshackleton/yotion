@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {isAdmin} from "../../../../../lib/yotion-admin-auth";
 import {getWebsite,saveWebsite} from "../../../../../lib/yotion-website-repository";
-import {customerWorkspaceShell} from "../../../../../lib/yotion-admin-workspace";
+import {customerWorkspaceShell,websiteWorkspaceNavigation} from "../../../../../lib/yotion-admin-workspace";
 import {isWebsiteConfig} from "../../../../../lib/yotion-website-config";
 type KnowledgeItem={id:string;topic:string;question:string;answer:string;approved:boolean};
 export const dynamic="force-dynamic";
@@ -24,7 +24,7 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
  <section class="panel editor-panel" id="editor"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2 id="editor-title">Select a knowledge entry</h2><button type="button" class="secondary" id="close">Close</button></div><p class="muted">Only approved entries with an answer are available to the chatbot.</p><label for="topic">Topic</label><input id="topic" maxlength="100"><label for="question">Customer question</label><input id="question" maxlength="250"><label for="answer">Confirmed answer</label><textarea id="answer" maxlength="1200"></textarea><label class="check"><input type="checkbox" id="approved"> Approved for chatbot</label><div class="actions"><button class="primary" id="save-entry" type="button">Apply changes</button><button class="secondary danger" id="delete-entry" type="button">Delete entry</button></div><p class="muted" id="edit-message" role="status"></p></section></div>
  <form id="persist" action="/admin/websites/${id}/knowledge/save" method="post"><div id="serialized"></div><input type="hidden" name="gaps" id="gap-value" value="${esc(gaps.join("\\n"))}"><input type="hidden" name="welcome" value="${esc(cfg.assistant.welcomeMessage||"")}"><input type="hidden" name="fallback" value="${esc(cfg.assistant.fallbackMessage||"")}"><div class="actions"><button type="submit" class="primary">Save knowledge base</button><span class="muted">Changes are only stored when you save.</span></div></form>`;
  const page=customerWorkspaceShell({
-  id,school:String(demo.data.school_name||"Customer"),active:"knowledge",navigation:{section:"orders",back:"/admin/orders",items:[["overview","Overview","/admin/websites/"+id],["website","Website","/admin/websites/"+id+"/website"],["media","Media library","/admin/websites/"+id+"/media"],["knowledge","Knowledge base","/admin/websites/"+id+"/knowledge"],["assistant","Assistant","/admin/websites/"+id+"/assistant"]]},
+  id,school:String(demo.data.school_name||"Customer"),active:"knowledge",navigation:websiteWorkspaceNavigation(id),
   status:String(demo.data.status||"draft"),body:content,script,
   styles:css+`.knowledge-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
    .knowledge-heading p{margin:.3rem 0 0}.container .workspace{gap:1rem}
