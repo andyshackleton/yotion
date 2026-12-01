@@ -33,3 +33,7 @@ body:has(.school-navigation)>header>.wrap.nav{max-width:var(--school-content-wid
 
 
 @media(max-width:600px){}
+
+/* Keep the assistant above the floating launcher position on desktop. */
+@media(min-width:601px){.chat-dialog[open]{bottom:48px!important;height:min(580px,calc(100dvh - 72px))!important;max-height:calc(100dvh - 72px)!important}}
+.chat-dialog .chat-suggestions{display:flex;flex-wrap:wrap;gap:7px;padding:0 17px 14px;overflow:visible}.chat-dialog .chat-suggestions button{white-space:normal;flex:none;background:white;border:1px solid var(--palette-c5dace,#c5dace);color:var(--teal);font:600 11px 'DM Sans',sans-serif;padding:8px 11px;border-radius:20px;cursor:pointer}.chat-dialog .chat-suggestions button:hover{background:var(--mint)}
