@@ -11,7 +11,7 @@ const esc=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function site(id:string){
  const client=db();
- const {data,error}=await client.schema("yotion").from("website_demos").select("id,school_name,status,config").eq("request_id",id).maybeSingle();
+ const {data,error}=await client.schema("yotion").from("websites").select("id,school_name,status,config").eq("request_id",id).maybeSingle();
  if(error)throw error;
  return data;
 }
