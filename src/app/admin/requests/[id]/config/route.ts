@@ -9,9 +9,9 @@ export const dynamic="force-dynamic";
 function back(request: NextRequest, id: string, result: string) {
  const mode = request.nextUrl.searchParams.get("return");
  if (mode === "preview" || mode === "preview-v2") return new NextResponse("Preview unavailable. Check the edited fields.", {status:422});
- const website = mode === "website" || mode === "studio";
+ const website = mode === "website" || mode === "studio" || mode === "studio-v2";
  const url = new URL("/admin/requests/" + id + (website ? "/website" : ""), request.url);
- if (mode === "studio") url.searchParams.set("view", "studio");
+ if (mode === "studio" || mode === "studio-v2") url.searchParams.set("view", mode);
  url.searchParams.set("config", result);
  return NextResponse.redirect(url, 303);
 }
