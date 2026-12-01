@@ -9,7 +9,7 @@ export async function uploadWebsiteImage(websiteId:string,file:File,altText:stri
  if(!file.size||file.size>MAX_UPLOAD)throw Error("Choose an image under 4 MiB.");
  const client=db();
  const catalogue=client.schema("yotion");
- const {data:website,error:lookupError}=await catalogue.from("website_demos").select("id").eq("id",websiteId).maybeSingle();
+ const {data:website,error:lookupError}=await catalogue.from("websites").select("id").eq("id",websiteId).maybeSingle();
  if(lookupError||!website)throw Error("Website unavailable");
  const source=sharp(Buffer.from(await file.arrayBuffer()),{limitInputPixels:40000000,failOn:"error"});
  const meta=await source.metadata();
