@@ -1,3 +1,4 @@
+import {listMedia} from "../../../../../lib/yotion-media-repository";
 import {getWebsite} from "../../../../../lib/yotion-website-repository";
 import {renderDrivingSchoolWebsite} from "../../../../../lib/yotion-driving-school-template";
 import {NextRequest,NextResponse} from "next/server";
@@ -17,9 +18,9 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
  const area=(name:string,label:string,value:unknown,max=1200)=>'<label for="'+name+'">'+esc(label)+'</label><textarea id="'+name+'" name="'+name+'" maxlength="'+max+'">'+esc(value)+'</textarea>';
  const client=db();
  const site={data:website};
- const media=site.data?await client.schema("yotion").from("website_media").select("id,original_filename,alt_text").eq("website_id",site.data.id).eq("publication_status","approved").order("created_at",{ascending:false}):null;
+ const media=(await listMedia(website.id)).filter(m=>m.publication_status==="approved");
  const imagePicker=(name:string,label:string,current?:string)=>{
- const items=(media?.data||[]).map(m=>({url:"/api/website-media/"+m.id,label:m.alt_text||m.original_filename}));
+ const items=media.map(m=>({url:"/api/website-media/"+m.id,label:m.alt_text||m.original_filename}));
  if(current&&!items.some(m=>m.url===current))items.unshift({url:current,label:"Current image"});
  return '<label for="'+name+'">'+esc(label)+'</label><select style="display:block;width:100%;padding:12px;border:1px solid #c4d2cb;border-radius:9px" id="'+name+'" name="'+name+'"><option value="">No assigned image</option>'+items.map(m=>'<option value="'+esc(m.url)+'"'+(m.url===current?' selected':'')+'>'+esc(m.label)+'</option>').join("")+'</select><p class="muted"><a href="'+base+'/media" target="_blank" rel="noopener">Manage media library</a></p>';
  };
