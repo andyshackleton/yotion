@@ -1,3 +1,4 @@
+import {createOrderWebsite,getOrderWebsite} from "../../../lib/yotion-website-repository";
 import { customerWorkspaceShell } from "../../../lib/yotion-admin-workspace";
 import { ageLabel, overviewAction, overviewContent, queueOverview, queueOverviewStyles } from "../../../lib/yotion-admin-queue-overview";
 import { adminIcon } from "../../../lib/yotion-admin-icons";
@@ -179,12 +180,14 @@ export async function GET(request: NextRequest) {
   if (expanded) {
     if (!selected) return render(`<section class="order-workspace"><h1>Order unavailable</h1><a href="${back}">Back to paid orders</a></section>`, 404);
     const sections = [["overview","Overview"], ["brief","Website brief"], ["tasks","Launch tasks"],
-      ["messages","Messages"], ["email","Email delivery"]] as const;
+      ["messages","Messages"], ["email","Email delivery"], ["website","Website management"]] as const;
     const active = sections.find(([key]) => key === request.nextUrl.searchParams.get("section"))?.[0] ?? "overview";
     const next = selected.next;
     const messages = active === "messages" && selected.submitted
       ? renderOrderMessages(await orderMessages(null, selected.reference), "Customer") : "";
+    const website = active === "website" ? await getOrderWebsite(selected.reference) : null;
     const content = {
+      website: `<section class="panel"><h2>Website management</h2>${website ? `<p>${esc(website.school_name)} · ${esc(website.status)}</p><a class="button" href="/admin/websites/${esc(website.id)}">Open website workspace</a>` : selected.submitted ? `<form method="post"><input type="hidden" name="reference" value="${esc(selected.reference)}"><button name="action" value="create-website">Create website draft</button></form>` : "<p>Awaiting customer website brief.</p>"}</section>`,
       overview: `<section class="next-work order-next"><div><p>Next action</p>
         <h2>${next ? esc(next.title) : selected.submitted ? "Launch tasks complete" : "Awaiting website details"}</h2>
         ${next?.note ? `<p>${esc(next.note)}</p>` : ""}</div>
@@ -282,7 +285,7 @@ export async function POST(request: NextRequest) {
   let result = "failed";
   try {
     const client = db();
-    if (action === "task") {
+    if(action === "create-website"){await createOrderWebsite(reference);result="updated";} else if (action === "task") {
       const task = String(form.get("task") ?? "");
       const status = String(form.get("status") ?? "");
       const owner = String(form.get("owner") ?? "");
@@ -322,7 +325,7 @@ export async function POST(request: NextRequest) {
     const value = request.nextUrl.searchParams.get(key);
     if (value) destination.searchParams.set(key, value.slice(0, 100));
   }
-  destination.searchParams.set("section", action === "task" ? "tasks" : action === "message" ? "messages" : "email");
+  destination.searchParams.set("section", action === "create-website" ? "website" : action === "task" ? "tasks" : action === "message" ? "messages" : "email");
   if (action === "task") destination.hash = "task-" + String(form.get("task"));
   return NextResponse.redirect(destination, 303);
 }
