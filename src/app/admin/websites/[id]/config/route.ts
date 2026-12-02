@@ -1,7 +1,6 @@
 import {getMedia} from "../../../../../lib/yotion-media-repository";
 import {getWebsite,saveWebsite} from "../../../../../lib/yotion-website-repository";
 import {resolveMediaMetadata} from "../../../../../lib/yotion-media-metadata";
-import {renderDrivingSchoolWebsite} from "../../../../../lib/yotion-driving-school-template";
 import {randomUUID} from "node:crypto";
 import {isSameOriginPost} from "../../../../../lib/yotion-admin-csrf";
 import {NextRequest,NextResponse} from "next/server";
@@ -11,10 +10,8 @@ import {type WebsiteConfig,starterWebsiteConfig,isWebsiteConfig,socialProfileUrl
 export const dynamic="force-dynamic";
 function back(request: NextRequest, id: string, result: string) {
  const mode = request.nextUrl.searchParams.get("return");
- if (mode === "preview" || mode === "preview-v2") return new NextResponse("Preview unavailable. Check the edited fields.", {status:422});
- const website = mode === "website" || mode === "studio" || mode === "studio-v2";
- const url = new URL("/admin/websites/" + id + (website ? "/website" : ""), request.url);
- if (mode === "studio" || mode === "studio-v2") url.searchParams.set("view", mode);
+ if (mode === "preview-v2") return new NextResponse("Preview unavailable. Check the edited fields.", {status:422});
+ const url = new URL("/admin/websites/" + id + "/website", request.url);
  url.searchParams.set("config", result);
  return NextResponse.redirect(url, 303);
 }
@@ -107,11 +104,6 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    const resolved=await resolveMediaMetadata(config,id);
    const safeConfig:WebsiteConfig={...resolved,contact:{...config.contact,email:""},assistant:{...config.assistant,knowledge:config.assistant.knowledge?.filter(k=>k.approved),unansweredQuestions:undefined}};
    return NextResponse.json(safeConfig,{headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
-  }
-  if(request.nextUrl.searchParams.get("return")==="preview") {
-   return new NextResponse(renderDrivingSchoolWebsite(config,{published:false}), {
-    headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Frame-Options":"DENY","X-Robots-Tag":"noindex, nofollow"},
-   });
   }
   if(!await saveWebsite(id,config))throw Error("Save failed");
   return back(request,id,"saved");
