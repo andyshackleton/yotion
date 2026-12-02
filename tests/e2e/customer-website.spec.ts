@@ -17,18 +17,26 @@ test("shared website has the Sample's required sections",async({page})=>{
  await expect(page.locator("#enquire")).toBeVisible();
 });
 
-test("chatbot greets visitors and preserves the conversation",async({page,isMobile})=>{
+test("chatbot greets visitors and preserves the conversation",async({page})=>{
  await page.goto("/");
- if(isMobile)await page.locator(".site-menu-toggle").click();
- await page.locator(".nav-chat").first().click();
- await expect(page.locator("#chat-dialog")).toBeVisible();
- await page.locator("#chat-message").fill("hello");
- await page.locator("#chat-form button[type=submit]").click();
- await expect(page.locator("#chat-log")).toContainText("How can I help you today?");
- await page.locator("#chat-close").click();
- await expect(page.locator("#chat-dialog")).not.toBeVisible();
- await page.locator("#chat-launcher").click();
- await expect(page.locator("#chat-log")).toContainText("hello");
+ const launcher=page.locator(".chat-launcher");
+ await expect(launcher).toHaveCount(1);
+ await launcher.click();
+ const dialog=page.getByRole("dialog");
+ await expect(dialog).toBeVisible();
+ const log=dialog.getByRole("log");
+ await expect(log.locator(".chat-message.bot").first()).not.toBeEmpty();
+ const question="Where do you teach?";
+ await dialog.getByRole("textbox",{name:"Your question"}).fill(question);
+ await dialog.getByRole("button",{name:"Send question"}).click();
+ await expect(log.locator(".chat-message.user").last()).toHaveText(question);
+ await expect(log.locator(".chat-message.bot")).toHaveCount(2);
+ await expect(log.locator(".chat-message.bot").last()).not.toBeEmpty();
+ await dialog.getByRole("button",{name:"Close assistant"}).click();
+ await expect(dialog).not.toBeVisible();
+ await launcher.click();
+ await expect(log.locator(".chat-message.user").last()).toHaveText(question);
+ await expect(log.locator(".chat-message.bot")).toHaveCount(2);
 });
 
 test("mobile hamburger menu opens and closes without changing header layout",async({page,isMobile})=>{
