@@ -1,4 +1,5 @@
 "use client";
+import {SampleEnquiry} from "../../../../sample-v2/SampleEnquiry";
 import {useEffect,useState} from "react";
 import {isWebsiteConfig,type WebsiteConfig} from "../../../../../lib/yotion-website-config";
 import {DrivingSchoolTemplate} from "../../../../../components/driving-school/DrivingSchoolTemplate";
@@ -24,5 +25,5 @@ export function ReactivePreview({initialConfig,requestId}:{initialConfig:Website
   window.parent.postMessage({type:"yotion:preview-ready",requestId},origin);
   return ()=>window.removeEventListener("message",receive);
  },[requestId]);
- return <DrivingSchoolTemplate config={config} form={<div className="form-card"><h3>Enquiry form preview</h3><p>Enquiry delivery is disabled in this administrator preview.</p><label>Your name<input disabled placeholder="Learner name"/></label><label>Email address<input disabled type="email" placeholder="learner@example.com"/></label><label>Pickup area<input disabled placeholder="Pickup area"/></label><button className="btn full" disabled>Send enquiry <span className="cta-arrow" aria-hidden="true">→</span></button></div>}/>;
+ return <DrivingSchoolTemplate config={config} form={<SampleEnquiry/>}/>;
 }
