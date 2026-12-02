@@ -1,3 +1,4 @@
+import {enhancePlacementImage} from "./yotion-image-enhancement";
 import {extractPlacementImage} from "./yotion-image-extraction";
 import {assessImagePlacement,drivingSchoolImagePlacements,type DrivingSchoolImagePlacement} from "./yotion-image-placements";
 import type {ImageCrop} from "./yotion-image-crop";
@@ -36,5 +37,28 @@ export async function cropWebsiteImage(websiteId:string,sourceId:string,placemen
  if(uploaded.error)throw Error("Derived upload failed");
  try{await registerMedia({id,website_id:websiteId,storage_path:path,original_filename:(source.original_filename+" — "+spec.label).slice(0,250),mime_type:"image/webp",alt_text:"",caption:"",width:info.width,height:info.height,file_size:data.length,asset_purpose:assessImagePlacement(placement,info.width,info.height)==="suitable"?"website":"source",source_media_id:sourceId,crop_spec:{...crop,placement:spec.id,version:spec.version}});}
  catch(error){const queued=await client.rpc("yotion_admin_queue_failed_upload",{p_website_id:websiteId,p_storage_path:path});if(!queued.error&&queued.data===true)await retryMediaCleanup(websiteId);else console.error("Derived media cleanup queue failed",id);throw error;}
+ return id;
+}
+
+/** Caller must authenticate the administrator and validate the same-origin request. */
+export async function enhanceWebsiteImage(websiteId:string,sourceId:string,placement:DrivingSchoolImagePlacement){
+ const spec=drivingSchoolImagePlacements[placement];
+ if(!spec)throw Error("Invalid placement");
+ const source=await getMedia(sourceId);
+ if(!source||source.website_id!==websiteId||!source.storage_path.startsWith("websites/"+websiteId+"/"))throw Error("Invalid enhancement source");
+ if(source.width*spec.aspectRatio[1]!==source.height*spec.aspectRatio[0]||assessImagePlacement(placement,source.width,source.height)!=="insufficient-resolution")throw Error("Only correctly cropped photographs below placement resolution can be enhanced.");
+ const client=db(),bucket=client.storage.from(MEDIA_BUCKET);
+ const downloaded=await bucket.download(source.storage_path);
+ if(downloaded.error||!downloaded.data||downloaded.data.size!==source.file_size)throw Error("Source photograph unavailable");
+ const result=await enhancePlacementImage(Buffer.from(await downloaded.data.arrayBuffer()),placement);
+ const id=randomUUID(),path="websites/"+websiteId+"/"+id+".webp";
+ const uploaded=await bucket.upload(path,result.data,{contentType:"image/webp",upsert:false});
+ if(uploaded.error)throw Error("Enhanced upload failed");
+ try{
+  await registerMedia({id,website_id:websiteId,storage_path:path,original_filename:source.original_filename.slice(0,236)+" — AI enhanced",mime_type:"image/webp",alt_text:source.alt_text,caption:source.caption,width:result.info.width,height:result.info.height,file_size:result.data.length,asset_purpose:"website",source_media_id:sourceId,enhancement_spec:result.enhancement});
+ }catch(error){
+  try{const queued=await client.rpc("yotion_admin_queue_failed_upload",{p_website_id:websiteId,p_storage_path:path});if(queued.error)throw queued.error;if(queued.data===true)await retryMediaCleanup(websiteId);}catch(cleanupError){console.error("Enhanced media cleanup recovery failed",id,cleanupError);}
+  throw new Error("Enhanced image catalogue update failed",{cause:error});
+ }
  return id;
 }
