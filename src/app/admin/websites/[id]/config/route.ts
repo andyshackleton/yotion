@@ -14,7 +14,7 @@ import {type WebsiteConfig,starterWebsiteConfig,isWebsiteConfig,socialProfileUrl
 export const dynamic="force-dynamic";
 function back(request: NextRequest, id: string, result: string) {
  const mode = request.nextUrl.searchParams.get("return");
- if (mode === "preview-v2") return new NextResponse("Preview unavailable. Check the edited fields.", {status:422});
+ if ((mode === "preview" || mode === "preview-v2")) return new NextResponse("Preview unavailable. Check the edited fields.", {status:422});
  const url = new URL("/admin/websites/" + id + "/website", request.url);
  url.searchParams.set("config", result);
  return NextResponse.redirect(url, 303);
@@ -108,7 +108,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    config.contact.socials=socials;
   }
   if(!config.hero.headline||!config.contact.email||!config.contact.email.includes("@"))return back(request,id,"invalid");
-  if(request.nextUrl.searchParams.get("return")==="preview-v2") {
+  if(["preview","preview-v2"].includes(request.nextUrl.searchParams.get("return")||"")) {
    const resolved=await resolveMediaMetadata(config,id);
    const safeConfig:WebsiteConfig={...resolved,contact:{...config.contact,email:""},assistant:{...config.assistant,knowledge:config.assistant.knowledge?.filter(k=>k.approved),unansweredQuestions:undefined}};
    return NextResponse.json(safeConfig,{headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
