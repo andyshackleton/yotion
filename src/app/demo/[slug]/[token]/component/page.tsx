@@ -4,7 +4,7 @@ import {createHash} from "node:crypto";
 import {db} from "../../../../../lib/yotion-db";
 import {isWebsiteConfig,type WebsiteConfig,starterWebsiteConfig} from "../../../../../lib/yotion-website-config";
 import {DrivingSchoolTemplate} from "../../../../../components/driving-school/DrivingSchoolTemplate";
-import {SampleEnquiry} from "../../../../sample-v2/SampleEnquiry";
+import {SchoolEnquiryForm} from "../../../../../components/driving-school/SchoolEnquiryForm";
 import "../../../../../components/driving-school/legacy-design.css";
 import "../../../../../components/driving-school/navigation.css";
 export const dynamic="force-dynamic";
@@ -26,5 +26,5 @@ export default async function Page({params}:{params:Promise<{slug:string;token:s
  safeConfig.hero={...safeConfig.hero,imageUrl:authorize(safeConfig.hero.imageUrl)};
  safeConfig.instructor={...safeConfig.instructor,photoUrl:authorize(safeConfig.instructor.photoUrl)};
  safeConfig.branding={...safeConfig.branding,logoUrl:authorize(safeConfig.branding.logoUrl)};
- return <><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" precedence="school-fonts"/><DrivingSchoolTemplate config={safeConfig} form={<SampleEnquiry/>}/></>;
+ return <><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" precedence="school-fonts"/><DrivingSchoolTemplate config={safeConfig} form={<SchoolEnquiryForm/>}/></>;
 }
