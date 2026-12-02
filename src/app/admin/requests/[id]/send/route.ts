@@ -18,6 +18,8 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   if(error)throw error;
   const record=data?.request;
   if(!record||record.status!=="ready")return redirect(request,id,"notready");
+  const review=await db().rpc("yotion_admin_get_demo_review",{p_request_id:id});
+  if(review.error||review.data?.approved!==true)return redirect(request,id,"notready");
   const email=String(record.email||"").trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return redirect(request,id,"invalid");
   const raw=String(record.demo_url||"");
@@ -33,6 +35,8 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   if(!apiKey||!from)throw Error("Email configuration missing");
   const school=String(record.school||"your driving school");
   const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
+  const latestReview=await db().rpc("yotion_admin_get_demo_review",{p_request_id:id});
+  if(latestReview.error||latestReview.data?.approved!==true)return redirect(request,id,"notready");
   const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":"yotion-demo-"+id+"-"+encodeURIComponent(destination)},body:JSON.stringify({from,to:[email],subject:"Your Yotion website demonstration is ready",html:"<p>Hello "+escape(String(record.name||""))+",</p><p>Your personalised demonstration for <strong>"+escape(school)+"</strong> is ready to explore.</p><p><a href=\""+escape(destination)+"\">View your demonstration</a></p><p>Take a look and reply to this email with any questions or changes you'd like to discuss.</p><p>Yotion</p>"})});
   if(!sent.ok){console.error("Yotion demo email failed",sent.status);return redirect(request,id,"failed")}
   const result=await db().rpc("yotion_admin_update_demo_request",{p_id:id,p_status:"sent",p_note:"Personalised demonstration email sent to "+email,p_demo_url:raw});
