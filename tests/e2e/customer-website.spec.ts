@@ -54,7 +54,7 @@ test("authenticated preview uses shared sections",async({browser})=>{
  test.skip(!id||!process.env.YOTION_ADMIN_STORAGE_STATE,"No admin browser state in CI");
  const context=await browser.newContext({storageState:process.env.YOTION_ADMIN_STORAGE_STATE});
  try{const page=await context.newPage();
-  await page.goto("https://yotion.co.uk/admin/websites/"+encodeURIComponent(id||"")+"/preview-v2");
+  await page.goto("https://yotion.co.uk/admin/websites/"+encodeURIComponent(id||"")+"/preview");
   await expect(page.getByRole("navigation",{name:"Driving school"})).toHaveCount(1);
   for(const selector of ["#lessons","#instructor","#enquire form",".site-footer"])
    await expect(page.locator(selector)).toBeVisible();
