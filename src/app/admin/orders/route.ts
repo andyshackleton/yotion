@@ -224,7 +224,7 @@ export async function GET(request: NextRequest) {
       <td>${row.plan}</td><td class="amount">${row.amount}</td>
       <td><span class="badge ${row.stageClass}">${summaryStatus(row)}</span></td>
       <td><span title="${row.when}">${esc(ageLabel(row.placedAt))}</span></td>
-      <td class="row-action">${overviewAction(href, row.schoolName, index, row === selected)}</td></tr>`;
+      <td class="row-action">${overviewAction(href, row.schoolName, index, row === selected)} <a class="queue-link" href="${esc(workspaceUrl(row.reference,"overview"))}" title="Open workspace" aria-label="Open workspace for ${esc(row.schoolName)}">${adminIcon("chevron")}</a></td></tr>`;
   }).join("");
   const detail = queueOverview(visible.map(row => {
     const workspace = orderUrl(row.reference, "order");
