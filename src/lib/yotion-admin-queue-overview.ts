@@ -3,11 +3,11 @@ import { escapeOrderHtml as esc } from "./yotion-order-progress";
 
 export const queueOverviewStyles = `
   .table-scroll{overflow-x:auto}
-  .orders-table{width:100%;min-width:29rem;border-collapse:collapse;text-align:left;table-layout:fixed;font-size:1.0625rem}
-  .orders-table :is(th,td){border-block-end:1px solid var(--yotion-line);padding:.95rem .7rem;vertical-align:middle;overflow-wrap:anywhere}
-  .orders-table th{border-block-start:1px solid var(--yotion-line);font-size:1.0625rem;font-weight:700}
-  .orders-table th:first-child{width:32%}.orders-table th:nth-child(2){width:24%}.orders-table th:nth-child(3){width:14%}.orders-table th:nth-child(4){width:18%}.orders-table th:last-child{width:12%}
-  .orders-table .row-action{text-align:right;white-space:nowrap}.orders-table .row-action .queue-link{width:38px;min-height:38px;padding:0}
+  .orders-table{width:100%;min-width:29rem;border-collapse:collapse;text-align:left;table-layout:auto;font-size:.875rem}
+  .orders-table :is(th,td){border-block-end:1px solid var(--yotion-line);padding:.65rem .85rem;vertical-align:middle;overflow-wrap:anywhere}
+  .orders-table th{border-block-start:1px solid var(--yotion-line);font-size:.8125rem;font-weight:600;background:#f7f8fa;color:var(--yotion-muted)}
+  .orders-table th:first-child{width:32%}.orders-table th:nth-child(2){width:24%}.orders-table th:nth-child(3){width:14%}.orders-table th:nth-child(4){width:18%}.orders-table th:last-child{width:96px}
+  .orders-table .row-action{text-align:right;white-space:nowrap}.orders-table .row-action .queue-link{width:34px;min-height:34px;padding:0}
   .orders-table .amount{text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
   .orders-table tr.selected{background:#e9f2e5}.orders-table tr.selected td:first-child{box-shadow:inset 3px 0 var(--yotion-green)}
   .orders-table tbody tr:hover{background:#f4f8f0}.orders-table tbody tr.selected:hover{background:#e9f2e5}
@@ -21,20 +21,20 @@ export const queueOverviewStyles = `
   .order-drawer{font:400 .9375rem/1.5 var(--yotion-font)}
   .drawer-main{min-height:100%;display:flex;flex-direction:column}
   .drawer-heading,.drawer-body,.drawer-footer{padding-inline:clamp(1rem,5vw,1.6rem)}
-  .drawer-heading{padding-block:1.4rem;border-bottom:1px solid var(--yotion-line)}
-  .drawer-body{flex:1;padding-block:1.3rem}
+  .drawer-heading{padding-block:1rem;border-bottom:1px solid var(--yotion-line)}
+  .drawer-body{flex:1;padding-block:1rem}
   .drawer-footer{position:sticky;bottom:0;padding-block:1rem;background:white;border-top:1px solid var(--yotion-line)}
   .drawer-footer .workspace-link{display:flex;justify-content:space-between;width:100%;min-height:42px}
   .drawer-status{display:inline-block;border-radius:999px;padding:.2rem .6rem;background:#e9f3e6;color:var(--yotion-green);font-size:.8125rem;font-weight:600;margin-top:.65rem}
   .drawer-status.blocked{background:#f8efcf;color:#61491c}
-  .drawer-next{background:#f0f6ed;border:1px solid #dbe8d8;border-radius:10px;padding:.9rem 1rem;margin-top:0}
+  .drawer-next{background:#f4f6f5;border:1px solid var(--yotion-line);border-radius:10px;padding:.9rem 1rem;margin-top:0}
   .drawer-next .queue-link{margin-top:.25rem}
   .drawer-section a{display:flex;align-items:center;gap:.6rem;padding:.7rem 0;color:var(--yotion-green);text-decoration:none;border-bottom:1px solid var(--yotion-line)}
   .drawer-section a:hover{text-decoration:underline}
   .drawer-section a svg:last-child{margin-left:auto}
   .drawer-heading{display:flex;align-items:start;justify-content:space-between;gap:1rem}
   .drawer-heading .queue-link{flex:none;gap:.35rem}
-  .admin-content .drawer-heading h2{font-size:1.75rem;font-weight:700;overflow-wrap:anywhere}
+  .admin-content .drawer-heading h2{font-size:1.25rem;font-weight:600;overflow-wrap:anywhere}
   .drawer-heading p{margin:.35rem 0 0;color:var(--yotion-muted);overflow-wrap:anywhere}
   .drawer-age{display:flex;align-items:center;gap:.45rem;margin:0 0 .8rem;color:var(--yotion-green);font-weight:700}
   .drawer-checklist{margin:1.25rem 0 0}
@@ -56,7 +56,7 @@ export const queueOverviewStyles = `
   .drawer-next p{margin:.35rem 0;overflow-wrap:anywhere}
   .admin-content .workspace-link{gap:.45rem;background:var(--yotion-green);border-color:var(--yotion-green);color:#fff;font-weight:700}
   .admin-content .workspace-link:hover{background:var(--yotion-deep)}
-  @media(max-width:650px){.orders-table{min-width:0;font-size:.9rem}.orders-table :is(th,td){padding:.6rem .25rem}.orders-table th{font-size:.85rem}.orders-table th:last-child{width:15%}.orders-table th:first-child{width:27%}}
+  @media(max-width:650px){.orders-table{min-width:38rem;font-size:.85rem}.orders-table :is(th,td){padding:.6rem .25rem}.orders-table th{font-size:.85rem}.orders-table th:last-child{width:15%}.orders-table th:first-child{width:27%}}
 `;
 
 export function ageLabel(timestamp: number | undefined, now = Date.now()) {
