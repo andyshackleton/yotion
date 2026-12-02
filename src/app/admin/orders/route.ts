@@ -186,13 +186,14 @@ export async function GET(request: NextRequest) {
     const messages = active === "messages" && selected.submitted
       ? renderOrderMessages(await orderMessages(null, selected.reference), "Customer") : "";
     const website = await getOrderWebsite(selected.reference);
+    const milestones = [{label:"Payment received",done:true},{label:"Customer brief submitted",done:selected.submitted},{label:"Website draft created",done:!!website},{label:"Website configuration initialised",done:!!website?.config}];
     const content = {
       website: `<section class="panel"><h2>Website management</h2>${website ? `<p>${esc(website.school_name)} · ${esc(website.status)}</p><a class="button" href="/admin/websites/${esc(website.id)}">Open website workspace</a>` : selected.submitted ? `<form method="post"><input type="hidden" name="reference" value="${esc(selected.reference)}"><button name="action" value="create-website">Create website draft</button></form>` : "<p>Awaiting customer website brief.</p>"}</section>`,
       overview: `<section class="next-work order-next"><div><p>Next action</p>
         <h2>${next ? esc(next.title) : selected.submitted ? "Launch tasks complete" : "Awaiting website details"}</h2>
         ${next?.note ? `<p>${esc(next.note)}</p>` : ""}</div>
         ${next ? `<a class="button" href="${esc(workspaceUrl(selected.reference,"tasks","#task-"+next.task))}">Open task ${adminIcon("chevron")}</a>` : ""}</section>
-        <section class="panel"><h2>Order at a glance</h2><dl class="meta">
+        <section class="panel"><h2>Website readiness</h2><p class="muted">${milestones.filter(t=>t.done).length} of ${milestones.length} setup milestones completed</p><progress max="${milestones.length}" value="${milestones.filter(t=>t.done).length}" style="width:100%;accent-color:var(--brand)"></progress>${milestones.map(t=>`<div class="task"><strong>${esc(t.label)}</strong><small>${t.done?"Complete":"Pending"}</small></div>`).join("")}<a href="${esc(workspaceUrl(selected.reference,"tasks"))}">Review launch tasks</a></section><section class="panel"><h2>Order at a glance</h2><dl class="meta">
           <dt>Plan</dt><dd>${selected.plan}</dd><dt>Paid</dt><dd>${selected.amount}</dd>
           <dt>Placed</dt><dd>${selected.when}</dd><dt>Email</dt><dd>${selected.email}</dd>
           <dt>Teaching area</dt><dd>${esc(selected.location)}</dd><dt>Reference</dt><dd>${esc(selected.reference)}</dd>
