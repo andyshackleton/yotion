@@ -1,5 +1,5 @@
 import {createOrderWebsite,getOrderWebsite} from "../../../lib/yotion-website-repository";
-import { customerWorkspaceShell } from "../../../lib/yotion-admin-workspace";
+import { customerWorkspaceShell ,orderWebsiteNavigation} from "../../../lib/yotion-admin-workspace";
 import { ageLabel, overviewAction, overviewContent, queueOverview, queueOverviewStyles } from "../../../lib/yotion-admin-queue-overview";
 import { adminIcon } from "../../../lib/yotion-admin-icons";
 import { queueSearch, queueStyles } from "../../../lib/yotion-admin-queue";
@@ -185,7 +185,7 @@ export async function GET(request: NextRequest) {
     const next = selected.next;
     const messages = active === "messages" && selected.submitted
       ? renderOrderMessages(await orderMessages(null, selected.reference), "Customer") : "";
-    const website = active === "website" ? await getOrderWebsite(selected.reference) : null;
+    const website = await getOrderWebsite(selected.reference);
     const content = {
       website: `<section class="panel"><h2>Website management</h2>${website ? `<p>${esc(website.school_name)} · ${esc(website.status)}</p><a class="button" href="/admin/websites/${esc(website.id)}">Open website workspace</a>` : selected.submitted ? `<form method="post"><input type="hidden" name="reference" value="${esc(selected.reference)}"><button name="action" value="create-website">Create website draft</button></form>` : "<p>Awaiting customer website brief.</p>"}</section>`,
       overview: `<section class="next-work order-next"><div><p>Next action</p>
@@ -211,7 +211,7 @@ export async function GET(request: NextRequest) {
       school: selected.schoolName,
       active,
       status: summaryStatus(selected),
-      navigation: { section: "orders", back: queueUrl(filter), items: sections.map(([key, label]) => [key, label, workspaceUrl(selected.reference, key)]) },
+      navigation: orderWebsiteNavigation(selected.reference,website?.id,viewTest),
       body,
       styles: orderWorkspaceStyles,
     }));
