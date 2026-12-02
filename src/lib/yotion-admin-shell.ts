@@ -5,16 +5,16 @@ type AdminSection = "orders" | "demos";
 
 const navigation = [
   { section: "orders", label: "Paid orders", href: "/admin/orders",
-    icon: "receipt" },
+    icon: "bag" },
   { section: "demos", label: "Demo requests", href: "/admin/demo-requests",
-    icon: "request" },
+    icon: "monitor" },
 ] as const;
 
 const shellStyles = `
   :root{
     --yotion-ink:#172e2b;--yotion-green:#175e4c;--yotion-deep:#203a34;--yotion-accent:#cfe77a;
     --yotion-muted:#52665b;--yotion-line:#dce6dd;--yotion-paper:#f0f2f4;--yotion-surface:#fff;
-    --admin-header-height:56px;--yotion-font:Inter,system-ui,sans-serif;--yotion-control-size:.875rem;
+    --admin-header-height:56px;--yotion-font:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--yotion-control-size:.875rem;
     --yotion-radius:12px;--yotion-shadow:0 1px 2px #172e2b0c,0 3px 10px #172e2b08
   }
   *{box-sizing:border-box}
@@ -76,6 +76,17 @@ const shellStyles = `
   .admin-content .next-work h2{font-size:18px}
   .admin-content .crumb{margin-bottom:6px;font-size:12px}
   @media(max-width:900px){.admin-content .workspace-layout{grid-template-columns:1fr}}
+  .admin-content .workspace-layout>.tabs{background:transparent;border:0;border-radius:0;padding:0;box-shadow:none}
+  .admin-content .workspace-layout>.tabs a{display:flex;align-items:center;gap:9px;border:0;border-radius:8px;padding:8px 10px;font:500 13px/1.4 var(--yotion-font);min-height:36px}
+  .admin-content .workspace-layout>.tabs a svg{flex:none;width:17px;height:17px}
+  .admin-content .workspace-layout>.tabs a[aria-current]{background:#dfece5;color:var(--yotion-green);font-weight:600}
+  .admin-content .workspace-layout>.tabs a:hover{background:#e6ebe8}
+  .admin-content .workspace-nav-group{margin-bottom:8px;gap:2px}
+  .admin-content .workspace-nav-label{font:600 10px/1.4 var(--yotion-font);padding:8px 10px 4px}
+  .admin-content :is(h1,h2,h3,p,label,button,input,select,textarea,summary){font-family:var(--yotion-font)}
+  .admin-content :is(.button,.outline-button,.queue-link,button.primary,button[type=submit],.save-bar button){font-family:var(--yotion-font);font-size:13px;font-weight:600;line-height:1.4;border-radius:8px;min-height:36px}
+  .admin-content :is(.button,button.primary,.save-bar button){background:var(--yotion-green);color:white;border:1px solid transparent}
+  .admin-content :is(.outline-button,.queue-link){background:white;color:var(--yotion-green);border:1px solid var(--yotion-line)}
   @media(max-width:860px){.admin-shell{grid-template-columns:64px minmax(0,1fr)}}
   @media(max-width:650px){
     .admin-shell{display:block}.admin-shell .admin-sidebar{position:static;height:auto;overflow:visible;padding:.8rem 1rem;gap:.6rem;border-right:0;border-bottom:1px solid var(--yotion-line)}
@@ -99,5 +110,5 @@ export function adminShell(input: {
   return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
   <title>${escapeHtml(input.title)} | Yotion Admin</title><link rel="icon" type="image/svg+xml" href="/yotion-icon.svg">
-  <style>${input.styles ?? ""}\n${shellStyles}</style></head><body class="yotion-admin">${content}${input.script ? `<script>${input.script}</script>` : ""}</body></html>`;
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>${input.styles ?? ""}\n${shellStyles}</style></head><body class="yotion-admin">${content}${input.script ? `<script>${input.script}</script>` : ""}</body></html>`;
 }
