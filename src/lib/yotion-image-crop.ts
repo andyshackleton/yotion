@@ -3,7 +3,7 @@ export type ImageCrop={left:number;top:number;width:number;height:number};
 export function cropLimits(placement:DrivingSchoolImagePlacement,width:number,height:number){
  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<=0||height<=0)return null;
  const spec=drivingSchoolImagePlacements[placement], [x,y]=spec.aspectRatio;
- const min=Math.max(Math.ceil(spec.minimum.width/x),Math.ceil(spec.minimum.height/y));
+ const min=1;
  const max=Math.min(Math.floor(width/x),Math.floor(height/y));
  return max<min?null:{min,max,x,y};
 }
