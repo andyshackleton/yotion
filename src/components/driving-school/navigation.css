@@ -37,3 +37,8 @@ body:has(.school-navigation)>header>.wrap.nav{max-width:var(--school-content-wid
 /* Keep the assistant above the floating launcher position on desktop. */
 @media(min-width:601px){.chat-dialog[open]{bottom:48px!important;height:min(580px,calc(100dvh - 72px))!important;max-height:calc(100dvh - 72px)!important}}
 .chat-dialog .chat-suggestions{display:flex;flex-wrap:wrap;gap:7px;padding:0 17px 14px;overflow:visible}.chat-dialog .chat-suggestions button{white-space:normal;flex:none;background:white;border:1px solid var(--palette-c5dace,#c5dace);color:var(--teal);font:600 11px 'DM Sans',sans-serif;padding:8px 11px;border-radius:20px;cursor:pointer}.chat-dialog .chat-suggestions button:hover{background:var(--mint)}
+
+/* Shared footer: preserve the standalone sample's assistant control. */
+.site-footer .sample-chat-button{display:inline-flex;align-items:center;gap:10px;border:1px solid #fff4;background:var(--teal);color:white;border-radius:35px;padding:12px 17px;font:700 14px 'DM Sans',sans-serif;cursor:pointer;margin-top:8px}
+.site-footer .sample-chat-button svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.7;fill:none}
+.site-footer .sample-chat-button:hover{background:var(--palette-05675f,#05675f)}
