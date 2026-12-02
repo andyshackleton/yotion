@@ -13,7 +13,7 @@ export function customerWorkspaceShell(input:{id:string;school:string;active:str
 export function websiteWorkspaceNavigation(id:string,requestId?:string|null,orderReference?:string|null,test=false):NonNullable<Parameters<typeof customerWorkspaceShell>[0]["navigation"]>{
  if(orderReference)return orderWebsiteNavigation(orderReference,id,test);
  const base="/admin/websites/"+encodeURIComponent(id);
- return {section:requestId?"demos":"orders",back:requestId?"/admin/demo-requests":"/admin/orders",items:[["overview","Overview",requestId?"/admin/requests/"+encodeURIComponent(requestId)+"/workspace":base],...(requestId?[["delivery","Request and delivery","/admin/requests/"+encodeURIComponent(requestId)] as const]:[]),["website","Website",base+"/website"],["media","Media library",base+"/media"],["knowledge","Knowledge base",base+"/knowledge"],["assistant","Assistant",base+"/assistant"],["publishing","Publishing",base+"/publishing"]]};
+ return {section:requestId?"demos":"orders",back:requestId?"/admin/demo-requests":"/admin/orders",items:[["overview","Overview",requestId?"/admin/requests/"+encodeURIComponent(requestId)+"/workspace":base],...(requestId?[["delivery","Request and delivery","/admin/requests/"+encodeURIComponent(requestId)] as const]:[]),["website","Website",base+"/website"],["media","Media library",base+"/media"],["knowledge","Knowledge base",base+"/knowledge"],["assistant","Assistant",base+"/assistant"]]};
 }
 
 export function orderWebsiteNavigation(reference:string,websiteId?:string|null,test=false):NonNullable<Parameters<typeof customerWorkspaceShell>[0]["navigation"]>{
