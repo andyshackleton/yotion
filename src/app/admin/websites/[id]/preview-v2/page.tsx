@@ -1,28 +1,7 @@
-import {getWebsite} from "../../../../../lib/yotion-website-repository";
-import {resolveMediaMetadata} from "../../../../../lib/yotion-media-metadata";
-import {redirect,notFound} from "next/navigation";
-import {isAdmin} from "../../../../../lib/yotion-admin-auth";
-import {db} from "../../../../../lib/yotion-db";
-import {starterWebsiteConfig,isWebsiteConfig,type WebsiteConfig} from "../../../../../lib/yotion-website-config";
-import {ReactivePreview} from "./ReactivePreview";
-import "../../../../../components/driving-school/legacy-design.css";
-import "../../../../../components/driving-school/navigation.css";
-export const dynamic="force-dynamic";
-export const metadata={title:"Website preview | Yotion",robots:{index:false,follow:false},referrer:"no-referrer" as const};
-export default async function Page({params}:{params:Promise<{id:string}>}){
- if(!await isAdmin())redirect("/admin/login");
+import {redirect} from "next/navigation";
+export default async function Page({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}){
  const {id}=await params;
- if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))notFound();
- const website=await getWebsite(id);
- if(!website)notFound();
- const fallback=starterWebsiteConfig({schoolName:String(website.school_name||""),colour:String(website.theme||"green"),email:String(website.contact_email||"")});
- fallback.hero.headline=String(website.headline||fallback.hero.headline);
- fallback.hero.description=String(website.introduction||fallback.hero.description);
- fallback.lessons.intro=String(website.lesson_details||fallback.lessons.intro);
- fallback.teachingAreas.areas=String(website.teaching_areas||"").split(/[,\n]/).map((x:string)=>x.trim()).filter(Boolean);
- const config:WebsiteConfig=isWebsiteConfig(website.config)?website.config:fallback;
- // Do not serialize the private enquiry destination or unapproved assistant knowledge.
- const resolvedConfig=await resolveMediaMetadata(config,String(website.id));
- const safeConfig={...resolvedConfig,contact:{...config.contact,email:""},assistant:{...config.assistant,knowledge:config.assistant.knowledge?.filter(k=>k.approved),unansweredQuestions:undefined}};
- return <><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" precedence="school-fonts"/><ReactivePreview initialConfig={safeConfig} requestId={id}/></>;
+ const query=new URLSearchParams();
+ for(const [key,value] of Object.entries(await searchParams)){if(Array.isArray(value))value.forEach(v=>query.append(key,v));else if(value!==undefined)query.set(key,value);}
+ redirect("/admin/websites/"+encodeURIComponent(id)+"/preview"+(query.size?"?"+query.toString():""));
 }
