@@ -3,3 +3,5 @@ export const sharedDrivingSchoolImages={hero:{url:"/shared-media/driving-school/
 
 export const sharedSchoolMediaOptions=[{url:sharedDrivingSchoolImages.hero.url,label:"Driving lesson — illustrative photograph",id:"driving-school-lesson-example",alt:sharedDrivingSchoolImages.hero.alt,roles:["Hero","Instructor"] as const}] as const;
 export function isSharedSchoolMedia(url?:string):boolean{return !!url&&sharedSchoolMediaOptions.some(asset=>asset.url===url);}
+
+export function sharedMediaId(url?:string):string|undefined{return url?.match(/^\/api\/shared-media\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/)?.[1];}
