@@ -5,7 +5,7 @@ import {isAdmin} from "../../../lib/yotion-admin-auth";
 import {isSameOriginPost} from "../../../lib/yotion-admin-csrf";
 import {adminShell} from "../../../lib/yotion-admin-shell";
 import {sharedSchoolMediaOptions,sharedDrivingSchoolImages} from "../../../lib/yotion-shared-school-media";
-import {listSharedMedia,getSharedMedia,updateSharedMedia,SHARED_MEDIA_BUCKET} from "../../../lib/yotion-shared-media-repository";
+import {listSharedMedia,getSharedMedia,updateSharedMedia,setSharedMediaPurpose,SHARED_MEDIA_BUCKET} from "../../../lib/yotion-shared-media-repository";
 import {uploadSharedImage} from "../../../lib/yotion-shared-media-upload";
 import {db} from "../../../lib/yotion-db";
 export const dynamic="force-dynamic";
@@ -17,7 +17,7 @@ export async function GET(request:NextRequest){
  if(!await isAdmin())return NextResponse.redirect(new URL("/admin/login",request.url));
  try{
  const assets=await listSharedMedia();
- const cards=assets.map(a=>mediaCard({url:"/admin/shared-media/image/"+a.id,title:a.label,source:"Managed shared asset",alt:a.alt_text,caption:a.caption,status:a.publication_status==="approved"?"Approved":a.publication_status==="archived"?"Archived":"Draft",metadata:a.width+" × "+a.height,management:'<details><summary>Manage image</summary><form method="post"><input type="hidden" name="id" value="'+a.id+'">'+field("label","Image label",a.label,140)+field("alt","Alternative text",a.alt_text)+field("caption","Caption",a.caption,500)+'<div class="actions"><button name="action" value="update">Save details</button>'+(a.publication_status==="approved"?'<button name="action" value="archive">Archive</button>':'<button name="action" value="approve">Approve for public use</button>')+'</div></form></details>'})).join("");
+ const cards=assets.map(a=>mediaCard({url:"/admin/shared-media/image/"+a.id,title:a.label,source:a.asset_purpose==="source"?"Private source image":"Website image",alt:a.alt_text,caption:a.caption,status:a.publication_status==="approved"?"Approved":a.publication_status==="archived"?"Archived":"Draft",metadata:a.width+" × "+a.height,management:'<details><summary>Manage image</summary><form method="post"><input type="hidden" name="id" value="'+a.id+'">'+field("label","Image label",a.label,140)+field("alt","Alternative text",a.alt_text)+field("caption","Caption",a.caption,500)+'<div class="actions"><button name="action" value="update">Save details</button>'+(a.asset_purpose==="source"?'<button name="action" value="prepare-website">Prepare for website use</button>':a.publication_status==="approved"?'<button name="action" value="archive">Archive</button>':'<button name="action" value="approve">Approve for public use</button>')+'</div></form></details>'})).join("");
  const defaults=sharedSchoolMediaOptions.map(a=>mediaCard({url:a.url,title:a.label,source:"Built-in template default",alt:a.alt,caption:sharedDrivingSchoolImages.hero.caption,status:"Approved",metadata:a.roles.join(", ")})).join("");
  const result=request.nextUrl.searchParams.get("result");
  const notice=result?'<p role="status">'+(result==="saved"?"Shared media saved.":"Unable to complete the action. Check the image or its current website assignments.")+'</p>':"";
@@ -36,9 +36,10 @@ export async function POST(request:NextRequest){
  if(action==="upload"){const file=form.get("image");if(!(file instanceof File))return back("error");await uploadSharedImage(file,label,alt,caption);return back("saved")}
  const id=String(form.get("id")||"");if(!uuid.test(id))return back("error");
  const asset=await getSharedMedia(id);if(!asset)return back("error");
+ if(action==="prepare-website"){return back(await setSharedMediaPurpose(id,"website")?"saved":"error");}
  if(action!=="update"&&action!=="approve"&&action!=="archive")return back("error");
  if(action==="approve"){
- if(!alt)return back("error");
+ if(asset.asset_purpose!=="website"||!alt)return back("error");
  const {data,error}=await db().storage.from(SHARED_MEDIA_BUCKET).download(asset.storage_path);
  if(error||!data||data.size!==asset.file_size)return back("error");
  }

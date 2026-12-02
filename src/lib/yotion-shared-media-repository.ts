@@ -1,7 +1,7 @@
 import "server-only";
 import {db} from "./yotion-db";
 export const SHARED_MEDIA_BUCKET="yotion-shared-assets";
-export interface SharedMedia {id:string;storage_path:string;label:string;alt_text:string;caption:string;width:number;height:number;file_size:number;publication_status:"draft"|"approved"|"archived"}
+export interface SharedMedia {id:string;storage_path:string;label:string;alt_text:string;caption:string;width:number;height:number;file_size:number;asset_purpose:"source"|"website";publication_status:"draft"|"approved"|"archived"}
 export async function listSharedMedia():Promise<SharedMedia[]>{
  const {data,error}=await db().rpc("yotion_admin_list_shared_media");
  if(error)throw error;
@@ -13,7 +13,7 @@ export async function getSharedMedia(id:string):Promise<SharedMedia|null>{
  if(error)throw error;
  return data as SharedMedia|null;
 }
-export async function registerSharedMedia(asset:Omit<SharedMedia,"publication_status">):Promise<string>{
+export async function registerSharedMedia(asset:Omit<SharedMedia,"publication_status"|"asset_purpose">&{asset_purpose?:"source"|"website"}):Promise<string>{
  const {data,error}=await db().rpc("yotion_admin_register_shared_media",{p_asset:asset});
  if(error)throw error;
  if(data!==asset.id)throw Error("Shared media registration failed");
@@ -24,3 +24,5 @@ export async function updateSharedMedia(asset:Pick<SharedMedia,"id"|"label"|"alt
  if(error)throw error;
  return data===true;
 }
+
+export async function setSharedMediaPurpose(id:string,purpose:"source"|"website"){const {data,error}=await db().rpc("yotion_admin_set_shared_media_purpose",{p_id:id,p_purpose:purpose});if(error)throw error;return data===true;}
