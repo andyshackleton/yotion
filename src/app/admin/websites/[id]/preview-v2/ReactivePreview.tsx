@@ -1,5 +1,5 @@
 "use client";
-import {SampleEnquiry} from "../../../../sample-v2/SampleEnquiry";
+import {SchoolEnquiryForm} from "../../../../../components/driving-school/SchoolEnquiryForm";
 import {useEffect,useState} from "react";
 import {isWebsiteConfig,type WebsiteConfig} from "../../../../../lib/yotion-website-config";
 import {DrivingSchoolTemplate} from "../../../../../components/driving-school/DrivingSchoolTemplate";
@@ -25,5 +25,5 @@ export function ReactivePreview({initialConfig,requestId}:{initialConfig:Website
   window.parent.postMessage({type:"yotion:preview-ready",requestId},origin);
   return ()=>window.removeEventListener("message",receive);
  },[requestId]);
- return <DrivingSchoolTemplate config={config} form={<SampleEnquiry/>}/>;
+ return <DrivingSchoolTemplate config={config} form={<SchoolEnquiryForm/>}/>;
 }
