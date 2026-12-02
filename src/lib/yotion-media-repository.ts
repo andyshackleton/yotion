@@ -4,7 +4,7 @@ import {db} from "./yotion-db";
 export interface WebsiteMedia {
  id:string; website_id:string; storage_path:string; original_filename:string;
  mime_type:string; alt_text:string; caption:string; width:number; height:number;
- file_size:number; publication_status:"draft"|"approved";
+ file_size:number; asset_purpose:"source"|"website"; publication_status:"draft"|"approved";
 }
 export async function listMedia(websiteId:string):Promise<WebsiteMedia[]> {
  const {data,error}=await db().rpc("yotion_admin_list_media",{p_website_id:websiteId});
@@ -17,7 +17,7 @@ export async function getMedia(mediaId:string):Promise<WebsiteMedia|null>{
  if(error)throw error;
  return data as WebsiteMedia|null;
 }
-export async function registerMedia(media:Omit<WebsiteMedia,"publication_status">):Promise<string>{
+export async function registerMedia(media:Omit<WebsiteMedia,"publication_status"|"asset_purpose">&{asset_purpose?:"source"|"website";source_media_id?:string;crop_spec?:object}):Promise<string>{
  const {data,error}=await db().rpc("yotion_admin_register_media",{p_media:media});
  if(error)throw error;
  if(typeof data!=="string")throw new Error("Media registration failed");

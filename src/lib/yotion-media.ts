@@ -1,3 +1,7 @@
+import {extractPlacementImage} from "./yotion-image-extraction";
+import {assessImagePlacement,drivingSchoolImagePlacements,type DrivingSchoolImagePlacement} from "./yotion-image-placements";
+import type {ImageCrop} from "./yotion-image-crop";
+import {getMedia} from "./yotion-media-repository";
 import "server-only";
 import {optimiseWebsiteImage,MAX_UPLOAD} from "./yotion-image-optimisation";
 import {randomUUID} from "node:crypto";
@@ -17,5 +21,20 @@ export async function uploadWebsiteImage(websiteId:string,file:File,altText:stri
  const upload=await bucket.upload(path,data,{contentType:"image/webp",upsert:false});
  if(upload.error)throw Error("Image upload failed");
  try{await registerMedia({id,website_id:websiteId,storage_path:path,original_filename:file.name.slice(0,250),mime_type:"image/webp",alt_text:altText.trim().slice(0,250),caption:caption.trim().slice(0,500),width:info.width,height:info.height,file_size:data.length});}catch(error){try{const queued=await client.rpc("yotion_admin_queue_failed_upload",{p_website_id:websiteId,p_storage_path:path});if(queued.error)throw queued.error;if(queued.data===true)await retryMediaCleanup(websiteId);}catch(cleanupError){console.error("Media cleanup recovery failed",id,cleanupError);}throw new Error("Image catalogue update failed",{cause:error});}
+ return id;
+}
+
+export async function cropWebsiteImage(websiteId:string,sourceId:string,placement:DrivingSchoolImagePlacement,crop:ImageCrop){
+ const source=await getMedia(sourceId);
+ if(!source||source.website_id!==websiteId||!source.storage_path.startsWith("websites/"+websiteId+"/"))throw Error("Invalid source");
+ const client=db(),bucket=client.storage.from(MEDIA_BUCKET);
+ const downloaded=await bucket.download(source.storage_path);
+ if(downloaded.error||!downloaded.data)throw Error("Source unavailable");
+ const {data,info}=await extractPlacementImage(Buffer.from(await downloaded.data.arrayBuffer()),placement,crop);
+ const id=randomUUID(),path="websites/"+websiteId+"/"+id+".webp",spec=drivingSchoolImagePlacements[placement];
+ const uploaded=await bucket.upload(path,data,{contentType:"image/webp",upsert:false});
+ if(uploaded.error)throw Error("Derived upload failed");
+ try{await registerMedia({id,website_id:websiteId,storage_path:path,original_filename:(source.original_filename+" — "+spec.label).slice(0,250),mime_type:"image/webp",alt_text:"",caption:"",width:info.width,height:info.height,file_size:data.length,asset_purpose:assessImagePlacement(placement,info.width,info.height)==="suitable"?"website":"source",source_media_id:sourceId,crop_spec:{...crop,placement:spec.id,version:spec.version}});}
+ catch(error){const queued=await client.rpc("yotion_admin_queue_failed_upload",{p_website_id:websiteId,p_storage_path:path});if(!queued.error&&queued.data===true)await retryMediaCleanup(websiteId);else console.error("Derived media cleanup queue failed",id);throw error;}
  return id;
 }
