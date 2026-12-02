@@ -2,13 +2,13 @@ import { adminIcon } from "./yotion-admin-icons";
 import { escapeOrderHtml as esc } from "./yotion-order-progress";
 
 export const queueOverviewStyles = `
-  .table-scroll{overflow-x:auto}
+  .table-scroll{overflow-x:auto;background:#fff;border:1px solid var(--yotion-line);border-radius:14px;box-shadow:0 2px 8px #172e2b06}
   .orders-table{width:100%;min-width:29rem;border-collapse:collapse;text-align:left;table-layout:auto;font-size:.875rem}
   .orders-table :is(th,td){border-block-end:1px solid var(--yotion-line);padding:.65rem .85rem;vertical-align:middle;overflow-wrap:anywhere}
-  .orders-table th{border-block-start:1px solid var(--yotion-line);font-size:.8125rem;font-weight:600;background:#f7f8fa;color:var(--yotion-muted)}
+  .orders-table th{border-block-start:0;font-size:.8125rem;font-weight:600;background:#f7f8fa;color:var(--yotion-muted)}
   .orders-table th:first-child{width:32%}.orders-table th:nth-child(2){width:24%}.orders-table th:nth-child(3){width:14%}.orders-table th:nth-child(4){width:18%}.orders-table th:last-child{width:96px}
   .orders-table .row-action{text-align:right;white-space:nowrap}.orders-table .row-action .queue-link{width:34px;min-height:34px;padding:0}
-  .orders-table .amount{text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .orders-table tbody tr:last-child td{border-bottom:0}.orders-table tbody td{background:transparent}.orders-table .amount{text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
   .orders-table tr.selected{background:#e9f2e5}.orders-table tr.selected td:first-child{box-shadow:inset 3px 0 var(--yotion-green)}
   .orders-table tbody tr:hover{background:#f4f8f0}.orders-table tbody tr.selected:hover{background:#e9f2e5}
   .order-name{color:var(--yotion-ink);text-decoration:none}.order-name:hover{text-decoration:underline}
