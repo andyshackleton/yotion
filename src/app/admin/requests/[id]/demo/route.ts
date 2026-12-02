@@ -25,15 +25,17 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    return back(request,id,"published");
   }
   if(action!=="create")return back(request,id,"invalid");
-  const school=String(f.get("school")||"").trim(),slug=String(f.get("slug")||"").trim().toLowerCase(),theme=String(f.get("theme")||"green");
+  const automatic=f.get("automatic")==="1";
+  const school=String(automatic?requestData.request.school:f.get("school")||"").trim().slice(0,120),slug=automatic?((school.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40).replace(/-$/,"")||"school")+"-"+id):String(f.get("slug")||"").trim().toLowerCase(),theme=String(automatic?(requestData.request.brand_colour||requestData.request.preferred_brand_colour||"green"):f.get("theme")||"green");
   const existing=await db().rpc("yotion_admin_get_website_demo",{p_request_id:id});
   if(existing.error)throw existing.error;
+  if(automatic&&existing.data)return NextResponse.redirect(new URL("/admin/requests/"+id+"/workspace",request.url),303);
   // The setup form edits identity and theme only. Never overwrite structured website content
   // with missing form values when an existing demo is updated.
   const headline=String(existing.data?.headline||"Learn to drive with confidence").trim();
   const intro=String(existing.data?.introduction||"Get in touch to ask about lessons, teaching areas and availability.").trim();
   const lessons=String(existing.data?.lesson_details||"").trim();
-  const areas=String(existing.data?.teaching_areas||"").trim();
+  const areas=String(existing.data?.teaching_areas||(automatic?requestData.request.postcode:"")||"").trim();
   if(!school||!headline||!intro||!slug.match(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)||slug.length>80||school.length>120||headline.length>180||intro.length>600||lessons.length>2500||areas.length>1000)return back(request,id,"invalid");
   // Preserve the existing access token when editing. New tokens are generated only for a new demo.
   // The full token is retained in the saved demo URL on the request, never in the demo RPC response.
@@ -44,7 +46,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   // Generate a new private token and save it alongside the updated website.
   if(!token)token=randomBytes(24).toString("base64url");
   const hash=createHash("sha256").update(token).digest("hex");
-  const upsert=await db().rpc("yotion_admin_upsert_website_demo",{p_request_id:id,p_slug:slug,p_school:school,p_theme:theme,p_headline:headline,p_intro:intro,p_lessons:lessons,p_areas:areas,p_email:String(requestData.request.email),p_access_hash:hash});
+  const upsert=await db().rpc("yotion_admin_upsert_website_demo",{p_request_id:id,p_slug:slug,p_school:school,p_theme:BRAND_COLOURS.includes(theme as typeof BRAND_COLOURS[number])?theme:"green",p_headline:headline,p_intro:intro,p_lessons:lessons,p_areas:areas,p_email:String(requestData.request.email),p_access_hash:hash});
   if(upsert.error||upsert.data!==true)throw upsert.error||Error("Unable to save demo");
   const original=isWebsiteConfig(existing.data?.config)?existing.data.config:starterWebsiteConfig({schoolName:school,colour:theme,email:String(requestData.request.email),location:areas});
   const config=structuredClone(original);
@@ -55,6 +57,6 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   const url=demoLink(slug,token);
   const saved=await db().rpc("yotion_admin_update_demo_request",{p_id:id,p_status:"preparing",p_note:"Personalised demonstration draft saved",p_demo_url:url});
   if(saved.error)throw saved.error;
-  return back(request,id,"saved");
- }catch(e){console.error("Yotion demo creation failed",e);return back(request,id,"failed")}
+  return automatic?NextResponse.redirect(new URL("/admin/requests/"+id+"/workspace",request.url),303):back(request,id,"saved");
+ }catch(e){console.error("Yotion demo creation failed",e);return f.get("automatic")==="1"?NextResponse.redirect(new URL("/admin/requests/"+id+"/workspace?demo=failed",request.url),303):back(request,id,"failed")}
 }
