@@ -10,7 +10,7 @@ export function marketingPage({ title, breadcrumb, body, pageStyles = "", metada
   pageStyles?: string;
   metadata?: string;
 }) {
-  if (process.env.VERCEL_ENV === "preview") body = body.replaceAll('href="https://sample.yotion.co.uk/"', 'href="/sample"');
+  if (process.env.VERCEL_ENV === "preview") body = body.replaceAll('href="https://sample.yotion.co.uk/"', 'href="/sample-v2"');
   const pageFooter = marketingFooter();
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

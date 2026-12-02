@@ -42,3 +42,6 @@ body:has(.school-navigation)>header>.wrap.nav{max-width:var(--school-content-wid
 .site-footer .sample-chat-button{display:inline-flex;align-items:center;gap:10px;border:1px solid #fff4;background:var(--teal);color:white;border-radius:35px;padding:12px 17px;font:700 14px 'DM Sans',sans-serif;cursor:pointer;margin-top:8px}
 .site-footer .sample-chat-button svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.7;fill:none}
 .site-footer .sample-chat-button:hover{background:var(--palette-05675f,#05675f)}
+
+/* Old small-screen styles hide ordinary anchors; the expanded shared menu must reveal them. */
+@media(max-width:950px){.nav nav.school-navigation.is-open a.nav-pill,.nav nav.school-navigation.is-open a.nav-cta{display:flex!important;visibility:visible;align-items:center;min-height:44px}}

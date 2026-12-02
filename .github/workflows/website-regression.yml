@@ -3,7 +3,12 @@ on:
   push:
     branches: [main, feature/shared-weekly-availability]
     paths:
-      - 'src/lib/yotion-driving-school-template.ts'
+      - 'src/components/driving-school/**'
+      - 'src/app/sample-v2/**'
+      - 'src/app/website/**'
+      - 'src/app/demo/**'
+      - 'src/middleware.ts'
+      - 'src/app/preview/route.ts'
       - 'src/lib/yotion-website-config.ts'
       - 'src/lib/yotion-weekly-availability.ts'
       - 'src/app/sample/route.ts'
