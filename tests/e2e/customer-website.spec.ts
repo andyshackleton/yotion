@@ -32,7 +32,7 @@ test("chatbot greets visitors and preserves the conversation",async({page})=>{
  await expect(log.locator(".chat-message.user").last()).toHaveText(question);
  await expect(log.locator(".chat-message.bot")).toHaveCount(2);
  await expect(log.locator(".chat-message.bot").last()).not.toBeEmpty();
- await dialog.getByRole("button",{name:"Close assistant"}).click();
+ await dialog.locator(".chat-close").click();
  await expect(dialog).not.toBeVisible();
  await launcher.click();
  await expect(log.locator(".chat-message.user").last()).toHaveText(question);
