@@ -17,7 +17,7 @@ export async function getMedia(mediaId:string):Promise<WebsiteMedia|null>{
  if(error)throw error;
  return data as WebsiteMedia|null;
 }
-export async function registerMedia(media:Omit<WebsiteMedia,"publication_status"|"asset_purpose">&{asset_purpose?:"source"|"website";source_media_id?:string;crop_spec?:object}):Promise<string>{
+export async function registerMedia(media:Omit<WebsiteMedia,"publication_status"|"asset_purpose">&{asset_purpose?:"source"|"website";source_media_id?:string;crop_spec?:object;enhancement_spec?:object}):Promise<string>{
  const {data,error}=await db().rpc("yotion_admin_register_media",{p_media:media});
  if(error)throw error;
  if(typeof data!=="string")throw new Error("Media registration failed");
