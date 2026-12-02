@@ -41,9 +41,11 @@ test("mobile menu reveals all links rather than only Contact Us",async({page,isM
  await toggle.click();
  await expect(nav).toBeHidden();
 });
-test("customer site uses shared layout with optional media and reviews",async({page})=>{
+test("shared website keeps the complete structure in desktop and mobile layouts",async({page})=>{
  await page.goto(SAMPLE);
- await expect(page.getByRole("navigation",{name:"Driving school"})).toHaveCount(1);
+ // On mobile this navigation is intentionally hidden until the menu is expanded.
+ // A role locator omits hidden elements, so verify DOM presence separately.
+ await expect(page.locator("nav.school-navigation[aria-label='Driving school']")).toHaveCount(1);
  for(const id of ["#lessons","#instructor","#questions","#enquire form",".site-footer"])
   await expect(page.locator(id)).toBeVisible();
 });
