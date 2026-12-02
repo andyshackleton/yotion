@@ -1,6 +1,5 @@
 import {listMedia} from "../../../../../lib/yotion-media-repository";
 import {getWebsite} from "../../../../../lib/yotion-website-repository";
-import {renderDrivingSchoolWebsite} from "../../../../../lib/yotion-driving-school-template";
 import {NextRequest,NextResponse} from "next/server";
 import {isAdmin} from "../../../../../lib/yotion-admin-auth";
 import {db} from "../../../../../lib/yotion-db";
@@ -36,25 +35,22 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
  const menu=sections.map(([name],i)=>'<button type="button" class="section-link" data-section="'+i+'" aria-current="'+(i===0?"true":"false")+'">'+esc(name)+'</button>').join("");
  const panels=sections.map(([name,description,fields],i)=>'<section class="edit-panel" data-panel="'+i+'" '+(i?"hidden":"")+'><h2>'+esc(name)+'</h2><p class="muted">'+esc(description)+'</p>'+fields+'</section>').join("");
  const msg=request.nextUrl.searchParams.get("config");
- const componentStudio=request.nextUrl.searchParams.get("view")==="studio-v2";
- const studio=componentStudio||request.nextUrl.searchParams.get("view")==="studio";
- const preview=studio ? `<aside class="studio-preview"><header><h3>Live preview</h3>
+ const preview=`<aside class="studio-preview"><header><h3>Live preview</h3>
    <p id="preview-status" role="status">Shows your edits before saving.</p></header>
-   <iframe id="website-preview" title="Website preview" ${componentStudio?`src="${base}/preview-v2" sandbox="allow-same-origin allow-scripts"`:`sandbox="allow-same-origin" srcdoc="${esc(renderDrivingSchoolWebsite(cfg,{published:false}))}"`}></iframe></aside>` : "";
- const studioScript=studio ? `<script>
+   <iframe id="website-preview" title="Website preview" src="${base}/preview-v2" sandbox="allow-same-origin allow-scripts"></iframe></aside>`;
+ const studioScript=`<script>
    (() => {
      const form = document.getElementById("website-form");
      const frame = document.getElementById("website-preview");
      const status = document.getElementById("preview-status");
      const sections = ["", "lessons", "teaching-schedule", "instructor", "stories", "questions", "enquire"];
      let timer, controller, currentSection = 0;
-     const component = ${componentStudio};
      const requestId = ${JSON.stringify(id)};
      const origin = location.origin;
      let ready = false, latestConfig = null;
      const send = (type, payload) => frame.contentWindow?.postMessage({type,requestId,...payload},origin);
      window.addEventListener("message",event=>{
-       if(!component||event.origin!==origin||event.source!==frame.contentWindow||event.data?.requestId!==requestId||event.data?.type!=="yotion:preview-ready")return;
+       if(event.origin!==origin||event.source!==frame.contentWindow||event.data?.requestId!==requestId||event.data?.type!=="yotion:preview-ready")return;
        ready=true;
        if(latestConfig)send("yotion:preview-config",{config:latestConfig});
        send("yotion:preview-section",{section:sections[currentSection]||"home"});
@@ -63,10 +59,7 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
        const button = event.target.closest("[data-section]");
        if (!button) return;
        currentSection = Number(button.dataset.section);
-       if(component){if(ready)send("yotion:preview-section",{section:sections[currentSection]||"home"});return;}
-       const target = frame.contentDocument?.getElementById(sections[currentSection]);
-       if (target) frame.contentWindow.scrollTo(0, frame.contentWindow.scrollY + target.getBoundingClientRect().top - 20);
-       else if (!currentSection) frame.contentWindow.scrollTo(0, 0);
+       if(ready)send("yotion:preview-section",{section:sections[currentSection]||"home"});
      });
      form.addEventListener("input", () => {
        clearTimeout(timer);
@@ -76,31 +69,23 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
          const current = new AbortController();
          controller = current;
          try {
-           const response = await fetch("${base}/config?return=${componentStudio?"preview-v2":"preview"}", {
+           const response = await fetch("${base}/config?return=preview-v2", {
              method: "POST", body: new FormData(form), signal: current.signal,
            });
            if (!response.ok || response.redirected) throw new Error("Preview unavailable");
-           if(component){
              const config=await response.json();
              if(current.signal.aborted)return;
              latestConfig=config;
              if(ready)send("yotion:preview-config",{config});
              status.textContent=ready?"Preview updated · unsaved changes":"Waiting for preview…";
-             return;
-           }
-           const html = await response.text();
-           if (current.signal.aborted) return;
-           const offset = frame.contentWindow.scrollY;
-           frame.addEventListener("load", () => frame.contentWindow.scrollTo(0, offset), {once:true});
-           frame.srcdoc = html;
-           status.textContent = "Preview updated · unsaved changes";
+
          } catch (error) {
            if (!current.signal.aborted) status.textContent = "Preview couldn’t update. Check the edited fields.";
          }
        }, 350);
      });
    })();
- </script>` : "";
- const body='<style>.website-grid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:22px}.section-menu{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;align-self:start;position:sticky;top:16px}.section-link{display:block;width:100%;text-align:left;padding:13px 15px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}.section-link[aria-current=true]{background:#e8f2ec;color:var(--brand);font-weight:750}.edit-panel{background:white;border:1px solid var(--line);border-radius:14px;padding:28px}.edit-panel[hidden]{display:none}.edit-panel h2{margin:0}.edit-panel label{display:block;margin:22px 0 7px;font-weight:650}.edit-panel input,.edit-panel textarea{display:block;width:100%;border:1px solid #c4d2cb;border-radius:9px;padding:12px;font:inherit;color:var(--ink)}.edit-panel textarea{min-height:105px;resize:vertical}.save-bar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-top:20px;padding:18px 0;background:#f7f9f8;position:sticky;bottom:0}.save-bar button{background:var(--brand);color:white;border:0;border-radius:9px;padding:12px 20px;font:inherit;font-weight:700;cursor:pointer}.editor-actions{display:flex;gap:.6rem;flex-wrap:wrap}.studio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:start}.studio-grid .website-grid{grid-template-columns:1fr;gap:1rem}.studio-grid .section-menu{position:static;display:flex;overflow-x:auto;gap:.25rem}.studio-grid .section-link{width:auto;white-space:nowrap}.studio-grid .edit-panel{padding:1.25rem}.studio-grid .save-bar{position:static;flex-wrap:wrap}.studio-preview{position:sticky;top:calc(var(--admin-header-height) + 1rem);min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:white}.studio-preview header{padding:.75rem 1rem;border-bottom:1px solid var(--line)}.studio-preview :is(h3,p){margin:0}.studio-preview p{color:var(--muted);font-size:.875rem}.studio-preview iframe{display:block;width:100%;height:max(24rem,calc(100dvh - 10rem));border:0}@media(max-width:900px){.studio-grid{grid-template-columns:1fr}.studio-preview{position:static}}.message{padding:13px;background:#e7f2e9;border-radius:9px;margin-bottom:18px}@media(max-width:750px){.website-grid{grid-template-columns:1fr}.section-menu{position:static;display:flex;overflow-x:auto;gap:5px}.section-link{width:auto;white-space:nowrap}.edit-panel{padding:20px}}</style><div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div><h2 style="margin:0">Website content</h2><p class="muted">Edit one section at a time. Changes are saved together.</p></div><div class="editor-actions"><a class="button" href="'+base+'/website'+(studio?'':'?view=studio')+'">'+(studio?'Website content':'Split editor')+'</a><a class="button" href="'+base+'/preview" target="_blank" rel="noopener noreferrer">Preview website</a><a class="button" href="'+base+'/website?view=studio-v2">Component split editor</a></div></div>'+(msg?'<p class="message" role="status">'+(msg==="saved"?"Website content saved. Review the preview before publishing.":"Unable to save. Please check the required fields.")+'</p>':"")+(studio?'<div class="studio-grid">':'')+'<form method="post" action="'+base+'/config?return='+(componentStudio?'studio-v2':studio?'studio':'website')+'" id="website-form"><div class="website-grid"><nav class="section-menu" aria-label="Website sections">'+menu+'</nav><div>'+panels+'<div class="save-bar"><span class="muted" id="save-note">Changes are not saved until you select Save.</span><button type="submit">Save website content</button></div></div></div></form>'+(studio?preview+'</div>':'')+'<script>(function(){const buttons=[...document.querySelectorAll("[data-section]")],panels=[...document.querySelectorAll("[data-panel]")];buttons.forEach(b=>b.addEventListener("click",()=>{buttons.forEach(x=>x.setAttribute("aria-current",String(x===b)));panels.forEach(p=>p.hidden=p.dataset.panel!==b.dataset.section)}));document.getElementById("website-form").addEventListener("input",()=>document.getElementById("save-note").textContent="Unsaved changes");})();</script>'+studioScript;
+ </script>`;
+ const body='<style>.website-grid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:22px}.section-menu{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;align-self:start;position:sticky;top:16px}.section-link{display:block;width:100%;text-align:left;padding:13px 15px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}.section-link[aria-current=true]{background:#e8f2ec;color:var(--brand);font-weight:750}.edit-panel{background:white;border:1px solid var(--line);border-radius:14px;padding:28px}.edit-panel[hidden]{display:none}.edit-panel h2{margin:0}.edit-panel label{display:block;margin:22px 0 7px;font-weight:650}.edit-panel input,.edit-panel textarea{display:block;width:100%;border:1px solid #c4d2cb;border-radius:9px;padding:12px;font:inherit;color:var(--ink)}.edit-panel textarea{min-height:105px;resize:vertical}.save-bar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-top:20px;padding:18px 0;background:#f7f9f8;position:sticky;bottom:0}.save-bar button{background:var(--brand);color:white;border:0;border-radius:9px;padding:12px 20px;font:inherit;font-weight:700;cursor:pointer}.editor-actions{display:flex;gap:.6rem;flex-wrap:wrap}.studio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:start}.studio-grid .website-grid{grid-template-columns:1fr;gap:1rem}.studio-grid .section-menu{position:static;display:flex;overflow-x:auto;gap:.25rem}.studio-grid .section-link{width:auto;white-space:nowrap}.studio-grid .edit-panel{padding:1.25rem}.studio-grid .save-bar{position:static;flex-wrap:wrap}.studio-preview{position:sticky;top:calc(var(--admin-header-height) + 1rem);min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:white}.studio-preview header{padding:.75rem 1rem;border-bottom:1px solid var(--line)}.studio-preview :is(h3,p){margin:0}.studio-preview p{color:var(--muted);font-size:.875rem}.studio-preview iframe{display:block;width:100%;height:max(24rem,calc(100dvh - 10rem));border:0}@media(max-width:900px){.studio-grid{grid-template-columns:1fr}.studio-preview{position:static}}.message{padding:13px;background:#e7f2e9;border-radius:9px;margin-bottom:18px}@media(max-width:750px){.website-grid{grid-template-columns:1fr}.section-menu{position:static;display:flex;overflow-x:auto;gap:5px}.section-link{width:auto;white-space:nowrap}.edit-panel{padding:20px}}</style><div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div><h2 style="margin:0">Website content</h2><p class="muted">Edit one section at a time. Changes are saved together.</p></div><div class="editor-actions"><a class="button" href="'+base+'/preview-v2" target="_blank" rel="noopener noreferrer">Preview website</a></div></div>'+(msg?'<p class="message" role="status">'+(msg==="saved"?"Website content saved. Review the preview before publishing.":"Unable to save. Please check the required fields.")+'</p>':"")+'<div class="studio-grid">'+'<form method="post" action="'+base+'/config?return='+'website'+'" id="website-form"><div class="website-grid"><nav class="section-menu" aria-label="Website sections">'+menu+'</nav><div>'+panels+'<div class="save-bar"><span class="muted" id="save-note">Changes are not saved until you select Save.</span><button type="submit">Save website content</button></div></div></div></form>'+preview+'</div>'+'<script>(function(){const buttons=[...document.querySelectorAll("[data-section]")],panels=[...document.querySelectorAll("[data-panel]")];buttons.forEach(b=>b.addEventListener("click",()=>{buttons.forEach(x=>x.setAttribute("aria-current",String(x===b)));panels.forEach(p=>p.hidden=p.dataset.panel!==b.dataset.section)}));document.getElementById("website-form").addEventListener("input",()=>document.getElementById("save-note").textContent="Unsaved changes");})();</script>'+studioScript;
  return new NextResponse(customerWorkspaceShell({id,school:String(website.school_name),active:"website",navigation:websiteWorkspaceNavigation(id,website.request_id,website.order_reference,website.order_test),status:String(website.status),body}),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Frame-Options":"DENY"}});
 }
