@@ -4,14 +4,13 @@ on:
     branches: [main, feature/shared-weekly-availability]
     paths:
       - 'src/components/driving-school/**'
-      - 'src/app/sample-v2/**'
+      - 'src/app/sample/**'
       - 'src/app/website/**'
       - 'src/app/demo/**'
       - 'src/middleware.ts'
       - 'src/app/preview/route.ts'
       - 'src/lib/yotion-website-config.ts'
       - 'src/lib/yotion-weekly-availability.ts'
-      - 'src/app/sample/route.ts'
       - 'tests/e2e/**'
       - 'playwright.config.ts'
       - '.github/workflows/website-regression.yml'

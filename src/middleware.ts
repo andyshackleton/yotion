@@ -14,7 +14,7 @@ export function middleware(request:NextRequest){
   }
  }
  if(host==="sample.yotion.co.uk"){
-  if(url.pathname==="/")url.pathname="/sample-v2";
+  if(url.pathname==="/")url.pathname="/sample";
   return NextResponse.rewrite(url);
  }
  if(host==="demo.yotion.co.uk"){

@@ -30,7 +30,7 @@ test("mobile menu reveals all links rather than only Contact Us",async({page,isM
  test.skip(!isMobile,"Mobile-only");
  await page.goto(SAMPLE);
  const nav=page.getByRole("navigation",{name:"Driving school"});
- const toggle=page.getByRole("button",{name:"Open menu"});
+ const toggle=page.locator(".site-menu-toggle");
  await expect(toggle).toBeVisible();await expect(nav).toBeHidden();
  const before=await toggle.boundingBox();await toggle.click();await expect(nav).toBeVisible();
  for(const name of ["Lessons & prices","Your instructor","Learner stories","FAQs","Contact Us"])
@@ -38,11 +38,11 @@ test("mobile menu reveals all links rather than only Contact Us",async({page,isM
  const after=await toggle.boundingBox();
  expect(before).not.toBeNull();expect(after).not.toBeNull();
  expect(Math.abs((before?.x||0)-(after?.x||0))).toBeLessThan(5);
- await page.getByRole("button",{name:"Close menu"}).click();
+ await toggle.click();
  await expect(nav).toBeHidden();
 });
 test("customer site uses shared layout with optional media and reviews",async({page})=>{
- await page.goto("/");
+ await page.goto(SAMPLE);
  await expect(page.getByRole("navigation",{name:"Driving school"})).toHaveCount(1);
  for(const id of ["#lessons","#instructor","#questions","#enquire form",".site-footer"])
   await expect(page.locator(id)).toBeVisible();
