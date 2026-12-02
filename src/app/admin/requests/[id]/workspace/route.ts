@@ -45,7 +45,7 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
      <section class="panel"><h2>Demonstration readiness</h2><p class="muted">${readiness.filter(t=>t.done).length} of ${readiness.length} milestones completed</p><progress max="${readiness.length}" value="${readiness.filter(t=>t.done).length}" style="width:100%;accent-color:var(--brand)"></progress>${readiness.map(t=>`<a class="task" href="${esc(t.url)}"><span class="milestone-icon ${t.done?"complete":""}">${adminIcon(t.done?"check":"circle")}</span><strong>${esc(t.label)}</strong><small>${t.done?"Complete":"Pending"}</small></a>`).join("")}<p class="muted">Review content, branding, media and assistant before approving delivery.</p></section><section class="panel"><h2>Demo at a glance</h2><dl class="meta">
        <dt>Received</dt><dd>${esc(displayDate(record.created_at))}</dd><dt>Website</dt><dd>${published ? "Published demo" : demo.data ? "Private draft" : "Draft pending"}</dd>
        <dt>Knowledge</dt><dd>${knowledge.filter(item=>item.approved).length} of ${knowledge.length} entries approved</dd></dl>
-       ${demo.data ? `<a class="button" href="${websiteBase}/preview-v2" target="_blank" rel="noopener noreferrer">Preview website</a>` : ""}
+       ${demo.data ? `<a class="button" href="${websiteBase}/preview" target="_blank" rel="noopener noreferrer">Preview website</a>` : ""}
      </section>
    </aside></div></div>`;
  const styles=`
