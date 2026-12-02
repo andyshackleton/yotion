@@ -13,27 +13,27 @@ const navigation = [
 const shellStyles = `
   :root{
     --yotion-ink:#172e2b;--yotion-green:#175e4c;--yotion-deep:#203a34;--yotion-accent:#cfe77a;
-    --yotion-muted:#52665b;--yotion-line:#dce6dd;--yotion-paper:#f2f5ef;--yotion-surface:#fff;
-    --admin-header-height:70px;--yotion-font:Arial,sans-serif;--yotion-control-size:.9375rem;
+    --yotion-muted:#52665b;--yotion-line:#dce6dd;--yotion-paper:#f0f2f4;--yotion-surface:#fff;
+    --admin-header-height:56px;--yotion-font:Inter,system-ui,sans-serif;--yotion-control-size:.875rem;
     --yotion-radius:12px;--yotion-shadow:0 1px 2px #172e2b0c,0 3px 10px #172e2b08
   }
   *{box-sizing:border-box}
-  body.yotion-admin{margin:0;background:var(--yotion-paper);color:var(--yotion-ink);font:400 15px/1.55 var(--yotion-font)}
+  body.yotion-admin{margin:0;background:var(--yotion-paper);color:var(--yotion-ink);font:400 14px/1.5 var(--yotion-font)}
   .yotion-admin :focus-visible{outline:3px solid #37836d;outline-offset:3px}
   .yotion-admin .admin-skip{position:absolute;top:-8rem;left:1rem;z-index:20;background:white;color:var(--yotion-green);padding:.55rem .9rem}
   .yotion-admin .admin-skip:focus{top:1rem}
-  .admin-shell{display:grid;grid-template-columns:clamp(11rem,14vw,14rem) minmax(0,1fr);min-height:calc(100vh - var(--admin-header-height));background:#fff}
+  .admin-shell{display:grid;grid-template-columns:64px minmax(0,1fr);min-height:calc(100vh - var(--admin-header-height));background:var(--yotion-paper)}
   .admin-shell .admin-sidebar{position:sticky;top:var(--admin-header-height);height:calc(100dvh - var(--admin-header-height));overflow:auto;background:#fff;color:var(--yotion-ink);border-right:1px solid var(--yotion-line);
-    padding:1.65rem 0 1rem .3rem;display:flex;flex-direction:column;gap:1rem}
-  .admin-topbar .admin-brand,.admin-access .admin-brand{display:inline-flex;align-items:center;gap:.7rem;color:inherit;text-decoration:none;font:700 1.75rem/1.2 var(--yotion-font);letter-spacing:-.025em}
+    padding:16px 8px;display:flex;flex-direction:column;gap:1rem}
+  .admin-topbar .admin-brand,.admin-access .admin-brand{display:inline-flex;align-items:center;gap:.7rem;color:inherit;text-decoration:none;font:700 1.25rem/1.2 var(--yotion-font);letter-spacing:-.025em}
   .admin-sidebar .admin-brand{padding:.1rem .55rem 1.25rem;border-bottom:1px solid var(--yotion-line)}
   .admin-brand img{display:block;flex:none;width:36px;height:36px;background:#eff5e9;border-radius:9px;padding:5px}
   .admin-brand small{display:block;margin-top:.18rem;font:400 .8rem/1.3 var(--yotion-font);letter-spacing:0;color:var(--yotion-muted)}
   .admin-sidebar .admin-primary-nav{display:grid;gap:.28rem;margin:0}
-  .admin-sidebar .admin-primary-nav a{display:flex;align-items:center;gap:.65rem;min-height:44px;padding:.55rem 1.1rem;
-    color:var(--yotion-muted);background:transparent;border:1px solid transparent;text-decoration:none;border-radius:0;font:400 1.0625rem/1.35 var(--yotion-font)}
+  .admin-sidebar .admin-primary-nav a{display:flex;align-items:center;gap:.65rem;min-height:44px;padding:10px;justify-content:center;
+    color:var(--yotion-muted);background:transparent;border:1px solid transparent;text-decoration:none;border-radius:12px;font:400 .875rem/1.35 var(--yotion-font)}
   .admin-primary-nav svg{width:22px;height:22px;flex:none}
-  .admin-sidebar .admin-primary-nav a[aria-current]{color:var(--yotion-green);background:#eaf2e8;border-color:transparent;box-shadow:inset 3px 0 var(--yotion-green);font-weight:700}
+  .admin-sidebar .admin-primary-nav a[aria-current]{color:var(--yotion-green);background:#eaf2e8;border-color:transparent;box-shadow:none;font-weight:700}
   .admin-sidebar .admin-primary-nav a:hover:not([aria-current]){background:#edf3e9}
   .admin-sidebar :focus-visible{outline-color:var(--yotion-accent)}
   .admin-sign-out{margin:0}
@@ -43,12 +43,12 @@ const shellStyles = `
   .admin-frame{min-width:0}
   .admin-topbar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:1rem;height:var(--admin-header-height);background:white;border-bottom:1px solid var(--yotion-line);padding:0 clamp(1rem,3vw,2rem)}
   .admin-topbar .admin-brand img{width:30px;height:28px;background:none;padding:0;border-radius:0}
-  .admin-shell .admin-content{width:100%;min-width:0;max-width:84rem;margin:0 auto;padding:clamp(1.2rem,4vw,3rem)}
+  .admin-shell .admin-content{width:100%;min-width:0;max-width:none;margin:0 auto;padding:20px 24px}
   .yotion-admin :is(button,input,select,textarea){font-family:var(--yotion-font)}
   .admin-content :is(h1,h2,h3){font-family:var(--yotion-font);font-weight:500;color:inherit}
-  .admin-content h1{font-size:clamp(1.9rem,4vw,2.65rem);line-height:1.12;letter-spacing:-.045em;overflow-wrap:anywhere}
-  .admin-content .container>.title{background:var(--yotion-deep);color:white;border-radius:14px;padding:clamp(1rem,3vw,1.65rem);min-height:6.5rem}
-  .admin-content .container>.title .status{background:#e9f3d5;color:var(--yotion-ink);font-weight:700}
+  .admin-content h1{font-size:24px;line-height:1.12;letter-spacing:-.045em;overflow-wrap:anywhere}
+  .admin-content .container>.title{background:transparent;color:var(--yotion-ink);border-radius:0;padding:4px 0;min-height:0}
+  .admin-content .container>.title .status{background:#e3eee7;color:var(--yotion-ink);font-weight:700}
   .admin-content .next-work{background:#e8f1e7;color:var(--yotion-ink);border:1px solid #bfd5c5}
   .admin-content .next-work p{color:var(--yotion-muted)}.admin-content .next-work p:first-child{color:var(--yotion-green)}
   .admin-content .next-work .button{background:var(--yotion-green);color:white}
@@ -66,7 +66,17 @@ const shellStyles = `
   .admin-access{width:min(100% - 2rem,28rem);margin:clamp(2rem,10vh,6rem) auto}
   .admin-access .admin-brand small{color:var(--yotion-muted)}
   .admin-access .admin-access-card{margin-top:1.25rem;background:white;border:1px solid var(--yotion-line);border-radius:var(--yotion-radius);box-shadow:var(--yotion-shadow);padding:clamp(1.1rem,5vw,2rem)}
-  @media(max-width:860px){.admin-shell{grid-template-columns:10.5rem minmax(0,1fr)}}
+  .admin-nav-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .admin-content .container>.title h1{font-size:24px;margin:0;line-height:1.25;letter-spacing:-.035em}
+  .admin-content .workspace-layout{margin-top:16px;gap:16px;grid-template-columns:176px minmax(0,1fr)}
+  .admin-content .workspace-layout>.tabs{margin:0}
+  .admin-content .panel{padding:16px}
+  .admin-content .panel>h2{font-size:16px;margin:0 0 12px}
+  .admin-content .next-work{padding:16px;margin-bottom:16px;background:#fff;border:1px solid var(--yotion-line);border-radius:12px}
+  .admin-content .next-work h2{font-size:18px}
+  .admin-content .crumb{margin-bottom:6px;font-size:12px}
+  @media(max-width:900px){.admin-content .workspace-layout{grid-template-columns:1fr}}
+  @media(max-width:860px){.admin-shell{grid-template-columns:64px minmax(0,1fr)}}
   @media(max-width:650px){
     .admin-shell{display:block}.admin-shell .admin-sidebar{position:static;height:auto;overflow:visible;padding:.8rem 1rem;gap:.6rem;border-right:0;border-bottom:1px solid var(--yotion-line)}
     .admin-sidebar .admin-brand{padding:0;border:0}.admin-sidebar .admin-primary-nav{display:flex;flex-wrap:wrap}
@@ -79,7 +89,7 @@ export function adminShell(input: {
   title: string; section?: AdminSection; body: string; styles?: string; script?: string;
 }) {
   const brand = '<a class="admin-brand" href="/admin"><img src="/yotion-icon.svg" width="36" height="36" alt=""><span>Yotion<small>Admin workspace</small></span></a>';
-  const nav = navigation.map(item => `<a href="${item.href}"${item.section === input.section ? ' aria-current="page"' : ""}>${adminIcon(item.icon)}${item.label}</a>`).join("");
+  const nav = navigation.map(item => `<a href="${item.href}" title="${item.label}" aria-label="${item.label}"${item.section === input.section ? ' aria-current="page"' : ""}>${adminIcon(item.icon)}<span class="admin-nav-label">${item.label}</span></a>`).join("");
   const content = input.section
     ? `<a class="admin-skip" href="#admin-main">Skip to content</a><header class="admin-topbar">${brand.replace("<small>Admin workspace</small>", "")}
       <form class="admin-sign-out" method="post" action="/admin/logout"><button type="submit">${adminIcon("signOut")} Sign out</button></form></header>
