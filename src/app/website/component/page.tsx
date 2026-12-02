@@ -4,7 +4,7 @@ import {notFound} from "next/navigation";
 import {db} from "../../../lib/yotion-db";
 import {starterWebsiteConfig,isWebsiteConfig,type WebsiteConfig} from "../../../lib/yotion-website-config";
 import {DrivingSchoolTemplate} from "../../../components/driving-school/DrivingSchoolTemplate";
-import {SampleEnquiry} from "../../sample-v2/SampleEnquiry";
+import {SchoolEnquiryForm} from "../../../components/driving-school/SchoolEnquiryForm";
 import "../../../components/driving-school/legacy-design.css";
 import "../../../components/driving-school/navigation.css";
 export const dynamic="force-dynamic";
@@ -24,5 +24,5 @@ export default async function Page(){
  const config:WebsiteConfig=isWebsiteConfig(website.config)?{...website.config,branding:{...website.config.branding,...fallback.branding}}:fallback;
  const resolvedConfig=await resolveMediaMetadata(config,String(website.id));
  const safeConfig:WebsiteConfig={...resolvedConfig,contact:{...config.contact,email:""},assistant:{...config.assistant,enabled:false,knowledge:[],unansweredQuestions:undefined}};
- return <><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" precedence="school-fonts"/><DrivingSchoolTemplate config={safeConfig} form={<SampleEnquiry live/>}/></>;
+ return <><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" precedence="school-fonts"/><DrivingSchoolTemplate config={safeConfig} form={<SchoolEnquiryForm live/>}/></>;
 }
