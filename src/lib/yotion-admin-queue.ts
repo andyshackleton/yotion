@@ -7,12 +7,12 @@ export const queueStyles = `
 .queue-link:hover{background:#edf3e9}
 .queue-filters{display:flex;gap:.45rem;flex-wrap:wrap;margin:0 0 .75rem}
 .queue-filter{display:inline-flex;align-items:center;gap:.45rem;min-height:36px;padding:.3rem .62rem;background:white;border:1px solid var(--yotion-line);
-  border-radius:6px;color:var(--yotion-ink);text-decoration:none;font-size:.9rem}
+  border-radius:999px;color:var(--yotion-ink);text-decoration:none;font-size:.9rem}
 .queue-filter:hover{border-color:#9bb6a7}
-.queue-filter.selected{background:#ebf3e8;border-color:#739b86;color:var(--yotion-green);font-weight:700}
+.queue-filter.selected{background:#e7f0eb;border-color:transparent;color:var(--yotion-green);font-weight:700}
 .queue-filter strong{font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums;padding:0 .25rem;color:#456253}
 .queue-filter.attention strong{color:#855113}
-.queue-panel{background:white;border:1px solid var(--yotion-line);border-radius:10px;overflow:hidden}
+.queue-panel{background:white;border:1px solid var(--yotion-line);border-radius:14px;overflow:hidden}
 .queue-tools{padding:.7rem .9rem;display:flex;justify-content:space-between;align-items:center;gap:.65rem 1rem;flex-wrap:wrap;border-bottom:1px solid var(--yotion-line)}
 .queue-tools form{display:flex;align-items:center;gap:.45rem;margin:0;flex:1 1 27rem;min-width:0}
 .queue-search{position:relative;display:flex;align-items:center;flex:1;min-width:0}
