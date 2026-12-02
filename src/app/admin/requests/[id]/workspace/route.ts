@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {isAdmin} from "../../../../../lib/yotion-admin-auth";
 import {db} from "../../../../../lib/yotion-db";
-import {customerWorkspaceShell} from "../../../../../lib/yotion-admin-workspace";
+import {customerWorkspaceShell,websiteWorkspaceNavigation} from "../../../../../lib/yotion-admin-workspace";
 import {isWebsiteConfig} from "../../../../../lib/yotion-website-config";
 export const dynamic="force-dynamic";
 const esc=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
@@ -50,5 +50,5 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
   .brief-grid dt{font-size:.85rem;color:var(--muted)}.brief-grid dd{margin:.1rem 0;font-weight:700;overflow-wrap:anywhere}
   .notes{border-top:1px solid var(--line);padding:.8rem 0}.notes h3{margin:0;font-size:1rem}.notes p{margin:.35rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
  `;
- return new NextResponse(customerWorkspaceShell({id,school,active:"overview",navigation:{section:"demos",back:"/admin/demo-requests",items:[["overview","Overview",base+"/workspace"],["delivery","Request and delivery",base],["website","Website management",websiteBase||base+"/workspace"]]},status:status.replace(/_/g," "),body,styles}),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Frame-Options":"DENY"}});
+ return new NextResponse(customerWorkspaceShell({id,school,active:"overview",navigation:websiteBase?websiteWorkspaceNavigation(String(demo.data.id),id):{section:"demos",back:"/admin/demo-requests",items:[["overview","Overview",base+"/workspace"],["delivery","Request and delivery",base]]},status:status.replace(/_/g," "),body,styles}),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Frame-Options":"DENY"}});
 }
