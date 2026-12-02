@@ -1,2 +1,5 @@
 /** Centrally maintained illustrative imagery; never represents a customer's actual instructor. */
 export const sharedDrivingSchoolImages={hero:{url:"/shared-media/driving-school/lesson-example.jpg",alt:"Illustrative driving lesson photograph",caption:"Illustrative image — not the actual instructor or vehicle"},instructor:{url:"/shared-media/driving-school/lesson-example.jpg",alt:"Illustrative instructor photograph",caption:"Illustrative image — not the actual instructor"}} as const;
+
+export const sharedSchoolMediaOptions=[{url:sharedDrivingSchoolImages.hero.url,label:"Driving lesson — illustrative photograph"}] as const;
+export function isSharedSchoolMedia(url?:string):boolean{return !!url&&sharedSchoolMediaOptions.some(asset=>asset.url===url);}

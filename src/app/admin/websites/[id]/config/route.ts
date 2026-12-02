@@ -1,3 +1,4 @@
+import {isSharedSchoolMedia} from "../../../../../lib/yotion-shared-school-media";
 import {getMedia} from "../../../../../lib/yotion-media-repository";
 import {getWebsite,saveWebsite} from "../../../../../lib/yotion-website-repository";
 import {resolveMediaMetadata} from "../../../../../lib/yotion-media-metadata";
@@ -55,7 +56,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    if(match){
     const media=await getMedia(match[1]);
     if(!media||media.website_id!==website.id||media.publication_status!=="approved")return back(request,id,"invalid");
-   }else if(url&&!/^https:\/\/[^\s]+$/i.test(url))return back(request,id,"invalid");
+   }else if(isSharedSchoolMedia(url)){if(field==="logo_url")return back(request,id,"invalid");}else if(url&&!/^https:\/\/[^\s]+$/i.test(url))return back(request,id,"invalid");
    if(field==="instructor_photo_url")config.instructor.photoUrl=url||undefined;
    if(field==="hero_image_url")config.hero.imageUrl=url||undefined;
    if(field==="logo_url")config.branding.logoUrl=url||undefined;
