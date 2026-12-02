@@ -25,6 +25,7 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
    {title:"Send the private demo link",description:"Review the published demo and deliver it to the customer.",link:base,label:"Manage demonstration delivery"};
  const facts=[["Contact",record.name],["Email",record.email],["Teaching area",record.postcode],
    ["Existing website",record.current_website||record.website],["Preferred colour",record.brand_colour||record.preferred_brand_colour||cfg?.branding.colour]];
+ const readiness=[{label:"Customer request received",done:true,url:base+"/workspace"},{label:"Website draft created",done:!!websiteBase,url:websiteBase?websiteBase+"/website":base+"/workspace"},{label:"Website configuration initialised",done:!!cfg,url:websiteBase?websiteBase+"/website":base+"/workspace"},{label:"Demonstration approved for delivery",done:published,url:base},{label:"Demonstration delivered",done:status==="sent"||status==="converted"||status==="activated"||events.some(e=>e.status==="sent"),url:base}];
  const body=`<div class="request-overview">${request.nextUrl.searchParams.get("demo")==="failed"?'<p role="alert">Unable to create draft. Please retry.</p>':""}
    ${isClosed ? "" : `<section class="next-work"><div><p>Next action</p><h2>${next.title}</h2><p>${next.description}</p></div>${!demo.data?`<form method="post" action="${base}/demo"><input type="hidden" name="action" value="create"><input type="hidden" name="automatic" value="1"><button class="button" type="submit">Create website draft</button></form>`:`<a class="button" href="${next.link}">${next.label}</a>`}</section>`}
    <div class="grid"><div class="overview-main">
@@ -36,7 +37,7 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
      <section class="panel"><h2>Recent activity</h2>${events.length ? events.slice(0,5).map(event=>`<div class="activity"><strong>${esc(String(event.status||"Update").replace(/_/g," "))}</strong>
        <small>${esc(displayDate(event.created_at))}</small>${event.note ? `<div>${esc(event.note)}</div>` : ""}</div>`).join("") : '<p class="muted">No updates recorded.</p>'}</section>
    </div><aside class="overview-main">
-     <section class="panel"><h2>Demo at a glance</h2><dl class="meta">
+     <section class="panel"><h2>Demonstration readiness</h2><p class="muted">${readiness.filter(t=>t.done).length} of ${readiness.length} milestones completed</p><progress max="${readiness.length}" value="${readiness.filter(t=>t.done).length}" style="width:100%;accent-color:var(--brand)"></progress>${readiness.map(t=>`<a class="task" href="${esc(t.url)}"><strong>${esc(t.label)}</strong><small>${t.done?"Complete":"Pending"}</small></a>`).join("")}<p class="muted">Review content, branding, media and assistant before approving delivery.</p></section><section class="panel"><h2>Demo at a glance</h2><dl class="meta">
        <dt>Received</dt><dd>${esc(displayDate(record.created_at))}</dd><dt>Website</dt><dd>${published ? "Published demo" : demo.data ? "Private draft" : "Draft pending"}</dd>
        <dt>Knowledge</dt><dd>${knowledge.filter(item=>item.approved).length} of ${knowledge.length} entries approved</dd></dl>
        ${demo.data ? `<a class="button" href="${websiteBase}/preview-v2" target="_blank" rel="noopener noreferrer">Preview website</a>` : ""}
