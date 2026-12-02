@@ -1,3 +1,4 @@
+import { adminIcon } from "../../../lib/yotion-admin-icons";
 import { ageLabel, overviewAction, overviewContent, queueOverview, queueOverviewStyles } from "../../../lib/yotion-admin-queue-overview";
 import { NextRequest, NextResponse } from "next/server";
 import { adminShell } from "../../../lib/yotion-admin-shell";
@@ -73,7 +74,7 @@ export async function GET(request: NextRequest) {
     <td><a class="order-name" href="${item.href}" data-overview="${index}">${esc(item.title)}</a>
       ${item.record.name ? `<small>${esc(item.record.name)}</small>` : ""}</td>
     <td><span class="badge ${item.tone}">${esc(item.status)}</span></td><td>${item.when}</td>
-    <td><span title="${item.when}">${esc(ageLabel(item.placedAt))}</span></td><td class="row-action">${overviewAction(item.href, item.title, index, index === selected)}</td></tr>`).join("");
+    <td><span title="${item.when}">${esc(ageLabel(item.placedAt))}</span></td><td class="row-action">${overviewAction(item.href, item.title, index, index === selected)} <a class="queue-link" href="${esc(item.base+"/workspace")}" title="Open workspace" aria-label="Open workspace for ${esc(item.title)}">${adminIcon("chevron")}</a></td></tr>`).join("");
   const detail = queueOverview(entries.map(({ base, title, status, tone, record, when, bucket, placedAt }) => overviewContent({
     title, status, tone,
     contact: String(record.name || record.email || "Contact not supplied"),
