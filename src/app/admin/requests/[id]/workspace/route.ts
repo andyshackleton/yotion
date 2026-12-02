@@ -20,13 +20,13 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
  const status=String(record.status||"received");
  const isClosed=["sent","converted","declined","activated"].includes(status);
  const published=demo.data?.status==="published";
- const next=!demo.data ? {title:"Create the website draft",description:"Set the school name, private demo address and brand colour.",link:base,label:"Manage request"} :
+ const next=!demo.data ? {title:"Create the website draft",description:"Create a private draft using the customer information already supplied.",link:base+"/workspace",label:"Create website draft"} :
    !published ? {title:"Review and prepare the website",description:"Check the lessons, instructor details and contact routes before publishing.",link:websiteBase+"/website",label:"Open website editor"} :
    {title:"Send the private demo link",description:"Review the published demo and deliver it to the customer.",link:base,label:"Manage demonstration delivery"};
  const facts=[["Contact",record.name],["Email",record.email],["Teaching area",record.postcode],
    ["Existing website",record.current_website||record.website],["Preferred colour",record.brand_colour||record.preferred_brand_colour||cfg?.branding.colour]];
- const body=`<div class="request-overview">
-   ${isClosed ? "" : `<section class="next-work"><div><p>Next action</p><h2>${next.title}</h2><p>${next.description}</p></div><a class="button" href="${next.link}">${next.label}</a></section>`}
+ const body=`<div class="request-overview">${request.nextUrl.searchParams.get("demo")==="failed"?'<p role="alert">Unable to create draft. Please retry.</p>':""}
+   ${isClosed ? "" : `<section class="next-work"><div><p>Next action</p><h2>${next.title}</h2><p>${next.description}</p></div>${!demo.data?`<form method="post" action="${base}/demo"><input type="hidden" name="action" value="create"><input type="hidden" name="automatic" value="1"><button class="button" type="submit">Create website draft</button></form>`:`<a class="button" href="${next.link}">${next.label}</a>`}</section>`}
    <div class="grid"><div class="overview-main">
      <section class="panel"><h2>Request brief</h2>
        <dl class="brief-grid">${facts.filter(([,value])=>value).map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
@@ -50,5 +50,5 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
   .brief-grid dt{font-size:.85rem;color:var(--muted)}.brief-grid dd{margin:.1rem 0;font-weight:700;overflow-wrap:anywhere}
   .notes{border-top:1px solid var(--line);padding:.8rem 0}.notes h3{margin:0;font-size:1rem}.notes p{margin:.35rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
  `;
- return new NextResponse(customerWorkspaceShell({id,school,active:"overview",navigation:{section:"demos",back:"/admin/demo-requests",items:[["overview","Overview",base+"/workspace"],["delivery","Request and delivery",base],...(websiteBase?[["website","Website management",websiteBase] as const]:[])]},status:status.replace(/_/g," "),body,styles}),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Frame-Options":"DENY"}});
+ return new NextResponse(customerWorkspaceShell({id,school,active:"overview",navigation:{section:"demos",back:"/admin/demo-requests",items:[["overview","Overview",base+"/workspace"],["delivery","Request and delivery",base],["website","Website management",websiteBase||base+"/workspace"]]},status:status.replace(/_/g," "),body,styles}),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Frame-Options":"DENY"}});
 }
