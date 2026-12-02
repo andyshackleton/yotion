@@ -13,7 +13,7 @@ export async function getSharedMedia(id:string):Promise<SharedMedia|null>{
  if(error)throw error;
  return data as SharedMedia|null;
 }
-export async function registerSharedMedia(asset:Omit<SharedMedia,"publication_status"|"asset_purpose">&{asset_purpose?:"source"|"website";source_media_id?:string;crop_spec?:object}):Promise<string>{
+export async function registerSharedMedia(asset:Omit<SharedMedia,"publication_status"|"asset_purpose">&{asset_purpose?:"source"|"website";source_media_id?:string;crop_spec?:object;enhancement_spec?:object}):Promise<string>{
  const {data,error}=await db().rpc("yotion_admin_register_shared_media",{p_asset:asset});
  if(error)throw error;
  if(data!==asset.id)throw Error("Shared media registration failed");
