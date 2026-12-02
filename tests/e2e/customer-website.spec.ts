@@ -50,7 +50,8 @@ test("mobile hamburger menu opens and closes without changing header layout",asy
 });
 
 const SAMPLE_URL="https://sample.yotion.co.uk/";
-const HARBOUR_PREVIEW="https://yotion.co.uk/admin/requests/fd855349-5a6a-42f2-aa3e-5d36a104b58e/preview";
+const websiteId=process.env.YOTION_TEST_WEBSITE_ID;
+const HARBOUR_PREVIEW="https://yotion.co.uk/admin/websites/"+encodeURIComponent(websiteId||"")+"/preview-v2";
 
 test("customer site retains the approved Sample section structure",async({page})=>{
  await page.goto(SAMPLE_URL);
@@ -79,7 +80,7 @@ test("customer site retains the approved Sample section structure",async({page})
 });
 
 test("Harbour View uses the same customer template with its own content",async({browser})=>{
- test.skip(!process.env.YOTION_ADMIN_STORAGE_STATE,"Admin browser session is not configured for CI");
+ test.skip(!websiteId||!process.env.YOTION_ADMIN_STORAGE_STATE,"Admin browser session is not configured for CI");
  const context=await browser.newContext({storageState:process.env.YOTION_ADMIN_STORAGE_STATE});
  try{
   const page=await context.newPage();
