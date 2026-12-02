@@ -1,3 +1,4 @@
+import {assessImagePlacement} from "../../../../../lib/yotion-image-placements";
 import {listSharedMedia} from "../../../../../lib/yotion-shared-media-repository";
 import {sharedSchoolMediaOptions} from "../../../../../lib/yotion-shared-school-media";
 import {listMedia} from "../../../../../lib/yotion-media-repository";
@@ -20,10 +21,11 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
  const client=db();
  const site={data:website};
  const media=(await listMedia(website.id)).filter(m=>m.publication_status==="approved");
- const persistentShared=(await listSharedMedia()).filter(a=>a.publication_status==="approved").map(a=>({url:"/api/shared-media/"+a.id,label:a.label}));
+ const persistentShared=(await listSharedMedia()).filter(a=>a.publication_status==="approved").map(a=>({url:"/api/shared-media/"+a.id,label:a.label,width:a.width,height:a.height}));
  const imagePicker=(name:string,label:string,current?:string)=>{
- const items=media.map(m=>({url:"/api/website-media/"+m.id,label:m.alt_text||m.original_filename}));
- const shared=name==="logo_url"?[]:[...sharedSchoolMediaOptions,...persistentShared];
+ const placement=name==="hero_image_url"?"hero":name==="instructor_photo_url"?"instructor":null;
+ const items=media.filter(m=>!placement||assessImagePlacement(placement,m.width,m.height)==="suitable").map(m=>({url:"/api/website-media/"+m.id,label:m.alt_text||m.original_filename}));
+ const shared=name==="logo_url"?[]:[...(placement==="hero"?sharedSchoolMediaOptions:[]),...persistentShared.filter(a=>!placement||assessImagePlacement(placement,a.width,a.height)==="suitable")];
  const options=(values:readonly {url:string;label:string}[])=>values.map(m=>'<option value="'+esc(m.url)+'"'+(m.url===current?' selected':'')+'>'+esc(m.label)+'</option>').join("");
  if(current&&!items.some(m=>m.url===current)&&!shared.some(m=>m.url===current))items.unshift({url:current,label:"Current image"});
  return '<label for="'+name+'">'+esc(label)+'</label><select style="display:block;width:100%;padding:12px;border:1px solid #c4d2cb;border-radius:9px" id="'+name+'" name="'+name+'"><option value="">'+(name==="logo_url"?"Use text-based school branding":"Use default template image")+'</option>'+(shared.length?'<optgroup label="Shared Yotion imagery">'+options(shared)+'</optgroup>':"")+(items.length?'<optgroup label="Website media">'+options(items)+'</optgroup>':"")+'</select><p class="muted"><a href="'+base+'/media" target="_blank" rel="noopener">Manage media library</a></p>';

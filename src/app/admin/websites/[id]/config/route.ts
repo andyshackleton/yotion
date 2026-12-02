@@ -1,3 +1,4 @@
+import {assessImagePlacement} from "../../../../../lib/yotion-image-placements";
 import {getSharedMedia} from "../../../../../lib/yotion-shared-media-repository";
 import {sharedMediaId} from "../../../../../lib/yotion-shared-school-media";
 import {isSharedSchoolMedia} from "../../../../../lib/yotion-shared-school-media";
@@ -54,11 +55,15 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   for(const field of ["instructor_photo_url","hero_image_url","logo_url"] as const){
    if(!f.has(field))continue;
    const url=value(f,field,1500);
+   const placement=field==="hero_image_url"?"hero":field==="instructor_photo_url"?"instructor":null;
+   const previous=field==="hero_image_url"?original.hero.imageUrl:field==="instructor_photo_url"?original.instructor.photoUrl:original.branding.logoUrl;
+   const changed=url!==(previous||"");
    const match=url.match(/^\/api\/website-media\/([0-9a-f-]{36})$/i);
    if(match){
     const media=await getMedia(match[1]);
     if(!media||media.website_id!==website.id||media.publication_status!=="approved")return back(request,id,"invalid");
-   }else if(sharedMediaId(url)){const asset=await getSharedMedia(sharedMediaId(url)!);if(field==="logo_url"||asset?.publication_status!=="approved")return back(request,id,"invalid");}else if(isSharedSchoolMedia(url)){if(field==="logo_url")return back(request,id,"invalid");}else if(url&&!/^https:\/\/[^\s]+$/i.test(url))return back(request,id,"invalid");
+    if(changed&&placement&&assessImagePlacement(placement,media.width,media.height)!=="suitable")return back(request,id,"invalid");
+   }else if(sharedMediaId(url)){const asset=await getSharedMedia(sharedMediaId(url)!);if(field==="logo_url"||asset?.publication_status!=="approved")return back(request,id,"invalid");if(changed&&placement&&assessImagePlacement(placement,asset.width,asset.height)!=="suitable")return back(request,id,"invalid");}else if(isSharedSchoolMedia(url)){if(field==="logo_url"||(changed&&placement==="instructor"))return back(request,id,"invalid");}else if(url&&(changed||!/^https:\/\/[^\s]+$/i.test(url)))return back(request,id,"invalid");
    if(field==="instructor_photo_url")config.instructor.photoUrl=url||undefined;
    if(field==="hero_image_url")config.hero.imageUrl=url||undefined;
    if(field==="logo_url")config.branding.logoUrl=url||undefined;

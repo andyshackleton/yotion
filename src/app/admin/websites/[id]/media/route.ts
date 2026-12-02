@@ -1,3 +1,4 @@
+import {assessImagePlacement} from "../../../../../lib/yotion-image-placements";
 import {mediaLibraryStyles,libraryTabs,mediaCard,placementRow,mediaCardStyles} from "../../../../../lib/yotion-admin-media-library-ui";
 import {listSharedMedia,getSharedMedia} from "../../../../../lib/yotion-shared-media-repository";
 import {sharedSchoolMediaOptions,sharedMediaId,isSharedSchoolMedia,sharedDrivingSchoolImages} from "../../../../../lib/yotion-shared-school-media";
@@ -30,7 +31,8 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{id:strin
  const uses=[cfg?.hero.imageUrl===url?"Hero":null,cfg?.instructor.photoUrl===url?"Instructor":null,cfg?.branding.logoUrl===url?"Logo":null].filter(Boolean);
  const approved=item.publication_status==="approved";
  const action=(value:string,label:string,extra="")=>'<button type="submit" name="action" value="'+value+'" '+extra+'>'+label+'</button>';
- const placements=cfg?'<form method="post"><input type="hidden" name="media_id" value="'+esc(item.id)+'">'+placementRow("Hero photograph",cfg.hero.imageUrl===url,approved?action("assign-hero","Assign"):"")+placementRow("Instructor portrait",cfg.instructor.photoUrl===url,approved?action("assign-instructor","Assign"):"")+placementRow("School logo",cfg.branding.logoUrl===url,approved?action("assign-logo","Assign"):"")+'</form>':"";
+ const suitability=(placement:"hero"|"instructor")=>{const result=assessImagePlacement(placement,item.width,item.height);return !approved?'<span class="library-unassigned">Approval required</span>':result==="suitable"?action("assign-"+placement,"Assign"):'<span class="library-unassigned">'+(result==="requires-crop"?"Requires cropping":"Resolution too low")+'</span>';};
+ const placements=cfg?'<form method="post"><input type="hidden" name="media_id" value="'+esc(item.id)+'">'+placementRow("Hero photograph",cfg.hero.imageUrl===url,suitability("hero"))+placementRow("Instructor portrait",cfg.instructor.photoUrl===url,suitability("instructor"))+placementRow("School logo",cfg.branding.logoUrl===url,approved?action("assign-logo","Assign"):"")+'</form>':"";
  const management='<details><summary>Manage image</summary><form method="post"><input type="hidden" name="media_id" value="'+esc(item.id)+'"><label>Alternative text<input name="alt" maxlength="250" value="'+esc(item.alt_text)+'"></label><label>Caption<input name="caption" maxlength="500" value="'+esc(item.caption)+'"></label><div class="actions">'+action("update","Save details")+(!approved?action("approve","Approve image"):"")+(uses.length?action("unassign","Remove assignments"):approved?action("archive","Archive unused image"):action("delete","Delete permanently",'class="danger" onclick="return confirm(&quot;Permanently delete this unused draft image?&quot;)"'))+'</div></form></details>';
  return mediaCard({url:signed?.signedUrl,title:item.original_filename,source:"Website media",alt:item.alt_text,caption:item.caption,status:approved?"Approved":"Draft",metadata:item.width+" × "+item.height+" · "+Math.ceil(item.file_size/1024)+" KB",placements,management});
  }));
@@ -39,10 +41,10 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{id:strin
  const base="/admin/websites/"+id+"/media";
  const tabs=libraryTabs([{label:"Website media",href:base,active:!browsingShared,count:data.length},{label:"Shared media",href:base+"?folder=shared",active:browsingShared,count:shared.length+sharedSchoolMediaOptions.length}]);
  const cfg=isWebsiteConfig(website.config)?website.config:null;
- const sharedCards=[...sharedSchoolMediaOptions.map(a=>({url:a.url,label:a.label,alt:a.alt,caption:sharedDrivingSchoolImages.hero.caption,description:"Template default"})),...shared.map(a=>({url:"/api/shared-media/"+a.id,label:a.label,alt:a.alt_text,caption:a.caption,description:"Approved shared asset"}))].map(a=>{
+ const sharedCards=[...sharedSchoolMediaOptions.map(a=>({url:a.url,label:a.label,alt:a.alt,caption:sharedDrivingSchoolImages.hero.caption,description:"Template default",width:1536,height:1024})),...shared.map(a=>({url:"/api/shared-media/"+a.id,label:a.label,alt:a.alt_text,caption:a.caption,description:"Approved shared asset",width:a.width,height:a.height}))].map(a=>{
  const hero=!!cfg&&(cfg.hero.imageUrl||sharedDrivingSchoolImages.hero.url)===a.url;
  const portrait=!!cfg&&(cfg.instructor.photoUrl||sharedDrivingSchoolImages.instructor.url)===a.url;
- const button=(placement:"hero"|"instructor")=>'<button type="submit" name="action" value="assign-shared-'+placement+'">Assign</button>';
+ const button=(placement:"hero"|"instructor")=>{const result=assessImagePlacement(placement,a.width,a.height);if(result!=="suitable")return '<span class="library-unassigned">'+(result==="requires-crop"?"Requires cropping":"Resolution too low")+'</span>';return '<button type="submit" name="action" value="assign-shared-'+placement+'">Assign</button>';}
  const placements=cfg?'<form method="post" action="'+base+'?folder=shared"><input type="hidden" name="shared_url" value="'+esc(a.url)+'">'+placementRow("Hero photograph",hero,button("hero"))+placementRow("Instructor portrait",portrait,button("instructor"))+'</form>':"";
  const resets=cfg?'<form method="post" action="'+base+'?folder=shared"><input type="hidden" name="shared_url" value="'+esc(a.url)+'"><div class="actions">'+(hero&&cfg.hero.imageUrl===a.url?'<button name="action" value="reset-shared-hero">Reset hero</button>':'')+(portrait&&cfg.instructor.photoUrl===a.url?'<button name="action" value="reset-shared-instructor">Reset portrait</button>':'')+'</div></form>':"";
  return mediaCard({url:a.url,title:a.label,source:a.description,alt:a.alt,caption:a.caption,status:"Approved",placements,management:resets});
@@ -64,8 +66,8 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
  if(action==="assign-shared-hero"||action==="assign-shared-instructor"||action==="reset-shared-hero"||action==="reset-shared-instructor"){
  if(!isWebsiteConfig(website.config))return back("failed");
  const url=String(form.get("shared_url")||""),assetId=sharedMediaId(url);
- if(assetId){const asset=await getSharedMedia(assetId);if(asset?.publication_status!=="approved")return back("failed");}
- else if(!isSharedSchoolMedia(url))return back("failed");
+ if(assetId){const asset=await getSharedMedia(assetId);if(asset?.publication_status!=="approved")return back("failed");if(action.startsWith("assign-")&&assessImagePlacement(action==="assign-shared-hero"?"hero":"instructor",asset.width,asset.height)!=="suitable")return back("failed");}
+ else if(!isSharedSchoolMedia(url)||action==="assign-shared-instructor")return back("failed");
  const config=structuredClone(website.config);
  if(action==="assign-shared-hero"){config.hero.imageUrl=url;delete config.hero.imageAlt;delete config.hero.imageCaption;}
  else if(action==="assign-shared-instructor"){config.instructor.photoUrl=url;delete config.instructor.photoAlt;delete config.instructor.photoCaption;}
@@ -105,8 +107,8 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
  if(media.publication_status!=="approved"||!isWebsiteConfig(website.config))return back("failed");
  const config=structuredClone(website.config);
  const url="/api/website-media/"+mediaId;
- if(action==="assign-hero")config.hero.imageUrl=url;
- if(action==="assign-instructor")config.instructor.photoUrl=url;
+ if(action==="assign-hero"){if(assessImagePlacement("hero",media.width,media.height)!=="suitable")return back("failed");config.hero.imageUrl=url;}
+ if(action==="assign-instructor"){if(assessImagePlacement("instructor",media.width,media.height)!=="suitable")return back("failed");config.instructor.photoUrl=url;}
  if(action==="assign-logo")config.branding.logoUrl=url;
  const saved=await saveWebsite(id,config);
  if(!saved)throw Error("Image assignment failed");
