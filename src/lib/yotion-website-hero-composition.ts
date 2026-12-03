@@ -15,11 +15,13 @@ export async function listHeroCompositions(websiteId:string):Promise<HeroComposi
  return data;
 }
 /** Administrator-only caller must verify same-origin request and permission to use references. */
-export async function createWebsiteHero(websiteId:string,instructorId:string,vehicleId:string,expectedGuideId:string){
+export async function createWebsiteHero(websiteId:string,instructorId:string,vehicleId:string,expectedGuideId:string,previousMediaId?:string){
  if(instructorId===vehicleId)throw Error("Choose two distinct reference photographs.");
  const [instructor,car,defaults]=await Promise.all([getMedia(instructorId),getMedia(vehicleId),listTemplateMediaDefaults()]);
  if(!instructor||!car||[instructor,car].some(m=>m.website_id!==websiteId||m.storage_path!=="websites/"+websiteId+"/"+m.id+".webp"))throw Error("Invalid customer references.");
- const guideId=defaults.find(d=>d.template_key==="driving-school"&&d.placement_key==="hero")?.shared_media_id;
+ const previous=previousMediaId?(await listHeroCompositions(websiteId)).find(c=>c.media_id===previousMediaId):undefined;
+ if(previousMediaId&&(!previous||previous.instructor_media_id!==instructorId||previous.vehicle_media_id!==vehicleId||previous.template_media_id!==expectedGuideId))throw Error("Invalid regeneration references.");
+ const guideId=previous?previous.template_media_id:defaults.find(d=>d.template_key==="driving-school"&&d.placement_key==="hero")?.shared_media_id;
  if(!guideId||guideId!==expectedGuideId)throw Error("Template hero changed or is unavailable. Refresh and review the guide.");
  const guide=await getSharedMedia(guideId);
  if(!guide||guide.publication_status!=="approved"||guide.asset_purpose!=="website"||guide.storage_path!=="shared/"+guideId+".webp"||assessImagePlacement("hero",guide.width,guide.height)!=="suitable")throw Error("Invalid template guide.");
