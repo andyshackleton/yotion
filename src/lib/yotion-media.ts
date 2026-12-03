@@ -1,3 +1,4 @@
+import {generateImageMetadata} from "./yotion-image-metadata-generation";
 import {enhancePlacementImage} from "./yotion-image-enhancement";
 import {extractPlacementImage} from "./yotion-image-extraction";
 import {assessImagePlacement,drivingSchoolImagePlacements,type DrivingSchoolImagePlacement} from "./yotion-image-placements";
@@ -8,7 +9,7 @@ import {optimiseWebsiteImage,MAX_UPLOAD} from "./yotion-image-optimisation";
 import {randomUUID} from "node:crypto";
 import {db} from "./yotion-db";
 import {getWebsite} from "./yotion-website-repository";
-import {registerMedia,retryMediaCleanup} from "./yotion-media-repository";
+import {registerMedia,retryMediaCleanup,updateMedia} from "./yotion-media-repository";
 export const MEDIA_BUCKET="yotion-website-assets";
 export {MAX_UPLOAD} from "./yotion-image-optimisation";
 export async function uploadWebsiteImage(websiteId:string,file:File,altText:string,caption:string){
@@ -37,6 +38,10 @@ export async function cropWebsiteImage(websiteId:string,sourceId:string,placemen
  if(uploaded.error)throw Error("Derived upload failed");
  try{await registerMedia({id,website_id:websiteId,storage_path:path,original_filename:(source.original_filename+" — "+spec.label).slice(0,250),mime_type:"image/webp",alt_text:"",caption:"",width:info.width,height:info.height,file_size:data.length,asset_purpose:assessImagePlacement(placement,info.width,info.height)==="suitable"?"website":"source",source_media_id:sourceId,crop_spec:{...crop,placement:spec.id,version:spec.version}});}
  catch(error){const queued=await client.rpc("yotion_admin_queue_failed_upload",{p_website_id:websiteId,p_storage_path:path});if(!queued.error&&queued.data===true)await retryMediaCleanup(websiteId);else console.error("Derived media cleanup queue failed",id);throw error;}
+ if(assessImagePlacement(placement,info.width,info.height)==="suitable")try{
+ const metadata=await generateImageMetadata(data,placement,false);
+ if(!await updateMedia(websiteId,id,metadata.altText,metadata.caption))throw Error("Metadata save failed");
+ }catch(e){console.error("Customer crop metadata failed; draft retained",e);}
  return id;
 }
 
@@ -60,5 +65,9 @@ export async function enhanceWebsiteImage(websiteId:string,sourceId:string,place
   try{const queued=await client.rpc("yotion_admin_queue_failed_upload",{p_website_id:websiteId,p_storage_path:path});if(queued.error)throw queued.error;if(queued.data===true)await retryMediaCleanup(websiteId);}catch(cleanupError){console.error("Enhanced media cleanup recovery failed",id,cleanupError);}
   throw new Error("Enhanced image catalogue update failed",{cause:error});
  }
+ try{
+ const metadata=await generateImageMetadata(result.data,placement,false);
+ if(!await updateMedia(websiteId,id,metadata.altText,metadata.caption))throw Error("Metadata save failed");
+ }catch(e){console.error("Customer enhancement metadata failed; draft retained",e);}
  return id;
 }
