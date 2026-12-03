@@ -1,7 +1,8 @@
+import {generateImageMetadata} from "./yotion-image-metadata-generation";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { db } from "./yotion-db";
-import { getSharedMedia, registerSharedMedia, SHARED_MEDIA_BUCKET } from "./yotion-shared-media-repository";
+import { getSharedMedia, registerSharedMedia, updateSharedMedia, SHARED_MEDIA_BUCKET } from "./yotion-shared-media-repository";
 import { enhancePlacementImage } from "./yotion-image-enhancement";
 import { drivingSchoolImagePlacements, assessImagePlacement, type DrivingSchoolImagePlacement } from "./yotion-image-placements";
 
@@ -33,5 +34,9 @@ export async function enhanceSharedMedia(sourceId: string, placement: DrivingSch
   });
   const uploaded = await bucket.upload(path, result.data, { contentType: "image/webp", upsert: false });
   if (uploaded.error) throw Error("Enhanced upload failed; private draft retained");
-  return id;
+ try {
+ const metadata=await generateImageMetadata(result.data,placement,true);
+ await updateSharedMedia({id,label:metadata.name,alt_text:metadata.altText,caption:metadata.caption,publication_status:"draft"});
+ }catch(e){console.error("Shared image metadata generation failed; draft retained",e);}
+ return id;
 }
