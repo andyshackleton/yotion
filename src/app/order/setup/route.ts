@@ -1,3 +1,4 @@
+import { sendAdminOrderEmail } from "../../../lib/yotion-admin-order-email";
 import { validateCustomerFacts } from "../../../lib/yotion-customer-facts";
 import { customerIcon, type CustomerIcon } from "../../../lib/yotion-customer-icons";
 import { briefFields, briefSections } from "../../../lib/yotion-website-brief";
@@ -145,13 +146,16 @@ const submitted = (token: string, emailFailed = false) => page(`<h1>We’ve rece
   <form method="post" action="${setupPath(token)}"><button class="report-button customer-button" name="action" value="submit">Retry confirmation email</button></form>` : ""}
   <p><a class="report-button customer-button" href="/order/progress?key=${token}">View my website progress</a></p>`);
 async function notifySubmission(token: string) {
-  try {
-    await sendOrderEmail("progress", { token });
-    return redirect(setupPath(token));
-  } catch {
+  const [customer, admin] = await Promise.allSettled([
+    sendOrderEmail("progress", { token }),
+    sendAdminOrderEmail("submission", { token }),
+  ]);
+  if (admin.status === "rejected") console.error("Yotion administrator submission notification failed");
+  if (customer.status === "rejected") {
     console.error("Yotion could not send setup progress email");
     return submitted(token, true);
   }
+  return redirect(setupPath(token));
 }
 
 async function readSetup(token: string) {
