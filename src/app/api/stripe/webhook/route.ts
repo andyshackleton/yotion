@@ -1,3 +1,4 @@
+import { sendAdminOrderEmail } from "../../../../lib/yotion-admin-order-email";
 import type Stripe from "stripe";
 import { sendOrderEmail } from "../../../../lib/yotion-order-email";
 import { db } from "../../../../lib/yotion-db";
@@ -39,7 +40,14 @@ export async function POST(request: Request) {
       p_amount: plan.total,
     });
     if (error) throw error;
-    await sendOrderEmail("welcome", { session: session.id });
+    const deliveries = await Promise.allSettled([
+      sendOrderEmail("welcome", { session: session.id }),
+      sendAdminOrderEmail("order", { session: session.id }),
+    ]);
+    if (deliveries.some(result => result.status === "rejected")) {
+      console.error("Yotion paid order notification failed", event.id, deliveries.map(result => result.status));
+      return new Response("Order notification could not be completed", { status: 503 });
+    }
     return new Response(null, { status: 204 });
   } catch {
     console.error("Yotion could not process a Stripe order", event.id);
