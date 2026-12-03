@@ -1,7 +1,7 @@
 import "server-only";
 import {db} from "./yotion-db";
 export const SHARED_MEDIA_BUCKET="yotion-shared-assets";
-export interface SharedMedia {id:string;storage_path:string;label:string;alt_text:string;caption:string;width:number;height:number;file_size:number;asset_purpose:"source"|"website";publication_status:"draft"|"approved"|"archived"}
+export interface SharedMedia {id:string;storage_path:string;label:string;alt_text:string;caption:string;width:number;height:number;file_size:number;asset_purpose:"source"|"website";publication_status:"draft"|"approved"|"archived";source_media_id?:string|null;crop_spec?:object|null;enhancement_spec?:object|null}
 export async function listSharedMedia():Promise<SharedMedia[]>{
  const {data,error}=await db().rpc("yotion_admin_list_shared_media");
  if(error)throw error;
