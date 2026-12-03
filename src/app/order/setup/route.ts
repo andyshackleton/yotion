@@ -144,7 +144,7 @@ const submitted = (token: string, emailFailed = false) => page(`<h1>We’ve rece
   <p>We’ll review your information and prepare your website for you to approve before launch.</p>
   ${emailFailed ? `<p role="alert">Your details are saved. We couldn’t send the confirmation email yet.</p>
   <form method="post" action="${setupPath(token)}"><button class="report-button customer-button" name="action" value="submit">Retry confirmation email</button></form>` : ""}
-  <p><a class="report-button customer-button" href="/order/progress?key=${token}">View my website progress</a></p>`);
+  <p><a class="report-button customer-button" href="/order/progress?key=${token}">View my website progress</a></p><p><a href="/order/setup/photographs?key=${token}">Add or manage your photographs</a></p>`);
 async function notifySubmission(token: string) {
   const [customer, admin] = await Promise.allSettled([
     sendOrderEmail("progress", { token }),
