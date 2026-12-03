@@ -8,7 +8,7 @@ import {cropDialog,cropDialogStyles,cropDialogScript} from "../../../../../lib/y
 import {assessImagePlacement} from "../../../../../lib/yotion-image-placements";
 import {mediaVisualStyles,mediaLibraryStyles,libraryTabs,mediaCard,placementRow,mediaCardStyles} from "../../../../../lib/yotion-admin-media-library-ui";
 import {listSharedMedia,getSharedMedia} from "../../../../../lib/yotion-shared-media-repository";
-import {sharedSchoolMediaOptions,sharedMediaId,isSharedSchoolMedia,sharedDrivingSchoolImages} from "../../../../../lib/yotion-shared-school-media";
+import {sharedMediaId,isSharedSchoolMedia,sharedDrivingSchoolImages} from "../../../../../lib/yotion-shared-school-media";
 import {mediaUploadDialog,mediaUploadScript,mediaUploadStyles} from "../../../../../lib/yotion-admin-media-ui";
 import {NextRequest,NextResponse} from "next/server";
 import {isAdmin} from "../../../../../lib/yotion-admin-auth";
@@ -65,9 +65,9 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{id:strin
  const shared=(await listSharedMedia()).filter(a=>a.publication_status==="approved");
  const browsingShared=request.nextUrl.searchParams.get("folder")==="shared";
  const base="/admin/websites/"+id+"/media";
- const tabs=libraryTabs([{label:"Website media",href:base,active:!browsingShared,count:data.length},{label:"Shared media",href:base+"?folder=shared",active:browsingShared,count:shared.length+sharedSchoolMediaOptions.length}]);
+ const tabs=libraryTabs([{label:"Website media",href:base,active:!browsingShared,count:data.length},{label:"Shared media",href:base+"?folder=shared",active:browsingShared,count:shared.length}]);
  const cfg=isWebsiteConfig(website.config)?website.config:null;
- const sharedCards=[...sharedSchoolMediaOptions.map(a=>({url:a.url,label:a.label,alt:a.alt,caption:sharedDrivingSchoolImages.hero.caption,description:"Template default",width:1536,height:1024})),...shared.map(a=>({url:"/api/shared-media/"+a.id,label:a.label,alt:a.alt_text,caption:a.caption,description:"Approved shared asset",width:a.width,height:a.height}))].map(a=>{
+ const sharedCards=shared.map(a=>({url:"/api/shared-media/"+a.id,label:a.label,alt:a.alt_text,caption:a.caption,description:"Approved shared asset",width:a.width,height:a.height})).map(a=>{
  const hero=!!cfg&&(cfg.hero.imageUrl||sharedDrivingSchoolImages.hero.url)===a.url;
  const portrait=!!cfg&&(cfg.instructor.photoUrl||sharedDrivingSchoolImages.instructor.url)===a.url;
  const button=(placement:"hero"|"instructor")=>{const result=assessImagePlacement(placement,a.width,a.height);if(result!=="suitable")return '<span class="library-unassigned">'+(result==="requires-crop"?"Requires cropping":"Resolution too low")+'</span>';return '<button type="submit" name="action" value="assign-shared-'+placement+'">Assign</button>';}
@@ -96,7 +96,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
  if(!isWebsiteConfig(website.config))return back("failed");
  const url=String(form.get("shared_url")||""),assetId=sharedMediaId(url);
  if(assetId){const asset=await getSharedMedia(assetId);if(asset?.publication_status!=="approved")return back("failed");if(action.startsWith("assign-")&&assessImagePlacement(action==="assign-shared-hero"?"hero":"instructor",asset.width,asset.height)!=="suitable")return back("failed");}
- else if(!isSharedSchoolMedia(url)||action==="assign-shared-instructor")return back("failed");
+ else if(!isSharedSchoolMedia(url)||action.startsWith("assign-"))return back("failed");
  const config=structuredClone(website.config);
  if(action==="assign-shared-hero"){config.hero.imageUrl=url;delete config.hero.imageAlt;delete config.hero.imageCaption;}
  else if(action==="assign-shared-instructor"){config.instructor.photoUrl=url;delete config.instructor.photoAlt;delete config.instructor.photoCaption;}
