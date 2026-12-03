@@ -1,0 +1,12 @@
+import {db} from "../../../../lib/yotion-db";
+import {LatePhotographs} from "./LatePhotographs";
+import "../edit/setup.css";
+export const dynamic="force-dynamic";
+export const metadata={title:"Your photographs | Yotion",robots:{index:false,follow:false},referrer:"no-referrer" as const};
+export default async function Page({searchParams}:{searchParams:Promise<{key?:string}>}){
+ const token=(await searchParams).key??"";
+ if(!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(token))return <main>This setup link is unavailable.</main>;
+ const {data,error}=await db().rpc("yotion_read_order_setup",{p_token:token});
+ if(error||!data?.[0])return <main>This setup link is unavailable.</main>;
+ return <div className="customer-setup"><header><a href="/">Yotion</a></header><main><h1>Your photographs</h1><p>Add photographs without changing your submitted website details.</p><LatePhotographs token={token}/><p><a href={"/order/setup?key="+encodeURIComponent(token)}>Return to website setup</a></p></main></div>;
+}
