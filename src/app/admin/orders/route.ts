@@ -1,3 +1,4 @@
+import { sendAdminOrderEmail } from "../../../lib/yotion-admin-order-email";
 import {createOrderWebsite,getOrderWebsite} from "../../../lib/yotion-website-repository";
 import { customerWorkspaceShell ,orderWebsiteNavigation} from "../../../lib/yotion-admin-workspace";
 import { ageLabel, overviewAction, overviewContent, queueOverview, queueOverviewStyles } from "../../../lib/yotion-admin-queue-overview";
@@ -105,6 +106,11 @@ export async function GET(request: NextRequest) {
     .map(async (order: Record<string, unknown>) => {
     const reference = String(order.order_reference);
     const submitted = Boolean(order.submitted_at);
+    const {data: adminEmailRows,error: adminEmailError}=await db().rpc("yotion_admin_order_email",{p_session:order.stripe_session_id,p_token:null});
+    const adminEmail=adminEmailRows?.[0];
+    const adminOrderSent=Boolean(adminEmail?.admin_order_sent_at);
+    const adminSubmissionSent=Boolean(adminEmail?.admin_submission_sent_at);
+    const adminStatusUnknown=Boolean(adminEmailError);
     const details = (order.details ?? {}) as Record<string, unknown>;
     const summary = briefSections.map(section => {
       const items = section.fields.filter(field => details[field.key]).map(field =>
@@ -136,7 +142,9 @@ export async function GET(request: NextRequest) {
       }).join("")}</div>` : "";
     const retries = `<form method="post" class="actions"><input type="hidden" name="reference" value="${esc(reference)}">
       ${order.welcome_sent_at ? "" : '<button name="action" value="welcome">Retry welcome email</button>'}
-      ${submitted && !order.progress_sent_at ? '<button name="action" value="progress">Retry progress email</button>' : ""}</form>`;
+      ${submitted && !order.progress_sent_at ? '<button name="action" value="progress">Retry progress email</button>' : ""}
+      ${!adminOrderSent && !adminStatusUnknown ? '<button name="action" value="admin-order">Retry administrator order email</button>' : ""}
+      ${submitted && !adminSubmissionSent && !adminStatusUnknown ? '<button name="action" value="admin-submission">Retry administrator submission email</button>' : ""}</form>`;
     const reply = submitted ? `<form method="post" class="reply"><input type="hidden" name="reference" value="${esc(reference)}">
       <label for="message-${esc(reference)}">Reply to customer</label>
       <textarea id="message-${esc(reference)}" name="message" maxlength="2000" required></textarea>
@@ -157,7 +165,7 @@ export async function GET(request: NextRequest) {
       school: esc(details.school || "School name pending"), email: esc(order.customer_email),
       plan: orderPlan(String(order.plan)), amount: money(Number(order.amount_paid)), submitted,
       summary, controls, reply, retries,
-      welcomeSent: Boolean(order.welcome_sent_at), progressSent: Boolean(order.progress_sent_at),
+      welcomeSent: Boolean(order.welcome_sent_at), progressSent: Boolean(order.progress_sent_at), adminOrderSent, adminSubmissionSent, adminStatusUnknown,
       next,
     };
   }));
@@ -202,9 +210,10 @@ export async function GET(request: NextRequest) {
       tasks: `<section class="panel work-section"><h2>Launch tasks</h2>${selected.controls || "<p class=muted>Launch tasks are available after the customer submits their website details.</p>"}</section>`,
       messages: `<section class="panel work-section"><h2>Messages</h2>${selected.reply ? messages + selected.reply : "<p class=muted>Messaging opens after the customer submits their website details.</p>"}</section>`,
       email: `<section class="panel work-section"><h2>Email delivery</h2><dl class="meta">
-        <dt>Welcome</dt><dd>${selected.welcomeSent ? "Sent" : "Not sent"}</dd>
-        <dt>Progress</dt><dd>${selected.progressSent ? "Sent" : selected.submitted ? "Not sent" : "Waiting for website details"}</dd>
-        </dl>${selected.retries}</section>`,
+        <dt>Customer welcome</dt><dd>${selected.welcomeSent ? "Sent" : "Not sent"}</dd>
+        <dt>Customer submission confirmation</dt><dd>${selected.progressSent ? "Sent" : selected.submitted ? "Not sent" : "Waiting for website details"}</dd>
+        <dt>Administrator order notification</dt><dd>${selected.adminStatusUnknown ? "Status unavailable" : selected.adminOrderSent ? "Sent" : "Not sent"}</dd>
+        <dt>Administrator submission notification</dt><dd>${selected.adminStatusUnknown ? "Status unavailable" : selected.adminSubmissionSent ? "Sent" : selected.submitted ? "Not sent" : "Waiting for website details"}</dd></dl>${selected.retries}</section>`,
     };
     const body = `${message ? `<p class="queue-notice" role="status">${message}</p>` : ""}${content[active]}`;
     return htmlResponse(customerWorkspaceShell({
@@ -307,11 +316,13 @@ export async function POST(request: NextRequest) {
       if (!message || message.length > 2000) return render("<p>Enter a message of 2,000 characters or fewer.</p>", 400);
       if (!(await orderMessages(null, reference, message)).length) throw new Error("Order unavailable");
       result = "message";
-    } else if (action === "welcome" || action === "progress") {
+    } else if (action === "welcome" || action === "progress" || action === "admin-order" || action === "admin-submission") {
       const { data, error } = await client.rpc("yotion_admin_paid_orders");
       const order = data?.find((row: { order_reference: string }) => row.order_reference === reference);
       if (error || !order) throw new Error("Order not found");
-      await sendOrderEmail(action, { session: order.stripe_session_id });
+      if (action === "admin-order" || action === "admin-submission") {
+        await sendAdminOrderEmail(action === "admin-order" ? "order" : "submission", { session: order.stripe_session_id });
+      } else await sendOrderEmail(action, { session: order.stripe_session_id });
       result = "email";
     } else {
       return new Response("Invalid action", { status: 400 });
