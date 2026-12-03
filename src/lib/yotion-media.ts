@@ -1,3 +1,4 @@
+import {canUseMediaAI,requireMediaAI} from "./yotion-order-media-permission";
 import {generateImageMetadata} from "./yotion-image-metadata-generation";
 import {enhancePlacementImage} from "./yotion-image-enhancement";
 import {extractPlacementImage} from "./yotion-image-extraction";
@@ -39,6 +40,7 @@ export async function cropWebsiteImage(websiteId:string,sourceId:string,placemen
  try{await registerMedia({id,website_id:websiteId,storage_path:path,original_filename:(source.original_filename+" — "+spec.label).slice(0,250),mime_type:"image/webp",alt_text:"",caption:"",width:info.width,height:info.height,file_size:data.length,asset_purpose:assessImagePlacement(placement,info.width,info.height)==="suitable"?"website":"source",source_media_id:sourceId,crop_spec:{...crop,placement:spec.id,version:spec.version}});}
  catch(error){const queued=await client.rpc("yotion_admin_queue_failed_upload",{p_website_id:websiteId,p_storage_path:path});if(!queued.error&&queued.data===true)await retryMediaCleanup(websiteId);else console.error("Derived media cleanup queue failed",id);throw error;}
  if(assessImagePlacement(placement,info.width,info.height)==="suitable")try{
+ if(!await canUseMediaAI(websiteId,sourceId))return id;
  const metadata=await generateImageMetadata(data,placement,false);
  if(!await updateMedia(websiteId,id,metadata.altText,metadata.caption))throw Error("Metadata save failed");
  }catch(e){console.error("Customer crop metadata failed; draft retained",e);}
@@ -55,6 +57,7 @@ export async function enhanceWebsiteImage(websiteId:string,sourceId:string,place
  const client=db(),bucket=client.storage.from(MEDIA_BUCKET);
  const downloaded=await bucket.download(source.storage_path);
  if(downloaded.error||!downloaded.data||downloaded.data.size!==source.file_size)throw Error("Source photograph unavailable");
+ await requireMediaAI(websiteId,sourceId);
  const result=await enhancePlacementImage(Buffer.from(await downloaded.data.arrayBuffer()),placement);
  const id=randomUUID(),path="websites/"+websiteId+"/"+id+".webp";
  const uploaded=await bucket.upload(path,result.data,{contentType:"image/webp",upsert:false});
