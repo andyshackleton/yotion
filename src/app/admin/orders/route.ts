@@ -151,7 +151,7 @@ export async function GET(request: NextRequest) {
       <button name="action" value="message">Post reply</button></form>` : "";
     const date = new Date(String(order.created_at ?? ""));
     const when = Number.isNaN(date.getTime()) ? "—" : displayDate.format(date);
-    const missingEmail = !order.welcome_sent_at || (submitted && !order.progress_sent_at);
+    const missingEmail = !order.welcome_sent_at || adminStatusUnknown || !adminOrderSent || (submitted && (!order.progress_sent_at || !adminSubmissionSent));
     const priority = stage === "Blocked" ? 0 : missingEmail || stage === "Details received" ? 1 : stage === "Launched" ? 4 : submitted ? 2 : 3;
     const group = stage === "Launched" && !missingEmail ? "launched" :
       priority <= 1 ? "action" : !submitted ? "waiting" : "active";
