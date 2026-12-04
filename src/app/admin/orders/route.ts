@@ -1,3 +1,4 @@
+import {overviewMetrics,overviewNextAction,overviewFacts,overviewReadiness,overviewStyles} from "../../../lib/yotion-admin-overview";
 import { sendAdminOrderEmail } from "../../../lib/yotion-admin-order-email";
 import {createOrderWebsite,getOrderWebsite} from "../../../lib/yotion-website-repository";
 import { customerWorkspaceShell ,orderWebsiteNavigation} from "../../../lib/yotion-admin-workspace";
@@ -197,15 +198,10 @@ export async function GET(request: NextRequest) {
     const milestones = [{label:"Payment received",done:true},{label:"Customer brief submitted",done:selected.submitted},{label:"Website draft created",done:!!website},{label:"Website configuration initialised",done:!!website?.config}];
     const content = {
       website: `<section class="panel"><h2>Website management</h2>${website ? `<p>${esc(website.school_name)} · ${esc(website.status)}</p><a class="button" href="/admin/websites/${esc(website.id)}">Open website workspace</a>` : selected.submitted ? `<form method="post"><input type="hidden" name="reference" value="${esc(selected.reference)}"><button name="action" value="create-website">Create website draft</button></form>` : "<p>Awaiting customer website brief.</p>"}</section>`,
-      overview: `<section class="next-work order-next"><div><p>Next action</p>
-        <h2>${next ? esc(next.title) : selected.submitted ? "Launch tasks complete" : "Awaiting website details"}</h2>
-        ${next?.note ? `<p>${esc(next.note)}</p>` : ""}</div>
-        ${next ? `<a class="button" href="${esc(workspaceUrl(selected.reference,"tasks","#task-"+next.task))}">Open task ${adminIcon("chevron")}</a>` : ""}</section>
-        <section class="panel"><h2>Website readiness</h2><p class="muted">${milestones.filter(t=>t.done).length} of ${milestones.length} setup milestones completed</p><progress max="${milestones.length}" value="${milestones.filter(t=>t.done).length}" style="width:100%;accent-color:var(--brand)"></progress>${milestones.map(t=>`<div class="task"><strong>${esc(t.label)}</strong><small>${t.done?"Complete":"Pending"}</small></div>`).join("")}<a href="${esc(workspaceUrl(selected.reference,"tasks"))}">Review launch tasks</a></section><section class="panel"><h2>Order at a glance</h2><dl class="meta">
-          <dt>Plan</dt><dd>${selected.plan}</dd><dt>Paid</dt><dd>${selected.amount}</dd>
-          <dt>Placed</dt><dd>${selected.when}</dd><dt>Email</dt><dd>${selected.email}</dd>
-          <dt>Teaching area</dt><dd>${esc(selected.location)}</dd><dt>Reference</dt><dd>${esc(selected.reference)}</dd>
-        </dl></section>`,
+      overview: `<div class="request-overview">
+        ${overviewMetrics([{icon:"brief",label:"Website status",value:website?.status==="published"?"Published":website?"Draft":"Pending",detail:website?.config?"Configuration initialised":"Configuration pending"},{icon:"check",label:"Readiness",value:Math.round(milestones.filter(t=>t.done).length/milestones.length*100)+"%",detail:milestones.filter(t=>t.done).length+" of "+milestones.length+" milestones"},{icon:"clock",label:"Order age",value:ageLabel(selected.placedAt),detail:"Placed "+selected.when}])}
+        ${overviewNextAction(next?next.title:selected.submitted?(website?"Launch tasks complete":"Create website draft"):"Awaiting website details",next?.note||(!selected.submitted?"The customer needs to complete their website setup form before website preparation can begin.":website?"Review website content and launch readiness.":"Create a private website draft using the supplied customer details."),next?`<a class="button" href="${esc(workspaceUrl(selected.reference,"tasks","#task-"+next.task))}">Open task ${adminIcon("chevron")}</a>`:selected.submitted&&!website?`<a class="button" href="${esc(workspaceUrl(selected.reference,"website"))}">Manage website draft</a>`:`<a class="button" href="${esc(workspaceUrl(selected.reference,selected.submitted?"tasks":"brief"))}">${selected.submitted?"Review launch tasks":"View customer brief"}</a>`)}
+        <div class="grid"><div class="overview-main"><section class="panel"><h2>Order at a glance</h2>${overviewFacts([["Plan",selected.plan],["Paid",selected.amount],["Placed",selected.when],["Email",selected.contactEmail],["Teaching area",selected.location],["Reference",selected.reference]])}</section><section class="panel"><h2>Customer brief</h2><p class="muted">${selected.submitted?"Website details received. Review the supplied information before preparing the website.":"Awaiting submission of website details."}</p><a href="${esc(workspaceUrl(selected.reference,"brief"))}">View customer brief</a></section></div><aside class="overview-main">${overviewReadiness("Website readiness",milestones.map((t,i)=>({...t,url:workspaceUrl(selected.reference,i===0?"overview":i===1?"brief":"website")})),`<p><a href="${esc(workspaceUrl(selected.reference,"tasks"))}">Review launch tasks</a></p>`)}</aside></div></div>`,
       brief: `<section class="panel work-section"><h2>Website brief</h2>${selected.summary || "<p class=muted>Website details will appear here once supplied by the customer.</p>"}</section>`,
       tasks: `<section class="panel work-section"><h2>Launch tasks</h2>${selected.controls || "<p class=muted>Launch tasks are available after the customer submits their website details.</p>"}</section>`,
       messages: `<section class="panel work-section"><h2>Messages</h2>${selected.reply ? messages + selected.reply : "<p class=muted>Messaging opens after the customer submits their website details.</p>"}</section>`,
@@ -223,7 +219,7 @@ export async function GET(request: NextRequest) {
       status: summaryStatus(selected),
       navigation: orderWebsiteNavigation(selected.reference,website?.id,viewTest),
       body,
-      styles: orderWorkspaceStyles,
+      styles: orderWorkspaceStyles+overviewStyles,
     }));
   }
   const rowHtml = visible.map((row, index) => {
