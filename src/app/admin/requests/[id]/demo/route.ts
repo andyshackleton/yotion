@@ -1,5 +1,5 @@
 import {isWebsiteConfig,BRAND_COLOURS} from "../../../../../lib/yotion-website-config";
-import {initialiseWebsiteDraft} from "../../../../../lib/yotion-website-draft-initialisation";
+import {initialiseDemonstration} from "../../../../../lib/yotion-demonstration-content-profile";
 import {demoPreparationInput} from "../../../../../lib/yotion-website-preparation-input";
 import {isSameOriginPost} from "../../../../../lib/yotion-admin-csrf";
 import {demoLink,parseDemoLink} from "../../../../../lib/yotion-demo-url";
@@ -28,7 +28,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   }
   if(action!=="create")return back(request,id,"invalid");
   const automatic=f.get("automatic")==="1";
-  const school=String(automatic?requestData.request.school:f.get("school")||"").trim().slice(0,120),slug=automatic?((school.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40).replace(/-$/,"")||"school")+"-"+id):String(f.get("slug")||"").trim().toLowerCase(),theme=String(automatic?(requestData.request.brand_colour||requestData.request.preferred_brand_colour||"green"):f.get("theme")||"green");
+  const school=String(automatic?requestData.request.school:f.get("school")||"").trim().slice(0,120),slug=automatic?((school.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40).replace(/-$/,"")||"school")+"-"+id):String(f.get("slug")||"").trim().toLowerCase(),theme=String(automatic?(demoPreparationInput(requestData.request).branding.preferredColour||"green"):f.get("theme")||"green");
   const existing=await db().rpc("yotion_admin_get_website_demo",{p_request_id:id});
   if(existing.error)throw existing.error;
   if(automatic&&existing.data)return NextResponse.redirect(new URL("/admin/requests/"+id+"/workspace",request.url),303);
@@ -37,7 +37,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   const headline=String(existing.data?.headline||"Learn to drive with confidence").trim();
   const intro=String(existing.data?.introduction||"Get in touch to ask about lessons, teaching areas and availability.").trim();
   const lessons=String(existing.data?.lesson_details||"").trim();
-  const areas=String(existing.data?.teaching_areas||(automatic?requestData.request.postcode:"")||"").trim();
+  const areas=String(existing.data?.teaching_areas||(automatic?demoPreparationInput(requestData.request).lessons.areas:"")||"").trim();
   if(!school||!headline||!intro||!slug.match(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)||slug.length>80||school.length>120||headline.length>180||intro.length>600||lessons.length>2500||areas.length>1000)return back(request,id,"invalid");
   // Preserve the existing access token when editing. New tokens are generated only for a new demo.
   // The full token is retained in the saved demo URL on the request, never in the demo RPC response.
@@ -50,7 +50,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   const hash=createHash("sha256").update(token).digest("hex");
   const upsert=await db().rpc("yotion_admin_upsert_website_demo",{p_request_id:id,p_slug:slug,p_school:school,p_theme:BRAND_COLOURS.includes(theme as typeof BRAND_COLOURS[number])?theme:"green",p_headline:headline,p_intro:intro,p_lessons:lessons,p_areas:areas,p_email:String(requestData.request.email),p_access_hash:hash});
   if(upsert.error||upsert.data!==true)throw upsert.error||Error("Unable to save demo");
-  const original=isWebsiteConfig(existing.data?.config)?existing.data.config:initialiseWebsiteDraft(demoPreparationInput({...requestData.request,school,postcode:areas,brand_colour:theme})).config;
+  const original=isWebsiteConfig(existing.data?.config)?existing.data.config:initialiseDemonstration(demoPreparationInput({...requestData.request,school,postcode:areas,brand_colour:theme})).config;
   const config=structuredClone(original);
   config.branding.schoolName=school;
   config.branding.colour=BRAND_COLOURS.includes(theme as typeof BRAND_COLOURS[number])?theme as typeof BRAND_COLOURS[number]:"green";
