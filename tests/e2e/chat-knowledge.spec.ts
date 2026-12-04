@@ -35,3 +35,13 @@ test("website lessons and areas are included automatically",()=>{
  expect(entries.find(e=>e.source==="Website lessons")?.answer).toContain("£35 / hour");
  expect(entries.find(e=>e.source==="Website teaching areas")?.answer).toContain("Bootle");
 });
+
+test("website FAQ takes precedence over duplicate approved knowledge",()=>{
+ const c=starterWebsiteConfig({schoolName:"Test",email:""});
+ c.faq.items=[{id:"price",question:"How much do driving lessons cost?",answer:"£38 per hour."}];
+ c.assistant.knowledge=[{id:"old",topic:"Prices",question:"How much do driving lessons cost",answer:"£35 per hour.",approved:true}];
+ expect(websiteKnowledge(c).filter(e=>e.question.startsWith("How much"))).toHaveLength(1);
+ expect(matchKnowledge("How much do driving lessons cost?",websiteKnowledge(c)).entry?.answer).toBe("£38 per hour.");
+ c.faq.items[0].answer="£40 per hour.";
+ expect(matchKnowledge("How much do driving lessons cost?",websiteKnowledge(c)).entry?.answer).toBe("£40 per hour.");
+});
