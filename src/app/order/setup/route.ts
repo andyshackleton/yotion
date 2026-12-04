@@ -1,3 +1,4 @@
+import { createOrderWebsite } from "../../../lib/yotion-website-repository";
 import { sendAdminOrderEmail } from "../../../lib/yotion-admin-order-email";
 import { validateCustomerFacts } from "../../../lib/yotion-customer-facts";
 import { customerIcon, type CustomerIcon } from "../../../lib/yotion-customer-icons";
@@ -146,6 +147,15 @@ const submitted = (token: string, emailFailed = false) => page(`<h1>We’ve rece
   <form method="post" action="${setupPath(token)}"><button class="report-button customer-button" name="action" value="submit">Retry confirmation email</button></form>` : ""}
   <p><a class="report-button customer-button" href="/order/progress?key=${token}">View my website progress</a></p><p><a href="/order/setup/photographs?key=${token}">Add or manage your photographs</a></p>`);
 async function notifySubmission(token: string) {
+  // Submission is already persisted. Preparation failure must not undo it.
+  try {
+    const order = await readSetup(token);
+    if (order?.submitted_at && typeof order.order_reference === "string") {
+      await createOrderWebsite(order.order_reference);
+    }
+  } catch {
+    console.error("Yotion automatic website draft preparation failed; administrator recovery required");
+  }
   const [customer, admin] = await Promise.allSettled([
     sendOrderEmail("progress", { token }),
     sendAdminOrderEmail("submission", { token }),
@@ -248,7 +258,10 @@ export async function POST(request: NextRequest) {
   try {
     const order = await readSetup(token);
     if (!order) return interactive?feedback("Your setup link is unavailable. Please reopen your private order link.",404):unavailable();
-    if (order.submitted_at) return interactive?success(setupPath(token)):action === "submit" ? notifySubmission(token) : redirect(setupPath(token));
+    if (order.submitted_at) {
+      if(action==="submit"){const result=await notifySubmission(token);return interactive?success(setupPath(token)):result;}
+      return interactive?success(setupPath(token)):redirect(setupPath(token));
+    }
     const invalid = invalidStructured || (action === "submit" && !validateCustomerFacts(facts)) || briefFields.some(field => values[field.key].length > field.max) ||
       (Boolean(values.domain_status) && !validDomainChoice) ||
       (action === "submit" && (!validDomainChoice ||
