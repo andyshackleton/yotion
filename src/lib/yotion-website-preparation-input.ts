@@ -37,6 +37,8 @@ export function paidOrderPreparationInput(details:RecordInput):WebsitePreparatio
 
 /** Demo contact email and requester name are not confirmed public contact details. */
 export function demoPreparationInput(request:RecordInput):WebsitePreparationInput{
- const input=paidOrderPreparationInput({school:request.school,location:request.postcode,colour:request.brand_colour||request.preferred_brand_colour,notes:request.notes});
+ const facts=record(request.preparation_facts);
+ const structured=facts.version===1;
+ const input=paidOrderPreparationInput({school:request.school,location:structured?facts.locality:"",instructor_name:structured?facts.instructorName:"",transmission:structured?facts.transmission:null,manual_hourly_price:structured?facts.manualHourlyPrice:null,automatic_hourly_price:structured?facts.automaticHourlyPrice:null,areas:structured&&Array.isArray(facts.teachingAreas)?facts.teachingAreas.map(str).filter(Boolean).join("\n"):"",lessons:structured?facts.pricingNotes:"",colour:structured?facts.brandColour:request.brand_colour||request.preferred_brand_colour,notes:request.notes});
  return input;
 }
