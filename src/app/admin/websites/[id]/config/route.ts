@@ -1,3 +1,4 @@
+import {customerContent,isIllustrativeReview} from "../../../../../lib/yotion-illustrative-content";
 import {assessImagePlacement} from "../../../../../lib/yotion-image-placements";
 import {getSharedMedia} from "../../../../../lib/yotion-shared-media-repository";
 import {sharedMediaId} from "../../../../../lib/yotion-shared-school-media";
@@ -30,7 +31,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   const website=await getWebsite(id);
   if(!website)return back(request,id,"missing");
   const original:WebsiteConfig=isWebsiteConfig(website.config)?website.config:starterWebsiteConfig({schoolName:website.school_name,colour:website.theme,email:website.contact_email});
-  const config=structuredClone(original);
+  const config=customerContent(original);
   if(f.has("display_name")) {
    const displayName=value(f,"display_name",140);
    if(!displayName)return back(request,id,"invalid");
@@ -76,7 +77,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   if(f.has("footer_description"))config.footer={description:value(f,"footer_description",120)};
   if(f.has("seo_title")&&f.has("seo_description"))config.seo={...config.seo,title:value(f,"seo_title",70),description:value(f,"seo_description",160)};
   config.reviews.heading=value(f,"reviews_heading",180);
-  config.reviews.items=lines(value(f,"reviews",2500)).slice(0,12).map((line,i)=>{const [quote,attribution,theme,milestone,passDate]=line.split("|").map(x=>x.trim());return{id:String(i+1),quote:(quote||"").slice(0,600),attribution:(attribution||"").slice(0,100),theme:theme?.slice(0,60),milestone:milestone?.slice(0,100),passDate:passDate?.slice(0,60)}});
+  config.reviews.items=lines(value(f,"reviews",2500)).slice(0,12).map((line,i)=>{const [quote,attribution,theme,milestone,passDate,provenance]=line.split("|").map(x=>x.trim());return{id:String(i+1),quote:(quote||"").slice(0,600),attribution:(attribution||"").slice(0,100),theme:theme?.slice(0,60),milestone:milestone?.slice(0,100),passDate:passDate?.slice(0,60),illustrative:provenance==="illustrative"||original.reviews.items.some(r=>isIllustrativeReview(r)&&(r.quote===quote||r.attribution===attribution))}});
   config.faq.heading=value(f,"faq_heading",100);
   config.faq.items=lines(value(f,"faq",3500)).slice(0,20).map((line,i)=>{const [question,answer]=line.split("|").map(x=>x.trim());return{id:String(i+1),question:(question||"").slice(0,250),answer:(answer||"").slice(0,700)}});
   if(f.has("knowledge_topic")){const topics=f.getAll("knowledge_topic").map(x=>String(x).trim());
@@ -113,11 +114,11 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   }
   if(!config.hero.headline||(config.contact.email&&!config.contact.email.includes("@"))||(website.status==="published"&&!config.contact.email))return back(request,id,"invalid");
   if(request.nextUrl.searchParams.get("return")==="preview") {
-   const resolved=await resolveMediaMetadata(config,id);
+   const resolved=await resolveMediaMetadata(customerContent(config,true),id);
    const safeConfig:WebsiteConfig={...resolved,contact:{...config.contact,email:""},assistant:{...config.assistant,knowledge:config.assistant.knowledge?.filter(k=>k.approved),unansweredQuestions:undefined}};
    return NextResponse.json(safeConfig,{headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
   }
-  if(!await saveWebsite(id,config))throw Error("Save failed");
+  if(!await saveWebsite(id,customerContent(config)))throw Error("Save failed");
   return back(request,id,"saved");
  }catch(e){console.error("Yotion website config save failed",e);return back(request,id,"failed")}
 }
