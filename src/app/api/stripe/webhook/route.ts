@@ -42,9 +42,17 @@ export async function POST(request: Request) {
     const reference = session.client_reference_id;
     if (reference?.startsWith("yotion-demo-")) {
       const intent = reference.slice("yotion-demo-".length);
+      const recordFailure = async (reason:string) => {
+        const result = await db().rpc("yotion_record_conversion_failure",{
+          p_session:session.id,p_event:event.id,p_reference:reference,p_subscription:payment.p_subscription_id,
+          p_plan:plan.name,p_amount:plan.total,p_live:event.livemode,p_reason:reason
+        });
+        if(result.error)throw result.error;
+      };
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(intent)) {
         console.error("Yotion invalid demo conversion reference", event.id);
-        return new Response("Invalid conversion reference", { status: 422 });
+        await recordFailure("Invalid conversion reference");
+        return new Response("Invalid conversion reference", { status: 503 });
       }
       const { data, error } = await db().rpc("yotion_record_demo_conversion", {
         ...payment,
@@ -54,8 +62,11 @@ export async function POST(request: Request) {
       });
       if (error || typeof data !== "string") {
         console.error("Yotion demo conversion requires reconciliation", event.id, error?.code);
+        await recordFailure(error?.message || "Conversion returned no order reference");
         return new Response("Conversion processing could not be completed", { status: 503 });
       }
+      const resolved=await db().rpc("yotion_resolve_conversion_failure",{p_session:session.id});
+      if(resolved.error)throw resolved.error;
     } else {
       const { error } = await db().rpc("yotion_record_paid_order", payment);
       if (error) throw error;
