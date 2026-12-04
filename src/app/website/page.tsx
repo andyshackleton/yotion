@@ -1,5 +1,7 @@
 import {customerContent} from "../../lib/yotion-illustrative-content";
 import {resolveMediaMetadata} from "../../lib/yotion-media-metadata";
+import {cache} from "react";
+import type {Metadata} from "next";
 import {headers} from "next/headers";
 import {notFound} from "next/navigation";
 import {db} from "../../lib/yotion-db";
@@ -9,11 +11,18 @@ import {SchoolEnquiryForm} from "../../components/driving-school/SchoolEnquiryFo
 import "../../components/driving-school/legacy-design.css";
 import "../../components/driving-school/navigation.css";
 export const dynamic="force-dynamic";
-export const metadata={title:"Driving school",robots:{index:false,follow:false},referrer:"no-referrer" as const};
-export default async function Page(){
+const resolveWebsite=cache(async()=>{
  const hostname=((await headers()).get("host")||"").split(":")[0].toLowerCase();
  if(!/^(?!www\.|sample\.|demo\.)[a-z0-9-]+\.yotion\.co\.uk$/.test(hostname))notFound();
- const {data:website,error}=await db().rpc("yotion_resolve_published_website_domain",{p_hostname:hostname});
+ return db().rpc("yotion_resolve_published_website_domain",{p_hostname:hostname});
+});
+export async function generateMetadata():Promise<Metadata>{
+ const {data:website,error}=await resolveWebsite();
+ const config=isWebsiteConfig(website?.config)?website.config:undefined;
+ return {title:{absolute:!error&&(config?.seo?.title?.trim()||String(website?.school_name||"").trim())||"Driving school"},description:!error?config?.seo?.description?.trim()||undefined:undefined,robots:{index:false,follow:false},referrer:"no-referrer"};
+}
+export default async function Page(){
+ const {data:website,error}=await resolveWebsite();
  if(error)return <main>Website temporarily unavailable.</main>;
  if(!website)notFound();
  const fallback=starterWebsiteConfig({schoolName:String(website.school_name||""),colour:String(website.theme||"green"),email:String(website.contact_email||"")});
