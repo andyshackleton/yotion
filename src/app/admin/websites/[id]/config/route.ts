@@ -79,7 +79,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   config.reviews.heading=value(f,"reviews_heading",180);
   config.reviews.items=lines(value(f,"reviews",2500)).slice(0,12).map((line,i)=>{const [quote,attribution,theme,milestone,passDate,provenance]=line.split("|").map(x=>x.trim());return{id:String(i+1),quote:(quote||"").slice(0,600),attribution:(attribution||"").slice(0,100),theme:theme?.slice(0,60),milestone:milestone?.slice(0,100),passDate:passDate?.slice(0,60),illustrative:provenance==="illustrative"||original.reviews.items.some(r=>isIllustrativeReview(r)&&(r.quote===quote||r.attribution===attribution))}});
   config.faq.heading=value(f,"faq_heading",100);
-  config.faq.items=lines(value(f,"faq",3500)).slice(0,20).map((line,i)=>{const [question,answer]=line.split("|").map(x=>x.trim());return{id:String(i+1),question:(question||"").slice(0,250),answer:(answer||"").slice(0,700)}});
+  config.faq.items=lines(value(f,"faq",3500)).slice(0,20).map((line,i)=>{const [question,answer]=line.split("|").map(x=>x.trim());return{id:original.faq.items.find(x=>x.question===question)?.id||randomUUID(),question:(question||"").slice(0,250),answer:(answer||"").slice(0,700)}});
   if(f.has("knowledge_topic")){const topics=f.getAll("knowledge_topic").map(x=>String(x).trim());
   const questions=f.getAll("knowledge_question").map(x=>String(x).trim());
   const answers=f.getAll("knowledge_answer").map(x=>String(x).trim());
