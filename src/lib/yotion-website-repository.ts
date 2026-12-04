@@ -1,3 +1,4 @@
+import {publicationContentIssues} from "./yotion-publication-readiness";
 import {initialiseWebsiteDraft} from "./yotion-website-draft-initialisation";
 import {paidOrderPreparationInput} from "./yotion-website-preparation-input";
 import {isWebsiteConfig} from "./yotion-website-config";
@@ -43,6 +44,8 @@ export async function saveWebsite(id:string,config:import("./yotion-website-conf
  return data===true;
 }
 export async function publishWebsite(id:string){
+ const website=await getWebsite(id);
+ if(!website||publicationContentIssues(website.config).length)return false;
  const {data,error}=await db().rpc("yotion_admin_publish_website",{p_website_id:id});
  if(error)throw error;
  return data===true;
