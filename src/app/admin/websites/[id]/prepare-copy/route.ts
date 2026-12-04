@@ -1,3 +1,4 @@
+import {websiteEyebrow,confirmedTeachingAreas} from "../../../../../lib/yotion-website-location";
 import {standardWebsiteFaq,FAQ_HEADING} from "../../../../../lib/yotion-website-faq";
 import {NextRequest,NextResponse} from "next/server";
 import {isAdmin} from "../../../../../lib/yotion-admin-auth";
@@ -29,6 +30,6 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    if(result.error||!result.data?.request)throw Error("Demo brief unavailable");
    input=demoPreparationInput(result.data.request);
   }else return json({message:"No customer brief is associated with this website."},409);
-  return json({copy:await generateWebsiteCopy(input),faq:{heading:FAQ_HEADING,items:standardWebsiteFaq(input)}});
+  return json({copy:await generateWebsiteCopy(input),location:{eyebrow:websiteEyebrow(input),areas:confirmedTeachingAreas(input)},faq:{heading:FAQ_HEADING,items:standardWebsiteFaq(input)}});
  }catch(error){const raw=error instanceof Error?error.message:"Unknown preparation error";const reason=/^(Website copy provider failed \(HTTP \d+\)\.|Website copy generation is not configured\.|Website copy generation incomplete\.|Invalid generated field: [a-zA-Z]+|Generated copy must be plain text\.|Unexpected generated copy fields\.|Invalid generated copy\.|School name required\.|Website preparation input exceeds limit\.|Brief unavailable|Demo brief unavailable)$/.test(raw)?raw:"Unexpected preparation error";console.error("Yotion manual website copy preparation failed:",reason);return json({message:reason+" Existing website content is unchanged. Please retry."},503);}
 }
