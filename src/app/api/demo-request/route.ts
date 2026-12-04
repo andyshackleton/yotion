@@ -1,4 +1,5 @@
-import {starterWebsiteConfig} from "../../../lib/yotion-website-config";
+import {initialiseDemonstration} from "../../../lib/yotion-demonstration-content-profile";
+import {demoPreparationInput} from "../../../lib/yotion-website-preparation-input";
 import {demoLink} from "../../../lib/yotion-demo-url";
 import {createHash,randomBytes} from "node:crypto";
 import {NextRequest,NextResponse} from "next/server";
@@ -43,17 +44,17 @@ export async function POST(request:NextRequest){
   const rows=[["Name",name],["School",school],["Email",email],["Business postcode",postcode],["Town or city",locality],["Teaching areas",areas.join(", ")],["Manual hourly price",manualHourlyPrice||""],["Automatic hourly price",automaticHourlyPrice||""],["Pricing notes",pricingNotes],["Website",site],["Brand colour",brandColour],["Lessons",lessons],["Website changes",websiteChanges],["Notes",extraNotes]].map(([k,v])=>"<tr><th style='text-align:left;padding:8px'>"+k+"</th><td style='padding:8px'>"+escapeHtml(v)+"</td></tr>").join("");
   try{await sendEmail(process.env.YOTION_ENQUIRY_TO||"andy@drivingschoolfinder.co.uk","Yotion demo request — "+school,"<h2>New demo request</h2><table>"+rows+"</table>",email);return NextResponse.json({ok:true,progressEnabled:false})}catch{return NextResponse.json({error:"We couldn't send your request. Please try again."},{status:502})}
  }
+ const preparationFacts={version:1,instructorName:name,locality,teachingAreas:areas,transmission,manualHourlyPrice,automaticHourlyPrice,pricingNotes,brandColour};
+ const config=initialiseDemonstration(demoPreparationInput({school,notes,preparation_facts:preparationFacts})).config;
  const {token,hash}=newToken();const demoToken=randomBytes(24).toString("base64url");const demoHash=createHash("sha256").update(demoToken).digest("hex");let id:string;
  try{
-  const {data,error}=await db().rpc("yotion_create_structured_demo_request",{p_name:name,p_school:school,p_email:email,p_postcode:postcode,p_website:site,p_notes:notes,p_token_hash:hash,p_brand_colour:brandColour,p_demo_access_hash:demoHash,p_facts:{version:1,instructorName:name,locality,teachingAreas:areas,transmission,manualHourlyPrice,automaticHourlyPrice,pricingNotes,brandColour}});
+  const {data,error}=await db().rpc("yotion_create_structured_demo_request",{p_name:name,p_school:school,p_email:email,p_postcode:postcode,p_website:site,p_notes:notes,p_token_hash:hash,p_brand_colour:brandColour,p_demo_access_hash:demoHash,p_facts:preparationFacts});
   if(error||!data)throw error||new Error("No request ID returned");
   id=String(data);
   const draft=await db().rpc("yotion_admin_get_website_demo",{p_request_id:id});
   if(draft.error||!draft.data?.slug)throw draft.error||new Error("Starter demo lookup failed");
   const demoUrl=demoLink(String(draft.data.slug),demoToken);
   const saved=await db().rpc("yotion_admin_update_demo_request",{p_id:id,p_status:"received",p_note:null,p_demo_url:demoUrl});
-  const config=starterWebsiteConfig({schoolName:school,colour:brandColour,email,location:locality,transmission});
-  config.instructor.name=name;
   const seeded=await db().rpc("yotion_admin_save_website_config",{p_request_id:id,p_config:config});
   if(seeded.error||seeded.data!==true)throw seeded.error||new Error("Starter website configuration save failed");
   if(saved.error||saved.data!==true)throw saved.error||new Error("Starter demo URL save failed");
