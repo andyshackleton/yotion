@@ -23,6 +23,12 @@ export async function POST(request:NextRequest){
  if(!postcode||!(transmission==="manual"||transmission==="automatic"||transmission==="both")){
   return NextResponse.json({error:"Enter your main teaching area and choose which lessons you offer."},{status:400});
  }
+ const locality=safe(body.locality,60),areas=safe(body.teachingAreas,250).split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
+ const price=(v:unknown)=>{const s=safe(v,10);return /^\d{1,3}(?:\.\d{1,2})?$/.test(s)&&Number(s)>0?s:null;};
+ const manualHourlyPrice=transmission!=="automatic"?price(body.manualHourlyPrice):null,automaticHourlyPrice=transmission!=="manual"?price(body.automaticHourlyPrice):null;
+ const pricingNotes=safe(body.pricingNotes,450);
+ const structured=body.locality!==undefined;
+ if(structured&&(!locality||!areas.length||(transmission!=="automatic"&&!manualHourlyPrice)||(transmission!=="manual"&&!automaticHourlyPrice)))return NextResponse.json({error:"Enter your town or city, teaching areas and hourly prices."},{status:400});
  const lessons={manual:"Manual",automatic:"Automatic",both:"Manual and automatic"}[transmission];
  const websiteChanges=site?safe(body.websiteChanges,450):"";
  const intakeNotes=["Lesson transmission: "+lessons,websiteChanges?"Existing website — keep or change: "+websiteChanges:""].filter(Boolean).join("\n");
@@ -38,7 +44,7 @@ export async function POST(request:NextRequest){
  }
  const {token,hash}=newToken();const demoToken=randomBytes(24).toString("base64url");const demoHash=createHash("sha256").update(demoToken).digest("hex");let id:string;
  try{
-  const {data,error}=await db().rpc("yotion_create_request_with_demo",{p_name:name,p_school:school,p_email:email,p_postcode:postcode,p_website:site,p_notes:notes,p_token_hash:hash,p_brand_colour:brandColour,p_demo_access_hash:demoHash});
+  const {data,error}=await db().rpc(structured?"yotion_create_structured_demo_request":"yotion_create_request_with_demo",{p_name:name,p_school:school,p_email:email,p_postcode:postcode,p_website:site,p_notes:notes,p_token_hash:hash,p_brand_colour:brandColour,p_demo_access_hash:demoHash,...(structured?{p_facts:{version:1,instructorName:name,locality,teachingAreas:areas,transmission,manualHourlyPrice,automaticHourlyPrice,pricingNotes,brandColour}}:{})});
   if(error||!data)throw error||new Error("No request ID returned");
   id=String(data);
   const draft=await db().rpc("yotion_admin_get_website_demo",{p_request_id:id});
