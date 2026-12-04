@@ -17,7 +17,7 @@ export function WebsiteAssistant({config,open,onClose}:{config:WebsiteConfig;ope
  const mapped=matchKnowledge(preferred,entries).entry?preferred:legacy;
  const result=matchKnowledge(mapped,entries);
  const schedule=config.teachingAreas.scheduleIntro||config.teachingAreas.schedule;
- const answer=result.entry?.answer||(q===suggestions[3]?(schedule?schedule+" These are typical teaching times, not confirmed available slots.":"Please contact the instructor to discuss suitable lesson times."):config.assistant.fallbackMessage||"Please contact the instructor to confirm.");
+ const answer=result.entry?.answer||(q===suggestions[3]?(schedule?schedule+(config.teachingAreas.workingHoursIllustrative?" These are illustrative teaching hours, not confirmed availability.":" These are typical teaching times, not confirmed available slots."):"Please contact the instructor to discuss suitable lesson times."):config.assistant.fallbackMessage||"Please contact the instructor to confirm.");
  setMessages(m=>[...m,{question:q,answer}]);setQuestion("");
  };
  useEffect(()=>{const log=dialog.current?.querySelector(".chat-log");if(log)log.scrollTop=log.scrollHeight},[messages]);
