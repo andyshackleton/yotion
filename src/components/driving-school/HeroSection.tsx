@@ -6,7 +6,11 @@ export function HeroSection({config,imageUrl,imageAlt,imageCaption,reassurance=[
  const titles=config.lessons.items.map(item=>item.title.toLowerCase()).join(" ");
  const mode=titles.includes("manual")&&titles.includes("automatic")?"Manual & automatic lessons":titles.includes("automatic")?"Automatic lessons":titles.includes("manual")?"Manual lessons":"Driving lessons";
  const benefits=reassurance.length?reassurance:["Learn at your own pace",mode,config.lessons.items.length&&config.lessons.items.every(item=>item.price?.trim())?"Clear prices before you book":"Discuss prices before booking"];
- const paths=["M12 20s-8-4.5-8-10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.5-8 10-8 10Z","M5 17H3v-5l2-5h14l2 5v5h-2M5 17v2m14-2v2M5 17h14M3 12h18M7 15h1m8 0h1","M16 5H9a3 3 0 0 0-3 3v11m-2 0h15M4 12h11"];
+ const paths=[
+ "M6 18H9A4 4 0 0 0 9 10H15A4 4 0 0 0 15 2H18 M6 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4 M18 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4",
+ "M19 17h2v-5l-2-5a2 2 0 0 0-2-1H7a2 2 0 0 0-2 1l-2 5v5h2 M5 17v2m14-2v2 M5 17h14 M3 12h18 M7 14h2m6 0h2",
+ "M4 3l2 1.5L8 3l2 1.5L12 3l2 1.5L16 3l2 1.5L20 3v18l-2-1.5L16 21l-2-1.5L12 21l-2-1.5L8 21l-2-1.5L4 21V3 M8 9h8 M8 13h8 M8 17h4"
+ ];
  const paragraphs=hero.description.split(/\r?\n[ \t]*\r?\n/).filter(Boolean);
  return <><section className="sample-hero"><div className="wrap hero-grid"><div>
  <div className="eyebrow">{hero.eyebrow}</div><h1>{hero.headline}{hero.headlineAccent&&<><br/><em>{hero.headlineAccent}</em></>}</h1>
