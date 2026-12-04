@@ -39,7 +39,7 @@ export function initialiseWebsiteDraft(input:WebsitePreparationInput):InitialWeb
  const facebook=socialProfileUrl("facebook",input.contact.facebook),instagram=socialProfileUrl("instagram",input.contact.instagram);
  if(facebook||instagram)config.contact.socials={...(facebook?{facebook}:{}),...(instagram?{instagram}:{})};
  if(!email)reviewItems.push("Confirm public enquiry email before publication.");
- config.reviews.items=input.reviews.map((r,i)=>({id:"customer-review-"+(i+1),quote:r.text,attribution:r.reviewerName,passDate:r.passedYear+"-"+String(r.passedMonth).padStart(2,"0")}));
+ config.reviews.items=input.reviews.map((r,i)=>({id:"customer-review-"+(i+1),quote:r.text,attribution:r.reviewerName,permissionConfirmed:true,passDate:r.passedYear+"-"+String(r.passedMonth).padStart(2,"0")}));
  config.faq={heading:FAQ_HEADING,items:standardWebsiteFaq(input)};
  return {config,reviewItems};
 }
