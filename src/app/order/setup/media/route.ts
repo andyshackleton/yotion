@@ -52,19 +52,20 @@ export async function POST(request:NextRequest){
  return json({ok:true,cleanupPending:!!cleanup.error});
  }
  const category=String(form.get("category")??"");
- if(!["instructor","vehicle","other"].includes(category)||form.get("permission")!=="yes")return json({error:"Choose a category and confirm permission."},400);
- if(list.filter(a=>a.category===category).length>=3)return json({error:"Maximum three photographs per category."},409);
+ if(!["instructor","vehicle","other","logo"].includes(category)||form.get("permission")!=="yes")return json({error:"Choose a category and confirm permission."},400);
+ const limit=category==="logo"?1:3;
+ if(list.filter(a=>a.category===category).length>=limit)return json({error:category==="logo"?"Remove your existing logo before uploading another.":"Maximum three photographs per category."},409);
  const file=form.get("file");
  if(!(file instanceof File)||!file.size||file.size>MAX_UPLOAD)return json({error:"Choose a photograph under 4 MiB."},400);
  let image:Awaited<ReturnType<typeof optimiseWebsiteImage>>;
- try{image=await optimiseWebsiteImage(file);}catch{return json({error:"Choose a valid JPEG, PNG or WebP photograph."},400);}
+ try{image=await optimiseWebsiteImage(file,category==="logo");}catch{return json({error:"Choose a valid JPEG, PNG or WebP photograph."},400);}
  const id=randomUUID(),path="orders/"+id+".webp";
  const upload=await bucket.upload(path,image.data,{contentType:"image/webp",upsert:false});
  if(upload.error)throw upload.error;
  const registered=await client.rpc("yotion_customer_register_order_media",{p_token:token,p_id:id,p_category:category,p_filename:file.name.slice(0,250)||"photograph",p_width:image.info.width,p_height:image.info.height,p_size:image.data.length,p_ai:form.get("aiPermission")==="yes"});
  if(registered.error||registered.data!==id){
  const cleanup=await bucket.remove([path]);if(cleanup.error)console.error("Order photograph storage cleanup required",id);
- return json({error:"Photograph could not be saved. Please try again."},409);
+ return json({error:category==="logo"?"Logo could not be saved. Please check whether a logo already exists and try again.":"Photograph could not be saved. Please try again."},409);
  }
  return json({ok:true,id},201);
  }catch{return json({error:"Photograph request could not be completed."},503);}
