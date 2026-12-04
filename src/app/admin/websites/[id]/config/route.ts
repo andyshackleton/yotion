@@ -10,7 +10,7 @@ import {isSameOriginPost} from "../../../../../lib/yotion-admin-csrf";
 import {NextRequest,NextResponse} from "next/server";
 import {isAdmin} from "../../../../../lib/yotion-admin-auth";
 import {db} from "../../../../../lib/yotion-db";
-import {type WebsiteConfig,starterWebsiteConfig,isWebsiteConfig,socialProfileUrl} from "../../../../../lib/yotion-website-config";
+import {type WebsiteConfig,starterWebsiteConfig,isWebsiteConfig,socialProfileUrl,workingHoursSource} from "../../../../../lib/yotion-website-config";
 export const dynamic="force-dynamic";
 function back(request: NextRequest, id: string, result: string) {
  const mode = request.nextUrl.searchParams.get("return");
@@ -45,8 +45,9 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   config.hero.description=value(f,"intro",config.hero.customIntro ? 1800 : 600);
   config.hero.primaryCtaLabel=value(f,"cta",70);
   config.lessons.heading=value(f,"lessons_heading",100);
-  config.lessons.intro=value(f,"lessons_intro",1200);
-  config.lessons.items=lines(value(f,"lessons",3500)).slice(0,15).map((line,i)=>{const [title,price,description]=line.split("|").map(x=>x.trim());return{id:String(i+1),title:(title||"Lesson").slice(0,100),price:(price||"").slice(0,50),description:(description||"").slice(0,500)}});
+  if(f.has("lessons_intro"))config.lessons.intro=value(f,"lessons_intro",1200);
+  else if(f.has("display_name"))config.lessons.intro="";
+  config.lessons.items=lines(value(f,"lessons",3500)).slice(0,15).map((line,i)=>{const [title,price,description,priceNote]=line.split("|").map(x=>x.trim());return{id:original.lessons.items[i]?.id||randomUUID(),title:(title||"Lesson").slice(0,100),price:(price||"").slice(0,50),description:(description||"").slice(0,500),priceNote:priceNote?.slice(0,250)}});
   if(f.has("instructor_name"))config.instructor.name=value(f,"instructor_name",100);
   config.instructor.heading=value(f,"instructor_heading",100);
   config.instructor.biography=value(f,"biography",1800);
@@ -71,6 +72,9 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   config.teachingAreas.heading=value(f,"areas_heading",100);
   config.teachingAreas.areas=lines(value(f,"areas",1200)).slice(0,40);
   config.teachingAreas.schedule=value(f,"teaching_schedule",600);
+  if(f.has("schedule_intro")){config.teachingAreas.scheduleIntro=value(f,"schedule_intro",250);config.teachingAreas.scheduleIntroSource=workingHoursSource(config.teachingAreas.workingHours);}
+  if(f.has("footer_description"))config.footer={description:value(f,"footer_description",120)};
+  if(f.has("seo_title")&&f.has("seo_description"))config.seo={...config.seo,title:value(f,"seo_title",70),description:value(f,"seo_description",160)};
   config.reviews.heading=value(f,"reviews_heading",180);
   config.reviews.items=lines(value(f,"reviews",2500)).slice(0,12).map((line,i)=>{const [quote,attribution,theme,milestone,passDate]=line.split("|").map(x=>x.trim());return{id:String(i+1),quote:(quote||"").slice(0,600),attribution:(attribution||"").slice(0,100),theme:theme?.slice(0,60),milestone:milestone?.slice(0,100),passDate:passDate?.slice(0,60)}});
   config.faq.heading=value(f,"faq_heading",100);
@@ -107,7 +111,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    }
    config.contact.socials=socials;
   }
-  if(!config.hero.headline||!config.contact.email||!config.contact.email.includes("@"))return back(request,id,"invalid");
+  if(!config.hero.headline||(config.contact.email&&!config.contact.email.includes("@"))||(website.status==="published"&&!config.contact.email))return back(request,id,"invalid");
   if(request.nextUrl.searchParams.get("return")==="preview") {
    const resolved=await resolveMediaMetadata(config,id);
    const safeConfig:WebsiteConfig={...resolved,contact:{...config.contact,email:""},assistant:{...config.assistant,knowledge:config.assistant.knowledge?.filter(k=>k.approved),unansweredQuestions:undefined}};
