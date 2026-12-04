@@ -29,5 +29,5 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    input=demoPreparationInput(result.data.request);
   }else return json({message:"No customer brief is associated with this website."},409);
   return json({copy:await generateWebsiteCopy(input)});
- }catch{console.error("Yotion manual website copy preparation failed");return json({message:"AI preparation failed. Existing website content is unchanged. Please retry."},503);}
+ }catch(error){const raw=error instanceof Error?error.message:"Unknown preparation error";const reason=/^(Website copy provider failed \(HTTP \d+\)\.|Website copy generation is not configured\.|Website copy generation incomplete\.|Invalid generated field: [a-zA-Z]+|Generated copy must be plain text\.|Unexpected generated copy fields\.|Invalid generated copy\.|School name required\.|Website preparation input exceeds limit\.|Brief unavailable|Demo brief unavailable)$/.test(raw)?raw:"Unexpected preparation error";console.error("Yotion manual website copy preparation failed:",reason);return json({message:reason+" Existing website content is unchanged. Please retry."},503);}
 }
