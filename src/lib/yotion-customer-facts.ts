@@ -17,6 +17,7 @@ export interface LearnerReview {
 export type BrandColour = { name: string; hex: string } | { name: "Help me choose"; hex: null };
 export interface CustomerFacts {
   location: string;
+  businessPostcode?: string;
   workingHours: WeeklyWorkingHours | null;
   learnerReviews: LearnerReview[];
   reviewsPermission: boolean;
