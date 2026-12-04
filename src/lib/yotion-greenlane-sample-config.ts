@@ -3,6 +3,7 @@ import type {WebsiteConfig} from "./yotion-website-config";
 /** Fictional showcase fixture only. Never use as default customer content. */
 export const greenlaneSampleConfig: WebsiteConfig = {
  version:1,
+ footer:{description:"Patient automatic lessons. A clear plan. Your own pace."},
  seo:{title:"Greenlane Driving | Automatic driving lessons in Liverpool",description:"Friendly automatic driving lessons in Liverpool. Explore prices, areas and patient tuition, or ask the Greenlane assistant a quick question."},
  branding:{schoolName:"Greenlane Driving",colour:"green"},
  hero:{eyebrow:"AUTOMATIC DRIVING LESSONS IN LIVERPOOL",headline:"Your road to",headlineAccent:"feeling confident.",description:"A calm start. A clear plan. Lessons that move at your pace.\n\nWhether you're a complete beginner or finding your confidence again, let's talk about what would help you feel comfortable behind the wheel.",customIntro:true,primaryCtaLabel:"Ask about your first lesson",primaryCtaTarget:"#enquire",assistantCtaLabel:"Not sure where to start? Ask Greenlane"},
