@@ -1,3 +1,4 @@
+import {customerContent} from "../../../../lib/yotion-illustrative-content";
 import {resolveMediaMetadata} from "../../../../lib/yotion-media-metadata";
 import {notFound} from "next/navigation";
 import {createHash} from "node:crypto";
@@ -20,7 +21,7 @@ export default async function Page({params}:{params:Promise<{slug:string;token:s
  fallback.lessons.intro=String(demo.lesson_details||fallback.lessons.intro);
  fallback.teachingAreas.areas=String(demo.teaching_areas||"").split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
  const config:WebsiteConfig=isWebsiteConfig(demo.config)?demo.config:fallback;
- const resolvedConfig=await resolveMediaMetadata(config,String(demo.id));
+ const resolvedConfig=await resolveMediaMetadata(customerContent(config,true),String(demo.id));
  const safeConfig:WebsiteConfig={...resolvedConfig,contact:{...config.contact,email:""},assistant:{...config.assistant,knowledge:config.assistant.knowledge?.filter(k=>k.approved),unansweredQuestions:undefined}};
  const authorize=(url?:string)=>url&&/^\/api\/website-media\/[0-9a-f-]{36}$/i.test(url)?url+"?"+new URLSearchParams({slug,token}).toString():url;
  safeConfig.hero={...safeConfig.hero,imageUrl:authorize(safeConfig.hero.imageUrl)};
