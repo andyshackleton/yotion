@@ -1,0 +1,33 @@
+import {NextRequest,NextResponse} from "next/server";
+import {isAdmin} from "../../../../../lib/yotion-admin-auth";
+import {isSameOriginPost} from "../../../../../lib/yotion-admin-csrf";
+import {getWebsite} from "../../../../../lib/yotion-website-repository";
+import {db} from "../../../../../lib/yotion-db";
+import {paidOrderPreparationInput,demoPreparationInput} from "../../../../../lib/yotion-website-preparation-input";
+import {generateWebsiteCopy} from "../../../../../lib/yotion-website-copy-generation";
+export const dynamic="force-dynamic";
+export const maxDuration=120;
+export async function POST(request:NextRequest,context:{params:Promise<{id:string}>}){
+ const json=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"no-store"}});
+ if(!await isAdmin()||!isSameOriginPost(request))return json({message:"Not authorised."},403);
+ const {id}=await context.params;
+ if(!/^[0-9a-f-]{36}$/i.test(id))return json({message:"Invalid website."},400);
+ try{
+  const website=await getWebsite(id);
+  if(!website)return json({message:"Website not found."},404);
+  if(website.status!=="draft")return json({message:"AI preparation is available for private drafts only."},409);
+  let input;
+  if(website.order_reference){
+   const orders=await db().rpc("yotion_admin_paid_orders");
+   if(orders.error||!Array.isArray(orders.data))throw Error("Brief unavailable");
+   const order=orders.data.find((o:{order_reference:string})=>o.order_reference===website.order_reference);
+   if(!order?.submitted_at||!order.details)return json({message:"Customer brief not submitted."},409);
+   input=paidOrderPreparationInput(order.details);
+  }else if(website.request_id){
+   const result=await db().rpc("yotion_admin_get_demo_request",{p_id:website.request_id});
+   if(result.error||!result.data?.request)throw Error("Demo brief unavailable");
+   input=demoPreparationInput(result.data.request);
+  }else return json({message:"No customer brief is associated with this website."},409);
+  return json({copy:await generateWebsiteCopy(input)});
+ }catch{console.error("Yotion manual website copy preparation failed");return json({message:"AI preparation failed. Existing website content is unchanged. Please retry."},503);}
+}
