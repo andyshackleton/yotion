@@ -1,3 +1,4 @@
+import {websiteEyebrow,confirmedTeachingAreas} from "./yotion-website-location";
 import {standardWebsiteFaq,FAQ_HEADING} from "./yotion-website-faq";
 import {starterWebsiteConfig,BRAND_COLOURS,socialProfileUrl,type WebsiteConfig,type BrandColour} from "./yotion-website-config";
 import type {WebsitePreparationInput} from "./yotion-website-preparation-input";
@@ -15,7 +16,7 @@ export function initialiseWebsiteDraft(input:WebsitePreparationInput):InitialWeb
  const config=starterWebsiteConfig({schoolName:input.schoolName,colour,email,transmission:input.lessons.transmission??undefined});
  config.hero.headline=input.schoolName;
  config.hero.description=input.schoolNotes||"Get in touch to discuss driving lessons.";
- config.hero.eyebrow="DRIVING LESSONS";
+ config.hero.eyebrow=websiteEyebrow(input);
  if(input.branding.colour?.hex)config.branding.customColourHex=input.branding.colour.hex;
  else if(!BRAND_COLOURS.includes(selected as BrandColour))reviewItems.push("Confirm brand colour.");
  if(input.instructor.name)config.instructor.name=input.instructor.name;
@@ -29,7 +30,7 @@ export function initialiseWebsiteDraft(input:WebsitePreparationInput):InitialWeb
   if(!amount)reviewItems.push("Confirm "+mode+" lesson price.");
  }
  if(!input.lessons.transmission)reviewItems.push("Confirm lesson types and prices.");
- config.teachingAreas.areas=Array.from(new Set((input.lessons.areas||input.location).split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean)));
+ config.teachingAreas.areas=confirmedTeachingAreas(input);
  if(!config.teachingAreas.areas.length)reviewItems.push("Confirm teaching areas.");
  config.teachingAreas.workingHours=input.lessons.workingHours;
  if(!input.lessons.workingHours)reviewItems.push("Confirm working hours if they should be displayed.");
