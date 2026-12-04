@@ -13,5 +13,6 @@ export default async function Page({searchParams}:{searchParams:Promise<{key?:st
  const order=data?.[0];
  if(!order)return <main>This setup link is unavailable.</main>;
  if(order.submitted_at)redirect("/order/setup?key="+encodeURIComponent(token));
- return <div className="customer-setup"><YotionCustomerHeader/><main><h1>Website setup</h1><p>Share the details you’d like on your website. We’ll take care of the writing.</p>{q.saved&&<p role="status">Progress saved. You can return using your private link.</p>}<SetupForm token={token} details={order.details??{}} initialStep={q.step}/></main></div>;
+ const conversion=await db().rpc("yotion_order_setup_is_conversion",{p_token:token});
+ return <div className="customer-setup"><YotionCustomerHeader/><main><h1>Website setup</h1>{conversion.data===true?<><p>We’ve carried forward the information you supplied for your demonstration. Please check these details and complete anything missing.</p><p>Your existing website will be retained. Please provide your actual working hours, any genuine learner reviews and your public enquiry details so we can prepare it for launch.</p></>:<p>Share the details you’d like on your website. We’ll take care of the writing.</p>}{q.saved&&<p role="status">Progress saved. You can return using your private link.</p>}<SetupForm token={token} details={order.details??{}} initialStep={q.step}/></main></div>;
 }
