@@ -3,7 +3,7 @@ import type {WebsitePreparationInput} from "./yotion-website-preparation-input";
 import type {WebsiteConfig} from "./yotion-website-config";
 import {workingHoursSource} from "./yotion-website-config";
 
-const limits={heroHeadline:60,heroAccent:60,heroDescription:500,lessonsHeading:90,lessonsIntro:400,instructorHeading:90,instructorBiography:700,profileNoteHeading:70,profileNote:300,scheduleIntro:250,reviewsHeading:100,contactHeading:90,contactDescription:300,footerDescription:120,seoTitle:70,seoDescription:160} as const;
+const limits={manualLessonDescription:250,automaticLessonDescription:250,heroHeadline:60,heroAccent:60,heroDescription:500,lessonsHeading:90,lessonsIntro:400,instructorHeading:90,instructorBiography:700,profileNoteHeading:70,profileNote:300,scheduleIntro:250,reviewsHeading:100,contactHeading:90,contactDescription:300,footerDescription:120,seoTitle:70,seoDescription:160} as const;
 type CopyKey=keyof typeof limits;
 export type GeneratedWebsiteCopy=Record<CopyKey,string>;
 export const WEBSITE_EDITORIAL_VERSION="YOTION-COPY-001 v1.0.0";
@@ -43,6 +43,7 @@ export async function generateWebsiteCopy(input:WebsitePreparationInput):Promise
    "Use short sentences, sentence case, outcome-led headings and reassuring next steps. Avoid corporate phrases including tailored to your needs, learning journey, comprehensive solutions and guaranteed success.",
    "heroHeadline and heroAccent: one coherent statement split across two lines, each ideally 3–6 words. Example of structure only: Your road to / feeling confident. The accent completes or complements the first part, never a separate advert or repeated lesson type.",
    "heroDescription: exactly two paragraphs separated by a blank line. First 8–18 words, a memorable proposition grounded in facts. Second 25–40 words, reassurance and invitation to enquire. Do not open with the school name or generic business description.",
+   "manualLessonDescription and automaticLessonDescription: write 20–35 words explaining relevant learner skills and benefits for each confirmed transmission only. Manual: clutch control, gear changes and road awareness. Automatic: road awareness, control and decision-making without manual gear changes. These are general learning objectives, not promises about this instructor. No prices, duration, packages, availability or guarantees. Single line, no pipe characters. Return empty for unconfirmed transmission.",
    "lessonsHeading and lessonsIntro: return empty strings; the application supplies the standard heading and removes the redundant introduction.",
    "instructorHeading: return empty string; the application supplies the confirmed first name or neutral heading. instructorBiography: two short first-person paragraphs, 45–85 words, only if identity and approach are confirmed. Otherwise use a neutral third-person invitation to discuss lessons, never fictional biography.",
    "profileNoteHeading and profileNote: meaningful highlight of confirmed experience, qualifications or teaching approach only. Both empty if unsupported. Never include showcase disclaimers.",
@@ -51,7 +52,7 @@ export async function generateWebsiteCopy(input:WebsitePreparationInput):Promise
    "contactHeading: short welcoming heading. contactDescription: invite learners to share area, experience and preferred times; no promise of booking or response time.",
    "footerDescription: independent concise description, 8–15 words, never repeat the hero paragraphs.",
    "seoTitle and seoDescription: confirmed school name, transmission and locality only; do not infer coverage. Field limits: "+JSON.stringify(limits)
-   ].join("\\n")},
+   ].join("\n")},
    {role:"user",content:source}],
    response_format:{type:"json_schema",json_schema:{name:"website_copy",strict:true,schema:{type:"object",properties:Object.fromEntries(keys.map(k=>[k,{type:"string"}])),required:keys,additionalProperties:false}}},max_completion_tokens:2400})
  });
@@ -64,6 +65,7 @@ export async function generateWebsiteCopy(input:WebsitePreparationInput):Promise
  if(paragraphs.length!==2)throw Error("Invalid generated field: heroDescription");
  copy.lessonsHeading=(input.lessons.transmission==="manual"&&input.lessons.manualHourlyPrice||input.lessons.transmission==="automatic"&&input.lessons.automaticHourlyPrice||input.lessons.transmission==="both"&&input.lessons.manualHourlyPrice&&input.lessons.automaticHourlyPrice)?"Simple lessons. Clear prices.":"Know what to expect.";
  copy.lessonsIntro="";
+ for(const mode of ["manual","automatic"] as const){const field=mode==="manual"?"manualLessonDescription":"automaticLessonDescription";if(input.lessons.transmission!==mode&&input.lessons.transmission!=="both")copy[field]="";else if(/[|\r\n]/.test(copy[field]))copy[field]="";}
  const firstName=input.instructor.name.trim().split(/\s+/)[0];
  copy.instructorHeading=firstName?"Hello, I'm "+firstName+".":"Meet your instructor.";
  if(copy.instructorHeading.length>90)copy.instructorHeading="Meet your instructor.";
@@ -81,6 +83,7 @@ export function applyWebsiteCopy(current:WebsiteConfig,copy:GeneratedWebsiteCopy
  next.hero.customIntro=true;
  next.lessons.heading=c.lessonsHeading;
  next.lessons.intro=c.lessonsIntro;
+ next.lessons.items=next.lessons.items.map(item=>{const description=lessonDescriptionForTitle(item.title,c);return description?{...item,description}:item;});
  if(c.instructorHeading)next.instructor.heading=c.instructorHeading;
  if(c.instructorBiography)next.instructor.biography=c.instructorBiography;
  next.instructor.profileNoteHeading=c.profileNoteHeading||undefined;
@@ -95,4 +98,12 @@ export function applyWebsiteCopy(current:WebsiteConfig,copy:GeneratedWebsiteCopy
  next.contact.description=c.contactDescription;
  next.seo={...next.seo,title:c.seoTitle,description:c.seoDescription};
  return next;
+}
+
+/** Match only recognised single-transmission cards; leave custom packages unchanged. */
+export function lessonDescriptionForTitle(title:string,copy:GeneratedWebsiteCopy):string{
+ const t=title.trim().toLowerCase();
+ if(/^manual(?: driving)? lessons?$/.test(t))return copy.manualLessonDescription;
+ if(/^automatic(?: driving)? lessons?$/.test(t))return copy.automaticLessonDescription;
+ return "";
 }
