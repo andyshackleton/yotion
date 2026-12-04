@@ -32,14 +32,34 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { error } = await db().rpc("yotion_record_paid_order", {
+    const payment = {
       p_session_id: session.id,
       p_subscription_id: session.subscription,
       p_email: email,
       p_plan: plan.name,
       p_amount: plan.total,
-    });
-    if (error) throw error;
+    };
+    const reference = session.client_reference_id;
+    if (reference?.startsWith("yotion-demo-")) {
+      const intent = reference.slice("yotion-demo-".length);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(intent)) {
+        console.error("Yotion invalid demo conversion reference", event.id);
+        return new Response("Invalid conversion reference", { status: 422 });
+      }
+      const { data, error } = await db().rpc("yotion_record_demo_conversion", {
+        ...payment,
+        p_intent_id: intent,
+        p_live_mode: event.livemode,
+        p_paid_at: new Date(event.created * 1000).toISOString(),
+      });
+      if (error || typeof data !== "string") {
+        console.error("Yotion demo conversion requires reconciliation", event.id, error?.code);
+        return new Response("Conversion processing could not be completed", { status: 503 });
+      }
+    } else {
+      const { error } = await db().rpc("yotion_record_paid_order", payment);
+      if (error) throw error;
+    }
     const deliveries = await Promise.allSettled([
       sendOrderEmail("welcome", { session: session.id }),
       sendAdminOrderEmail("order", { session: session.id }),
