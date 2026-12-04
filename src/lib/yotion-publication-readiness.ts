@@ -7,6 +7,8 @@ export function publicationContentIssues(value:unknown):string[]{
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.contact.email.trim()))issues.push("Confirm a valid enquiry email.");
  if(c.reviews.items.some(isIllustrativeReview))issues.push("Remove illustrative reviews from saved content.");
  if(c.reviews.items.some(r=>!r.quote.trim()||!r.attribution.trim()||r.permissionConfirmed!==true))issues.push("Confirm permission for every genuine review, or remove it.");
+ if(c.teachingAreas.workingHoursIllustrative)issues.push("Confirm actual working hours or remove the illustrative schedule.");
+ if(c.instructor.profileNoteHeading==="Example instructor introduction")issues.push("Confirm instructor introduction before publication.");
  const clean=customerContent(c);
  if(JSON.stringify(clean.instructor)!==JSON.stringify(c.instructor))issues.push("Remove inherited fictional instructor content.");
  return issues;
