@@ -1,4 +1,6 @@
-import {starterWebsiteConfig,isWebsiteConfig,BRAND_COLOURS} from "../../../../../lib/yotion-website-config";
+import {isWebsiteConfig,BRAND_COLOURS} from "../../../../../lib/yotion-website-config";
+import {initialiseWebsiteDraft} from "../../../../../lib/yotion-website-draft-initialisation";
+import {demoPreparationInput} from "../../../../../lib/yotion-website-preparation-input";
 import {isSameOriginPost} from "../../../../../lib/yotion-admin-csrf";
 import {demoLink,parseDemoLink} from "../../../../../lib/yotion-demo-url";
 import {NextRequest,NextResponse} from "next/server";
@@ -48,7 +50,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   const hash=createHash("sha256").update(token).digest("hex");
   const upsert=await db().rpc("yotion_admin_upsert_website_demo",{p_request_id:id,p_slug:slug,p_school:school,p_theme:BRAND_COLOURS.includes(theme as typeof BRAND_COLOURS[number])?theme:"green",p_headline:headline,p_intro:intro,p_lessons:lessons,p_areas:areas,p_email:String(requestData.request.email),p_access_hash:hash});
   if(upsert.error||upsert.data!==true)throw upsert.error||Error("Unable to save demo");
-  const original=isWebsiteConfig(existing.data?.config)?existing.data.config:starterWebsiteConfig({schoolName:school,colour:theme,email:String(requestData.request.email),location:areas});
+  const original=isWebsiteConfig(existing.data?.config)?existing.data.config:initialiseWebsiteDraft(demoPreparationInput({...requestData.request,school,postcode:areas,brand_colour:theme})).config;
   const config=structuredClone(original);
   config.branding.schoolName=school;
   config.branding.colour=BRAND_COLOURS.includes(theme as typeof BRAND_COLOURS[number])?theme as typeof BRAND_COLOURS[number]:"green";
