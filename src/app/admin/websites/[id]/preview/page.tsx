@@ -1,3 +1,4 @@
+import {customerContent} from "../../../../../lib/yotion-illustrative-content";
 import {getWebsite} from "../../../../../lib/yotion-website-repository";
 import {resolveMediaMetadata} from "../../../../../lib/yotion-media-metadata";
 import {redirect,notFound} from "next/navigation";
@@ -22,7 +23,7 @@ export default async function Page({params}:{params:Promise<{id:string}>}){
  fallback.teachingAreas.areas=String(website.teaching_areas||"").split(/[,\n]/).map((x:string)=>x.trim()).filter(Boolean);
  const config:WebsiteConfig=isWebsiteConfig(website.config)?website.config:fallback;
  // Do not serialize the private enquiry destination or unapproved assistant knowledge.
- const resolvedConfig=await resolveMediaMetadata(config,String(website.id));
+ const resolvedConfig=await resolveMediaMetadata(customerContent(config,true),String(website.id));
  const safeConfig={...resolvedConfig,contact:{...config.contact,email:""},assistant:{...config.assistant,knowledge:config.assistant.knowledge?.filter(k=>k.approved),unansweredQuestions:undefined}};
  return <><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" precedence="school-fonts"/><ReactivePreview initialConfig={safeConfig} requestId={id}/></>;
 }
