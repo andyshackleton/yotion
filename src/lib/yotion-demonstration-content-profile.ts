@@ -1,6 +1,12 @@
+import {workingDays,type WeeklyWorkingHours} from "./yotion-customer-facts";
 import {initialiseWebsiteDraft,type InitialWebsiteDraft} from "./yotion-website-draft-initialisation";
 import type {WebsitePreparationInput} from "./yotion-website-preparation-input";
 import {illustrativeReviews} from "./yotion-illustrative-content";
+
+export function illustrativeWorkingWeek():WeeklyWorkingHours{
+ const ends=["18:00","20:00","18:00","20:00","17:00","13:00",null];
+ return workingDays.map((day,i)=>({day,isWorkingDay:i!==6,startTime:i===6?null:"09:00",endTime:ends[i]}));
+}
 
 /** Private demonstration only. Do not use as paid publication content. */
 export function initialiseDemonstration(input:WebsitePreparationInput):InitialWebsiteDraft{
@@ -30,6 +36,10 @@ export function initialiseDemonstration(input:WebsitePreparationInput):InitialWe
  if(!config.reviews.items.length){
   config.reviews.heading="Small achievements.\nLife-changing moments.";
   config.reviews.items=structuredClone(illustrativeReviews);
+ }
+ if(!input.lessons.workingHours){
+  config.teachingAreas.workingHours=illustrativeWorkingWeek();
+  config.teachingAreas.workingHoursIllustrative=true;
  }
  config.contact.heading="Let's see what\ncould work for you.";
  config.contact.description="Share your area, experience and preferred lesson times so your instructor can discuss the next steps with you.";
