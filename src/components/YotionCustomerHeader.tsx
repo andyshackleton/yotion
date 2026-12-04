@@ -1,0 +1,3 @@
+export function YotionCustomerHeader(){
+ return <header className="yotion-customer-header"><div className="yotion-customer-header-inner"><a href="/" className="yotion-customer-brand" aria-label="Yotion home"><img src="/yotion-icon.svg" width={36} height={28} alt=""/><span>Yotion</span></a><a className="yotion-customer-help" href="mailto:hello@yotion.co.uk"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1-1.5 2.5M12 17h.01"/></svg>Need help?</a></div></header>;
+}
