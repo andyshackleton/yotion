@@ -54,28 +54,26 @@ function render(body: string, status = 200) {
 
 
 const orderWorkspaceStyles = `
-  .order-next{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;border:1px solid #bfd5c5;border-radius:10px;padding:1.15rem 1.35rem;margin-bottom:1.25rem}
-  .order-next :is(h2,p){margin:.2rem 0}.order-next .button{display:flex;align-items:center;gap:.4rem}
-  .order-sections{display:grid;gap:1rem;align-content:start;min-width:0}
-  .order-sections .meta{grid-template-columns:minmax(6rem,auto) minmax(0,1fr)}
-  .order-next,.work-section{scroll-margin-top:calc(var(--admin-header-height) + 1rem)}
-  .work-section summary{cursor:pointer;font-weight:700;padding:.55rem 0;border-bottom:1px solid var(--line)}
-  .work-section dd{margin:0 0 .55rem;overflow-wrap:anywhere;white-space:pre-wrap}
-  .task-list{display:grid;gap:.5rem}
-  .task-edit{padding:1rem;background:#f8faf7;min-width:0}
-  .task-edit legend{padding-inline:.35rem}
-  .task-list summary{display:list-item}
-  .task-list summary span{float:right;color:var(--muted);font-size:.85rem;font-weight:400}
-  .task-edit button,.reply button,.actions button{cursor:pointer}
-  .actions{display:flex;gap:.5rem;flex-wrap:wrap}.actions:empty{display:none}
-  button{padding:.45rem .75rem;border:1px solid var(--yotion-green);border-radius:6px;color:white;background:var(--yotion-green);font:400 15px var(--yotion-font)}
-  button:hover{filter:brightness(.93)}
-  .task-edit,.reply{display:grid;gap:.4rem;margin:.65rem 0}.task-edit{border:1px solid var(--yotion-line);border-radius:6px}
-  .task-edit{scroll-margin-top:calc(var(--admin-header-height) + 1rem)}
-  .task-edit legend{font-weight:700}.task-edit button,.reply button{justify-self:start;margin-top:.25rem}
-  select,input,textarea{min-width:0;width:100%;border:1px solid #8ba295;border-radius:5px;padding:.45rem;color:var(--yotion-ink);background:#fff}
-  textarea{min-height:5rem;resize:vertical}.reply label,.task-edit label{font-size:.9rem}
-  .order-messages{list-style:none;padding:0}.order-messages li{border-bottom:1px solid var(--yotion-line);padding:.55rem 0}.order-messages time{display:block;font-size:.85rem;color:var(--yotion-muted)}.order-messages p{white-space:pre-wrap;overflow-wrap:anywhere}
+ .order-sections{display:grid;gap:16px;align-content:start;min-width:0}
+ .order-sections .work-section{scroll-margin-top:calc(var(--admin-header-height) + 16px)}
+ .order-sections .section-intro{color:var(--muted);font-size:13px;margin:0 0 16px}
+ .order-sections .brief-grid dd{white-space:pre-wrap;font-weight:500}
+ .order-sections .task-list{display:grid;gap:10px}
+ .order-sections .task-list details{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+ .order-sections .task-list summary{cursor:pointer;font-size:14px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+ .order-sections .task-list summary svg{width:17px;height:17px;flex:none;color:var(--brand)}
+ .order-sections .task-list summary span{margin-left:auto;font-size:12px;font-weight:500;color:var(--muted);background:#edf1ee;padding:4px 8px;border-radius:20px}
+ .order-sections .task-edit,.order-sections .reply{display:grid;gap:8px;margin:12px 0 0;min-width:0}
+ .order-sections .task-edit{padding:14px;border:0;background:#f7f8f9;border-radius:8px;scroll-margin-top:calc(var(--admin-header-height) + 16px)}
+ .order-sections .task-edit legend{font-size:13px;font-weight:500;padding:0 4px}
+ .order-sections :is(select,input:not([type=hidden]),textarea){min-width:0;width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--ink);background:white;font:400 14px var(--yotion-font)}
+ .order-sections textarea{min-height:100px;resize:vertical}
+ .order-sections label{font-size:13px;font-weight:500;color:var(--ink)}
+ .order-sections button{border:0;border-radius:9px;background:var(--brand);color:white;padding:10px 16px;font:600 13px var(--yotion-font);cursor:pointer;justify-self:start}
+ .order-sections button:hover{filter:brightness(.95)}
+ .order-sections .actions{display:flex;gap:8px;flex-wrap:wrap}.order-sections .actions:empty{display:none}
+ .order-sections .order-messages{list-style:none;padding:0}.order-sections .order-messages li{border-bottom:1px solid var(--line);padding:12px 0}.order-sections .order-messages time{display:block;font-size:12px;color:var(--muted)}.order-sections .order-messages p{white-space:pre-wrap;overflow-wrap:anywhere}
+ .order-sections .email-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.order-sections .email-row svg{width:18px;height:18px;color:var(--muted);flex:none}.order-sections .email-row strong{flex:1;font-size:13px;font-weight:500}.order-sections .email-row small{color:var(--muted)}.order-sections .email-row.sent svg{color:var(--brand)}
 `;
 
 const displayDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London" });
@@ -114,11 +112,10 @@ export async function GET(request: NextRequest) {
     const adminStatusUnknown=Boolean(adminEmailError);
     const details = (order.details ?? {}) as Record<string, unknown>;
     const summary = briefSections.map(section => {
-      const items = section.fields.filter(field => details[field.key]).map(field =>
-        `<dt>${field.label}</dt><dd>${esc(details[field.key])}</dd>`).join("");
+      const items = section.fields.filter(field => details[field.key]).map(field => [field.label,details[field.key]]);
       const domain = section.id === "branding" && details.domain_status
-        ? `<dt>Domain plans</dt><dd>${esc(domainLabels[String(details.domain_status)] ?? details.domain_status)}</dd>` : "";
-      return items || domain ? `<details><summary>${section.title}</summary><dl>${items}${domain}</dl></details>` : "";
+        ? [["Domain plans",domainLabels[String(details.domain_status)] ?? details.domain_status]] : [];
+      return items.length || domain.length ? `<section class="panel"><h2>${esc(section.title)}</h2>${overviewFacts([...items,...domain])}</section>` : "";
     }).join("");
     const itinerary = submitted ? await readItinerary(null, String(order.order_reference)) : null;
     const tasks = itinerary ? itineraryTasks(itinerary.tasks, order.progress_status) : [];
@@ -130,7 +127,7 @@ export async function GET(request: NextRequest) {
     const controls = itinerary ? `<div class="task-list">
       ${tasks.map(task => {
         const id = `${esc(reference)}-${task.task}`;
-        return `<details${task === next ? " open" : ""}><summary>${esc(task.title)} <span>${esc(taskStatus[task.status])}</span></summary>
+        return `<details${task === next ? " open" : ""}><summary>${adminIcon(task.status==="complete"?"check":"circle")}${esc(task.title)} <span>${esc(taskStatus[task.status])}</span></summary>
           <form method="post"><input type="hidden" name="reference" value="${esc(reference)}"><input type="hidden" name="task" value="${task.task}">
           <fieldset class="task-edit" id="task-${task.task}"><legend>${task.title}</legend>
           <label for="status-${id}">Status</label><select id="status-${id}" name="status">
@@ -202,7 +199,7 @@ export async function GET(request: NextRequest) {
         ${overviewMetrics([{icon:"brief",label:"Website status",value:website?.status==="published"?"Published":website?"Draft":"Pending",detail:website?.config?"Configuration initialised":"Configuration pending"},{icon:"check",label:"Readiness",value:Math.round(milestones.filter(t=>t.done).length/milestones.length*100)+"%",detail:milestones.filter(t=>t.done).length+" of "+milestones.length+" milestones"},{icon:"clock",label:"Order age",value:ageLabel(selected.placedAt),detail:"Placed "+selected.when}])}
         ${overviewNextAction(next?next.title:selected.submitted?(website?"Launch tasks complete":"Create website draft"):"Awaiting website details",next?.note||(!selected.submitted?"The customer needs to complete their website setup form before website preparation can begin.":website?"Review website content and launch readiness.":"Create a private website draft using the supplied customer details."),next?`<a class="button" href="${esc(workspaceUrl(selected.reference,"tasks","#task-"+next.task))}">Open task ${adminIcon("chevron")}</a>`:selected.submitted&&!website?`<a class="button" href="${esc(workspaceUrl(selected.reference,"website"))}">Manage website draft</a>`:`<a class="button" href="${esc(workspaceUrl(selected.reference,selected.submitted?"tasks":"brief"))}">${selected.submitted?"Review launch tasks":"View customer brief"}</a>`)}
         <div class="grid"><div class="overview-main"><section class="panel"><h2>Order at a glance</h2>${overviewFacts([["Plan",selected.plan],["Paid",selected.amount],["Placed",selected.when],["Email",selected.contactEmail],["Teaching area",selected.location],["Reference",selected.reference]])}</section><section class="panel"><h2>Customer brief</h2><p class="muted">${selected.submitted?"Website details received. Review the supplied information before preparing the website.":"Awaiting submission of website details."}</p><a href="${esc(workspaceUrl(selected.reference,"brief"))}">View customer brief</a></section></div><aside class="overview-main">${overviewReadiness("Website readiness",milestones.map((t,i)=>({...t,url:workspaceUrl(selected.reference,i===0?"overview":i===1?"brief":"website")})),`<p><a href="${esc(workspaceUrl(selected.reference,"tasks"))}">Review launch tasks</a></p>`)}</aside></div></div>`,
-      brief: `<section class="panel work-section"><h2>Website brief</h2>${selected.summary || "<p class=muted>Website details will appear here once supplied by the customer.</p>"}</section>`,
+      brief: `<section class="panel work-section"><h2>Customer brief</h2><p class="section-intro">${selected.submitted?"Review the information supplied by the customer.":"The customer has not yet submitted their website details."}</p></section>${selected.summary || "<section class=panel><p class=muted>Website details will appear here once supplied by the customer.</p></section>"}`,
       tasks: `<section class="panel work-section"><h2>Launch tasks</h2>${selected.controls || "<p class=muted>Launch tasks are available after the customer submits their website details.</p>"}</section>`,
       messages: `<section class="panel work-section"><h2>Messages</h2>${selected.reply ? messages + selected.reply : "<p class=muted>Messaging opens after the customer submits their website details.</p>"}</section>`,
       email: `<section class="panel work-section"><h2>Email delivery</h2><dl class="meta">
@@ -211,7 +208,7 @@ export async function GET(request: NextRequest) {
         <dt>Administrator order notification</dt><dd>${selected.adminStatusUnknown ? "Status unavailable" : selected.adminOrderSent ? "Sent" : "Not sent"}</dd>
         <dt>Administrator submission notification</dt><dd>${selected.adminStatusUnknown ? "Status unavailable" : selected.adminSubmissionSent ? "Sent" : selected.submitted ? "Not sent" : "Waiting for website details"}</dd></dl>${selected.retries}</section>`,
     };
-    const body = `${message ? `<p class="queue-notice" role="status">${message}</p>` : ""}${content[active]}`;
+    const body = `${message ? `<p class="queue-notice" role="status">${message}</p>` : ""}${active==="overview"?content[active]:`<div class="order-sections">${content[active]}</div>`}`;
     return htmlResponse(customerWorkspaceShell({
       id: selected.reference,
       school: selected.schoolName,
