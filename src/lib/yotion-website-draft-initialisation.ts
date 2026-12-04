@@ -1,3 +1,4 @@
+import {standardWebsiteFaq,FAQ_HEADING} from "./yotion-website-faq";
 import {starterWebsiteConfig,BRAND_COLOURS,socialProfileUrl,type WebsiteConfig,type BrandColour} from "./yotion-website-config";
 import type {WebsitePreparationInput} from "./yotion-website-preparation-input";
 
@@ -38,5 +39,6 @@ export function initialiseWebsiteDraft(input:WebsitePreparationInput):InitialWeb
  if(facebook||instagram)config.contact.socials={...(facebook?{facebook}:{}),...(instagram?{instagram}:{})};
  if(!email)reviewItems.push("Confirm public enquiry email before publication.");
  config.reviews.items=input.reviews.map((r,i)=>({id:"customer-review-"+(i+1),quote:r.text,attribution:r.reviewerName,passDate:r.passedYear+"-"+String(r.passedMonth).padStart(2,"0")}));
+ config.faq={heading:FAQ_HEADING,items:standardWebsiteFaq(input)};
  return {config,reviewItems};
 }
