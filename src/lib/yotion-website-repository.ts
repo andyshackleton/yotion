@@ -1,3 +1,6 @@
+import {initialiseWebsiteDraft} from "./yotion-website-draft-initialisation";
+import {paidOrderPreparationInput} from "./yotion-website-preparation-input";
+import {isWebsiteConfig} from "./yotion-website-config";
 import {importOrderMedia} from "./yotion-order-media-import";
 import "server-only";
 import {db} from "./yotion-db";
@@ -21,6 +24,16 @@ export async function createOrderWebsite(reference:string):Promise<string>{
  const {data,error}=await db().rpc("yotion_admin_create_order_website",{p_order_reference:reference});
  if(error)throw error;
  if(typeof data!=="string")throw Error("Website creation returned no identity");
+ const website=await getWebsite(data);
+ if(!website)throw Error("Website unavailable after creation");
+ if(website.config==null){
+  const orders=await db().rpc("yotion_admin_paid_orders");
+  if(orders.error||!Array.isArray(orders.data))throw Error("Customer brief unavailable");
+  const order=orders.data.find((row:{order_reference:string})=>row.order_reference===reference);
+  if(!order||!order.details)throw Error("Customer brief unavailable");
+  const {config}=initialiseWebsiteDraft(paidOrderPreparationInput(order.details));
+  if(!await saveWebsite(data,config))throw Error("Draft configuration could not be saved");
+ }else if(!isWebsiteConfig(website.config))throw Error("Existing website configuration requires review");
  await importOrderMedia(data);
  return data;
 }
