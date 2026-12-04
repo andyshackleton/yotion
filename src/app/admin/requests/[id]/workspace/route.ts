@@ -49,5 +49,5 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
      </section>
    </aside></div></div>`;
  const styles=overviewStyles;
- return new NextResponse(customerWorkspaceShell({id,school,active:"overview",navigation:websiteBase?websiteWorkspaceNavigation(String(demo.data.id),id):{section:"demos",back:"/admin/demo-requests",items:[["overview","Overview",base+"/workspace"],["delivery","Request and delivery",base]]},status:status.replace(/_/g," "),body,styles}),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Frame-Options":"DENY"}});
+ return new NextResponse(customerWorkspaceShell({id,school,active:"overview",navigation:websiteWorkspaceNavigation(websiteBase?String(demo.data.id):null,id),status:status.replace(/_/g," "),body,styles}),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Frame-Options":"DENY"}});
 }
