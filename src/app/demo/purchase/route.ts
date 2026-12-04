@@ -22,6 +22,7 @@ export async function POST(request:Request){
  try{
   const record=await lookupToken(token);
   if(!record||typeof record.id!=="string")return fail("Your private progress link is no longer available.",403);
+  if(!live&&record.id!==process.env.YOTION_DEMO_TEST_REQUEST_ID)return fail("Test checkout is not available for this demonstration.",403);
   if(!["ready","sent","approved"].includes(record.status))return fail("This demonstration is not available for purchase.",409);
   const {data,error}=await db().rpc("yotion_create_demo_conversion_intent",{p_request_id:record.id,p_plan:plan,p_live_mode:live});
   if(error||typeof data!=="string")return fail("Unable to prepare checkout. Please contact Yotion.",409);
