@@ -1,3 +1,4 @@
+import {customerContent} from "../../lib/yotion-illustrative-content";
 import {resolveMediaMetadata} from "../../lib/yotion-media-metadata";
 import {headers} from "next/headers";
 import {notFound} from "next/navigation";
@@ -21,7 +22,7 @@ export default async function Page(){
  fallback.lessons.intro=String(website.lesson_details||fallback.lessons.intro);
  fallback.teachingAreas.areas=String(website.teaching_areas||"").split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
  const config:WebsiteConfig=isWebsiteConfig(website.config)?website.config:fallback;
- const resolvedConfig=await resolveMediaMetadata(config,String(website.id));
+ const resolvedConfig=await resolveMediaMetadata(customerContent(config,false),String(website.id));
  const safeConfig:WebsiteConfig={...resolvedConfig,contact:{...config.contact,email:""},assistant:{...config.assistant,enabled:false,knowledge:[],unansweredQuestions:undefined}};
  return <><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" precedence="school-fonts"/><DrivingSchoolTemplate config={safeConfig} form={<SchoolEnquiryForm live/>}/></>;
 }
