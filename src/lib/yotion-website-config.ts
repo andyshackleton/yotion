@@ -9,12 +9,13 @@ export type WebsiteStatus = "draft"|"published";
 export interface WebsiteConfig {
  version: 1;
  seo?: {title?:string;description?:string};
+ footer?: {description:string};
  branding: {schoolName:string;colour:BrandColour;customColourHex?:string;logoUrl?:string;};
  hero: {eyebrow:string;headline:string;customIntro?:boolean;assistantCtaLabel?:string;headlineAccent?:string;description:string;primaryCtaLabel:string;primaryCtaTarget:"#enquire";imageUrl?:string;imageAlt?:string;imageCaption?:string;};
- lessons: {cardLayout?:boolean;heading:string;intro:string;items:Array<{id:string;title:string;description:string;price?:string}>;};
+ lessons: {cardLayout?:boolean;heading:string;intro:string;items:Array<{id:string;title:string;description:string;price?:string;priceNote?:string}>;};
  instructor: {heading:string;name?:string;biography:string;photoUrl?:string;photoAlt?:string;photoCaption?:string;profileNoteHeading?:string;profileNote?:string;};
  teachingAreas: {heading:string;areas:string[];schedule?:string;workingHours?:WeeklyWorkingHours|null;scheduleIntro?:string;scheduleIntroSource?:string;waitingListWelcome?:boolean;};
- reviews: {heading:string;items:Array<{id:string;quote:string;attribution:string;theme?:string;milestone?:string;passDate?:string}>;};
+ reviews: {heading:string;items:Array<{id:string;quote:string;attribution:string;theme?:string;milestone?:string;passDate?:string;illustrative?:boolean}>;};
  faq: {heading:string;items:Array<{id:string;question:string;answer:string}>;};
  contact: {heading:string;description:string;email:string;responseTime?:string;phone?:string;whatsapp?:string;socials?:{facebook?:string;instagram?:string;youtube?:string;tiktok?:string;x?:string};};
  assistant: {enabled:boolean;welcomeMessage?:string;knowledge?:Array<{id:string;topic:string;question:string;answer:string;approved:boolean}>;fallbackMessage?:string;unansweredQuestions?:string[];};
@@ -40,6 +41,7 @@ export function isWebsiteConfig(value:unknown):value is WebsiteConfig {
  if(!value||typeof value!=="object")return false;
  const v=value as Partial<WebsiteConfig>;
  return v.version===1&&!!v.branding&&typeof v.branding.schoolName==="string"&&BRAND_COLOURS.includes(v.branding.colour)&&!!v.hero&&typeof v.hero.headline==="string"&&!!v.lessons&&Array.isArray(v.lessons.items)&&!!v.instructor&&!!v.teachingAreas&&Array.isArray(v.teachingAreas.areas)&&!!v.reviews&&Array.isArray(v.reviews.items)&&!!v.faq&&Array.isArray(v.faq.items)&&!!v.contact&&typeof v.contact.email==="string"&&!!v.assistant&&
+ (v.footer===undefined||(!!v.footer&&typeof v.footer.description==="string"&&v.footer.description.length<=120))&&
  (v.branding.customColourHex===undefined||(typeof v.branding.customColourHex==="string"&&/^#[0-9a-f]{6}$/i.test(v.branding.customColourHex)))&&
  (v.teachingAreas.workingHours==null||isWeeklyWorkingHours(v.teachingAreas.workingHours))&&
  (v.teachingAreas.scheduleIntro===undefined||typeof v.teachingAreas.scheduleIntro==="string")&&
