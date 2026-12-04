@@ -7,8 +7,8 @@ export function overviewMetrics(items:{icon:Icon;label:string;value:string;detai
 export function overviewNextAction(title:string,description:string,actionHtml:string){
  return '<section class="next-work"><div><p>Next action</p><h2>'+esc(title)+'</h2><p>'+esc(description)+'</p></div>'+actionHtml+'</section>';
 }
-export function overviewFacts(facts:ReadonlyArray<readonly [unknown,unknown]>){
- return '<dl class="brief-grid">'+facts.filter(([,value])=>value).map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join("")+'</dl>';
+export function overviewFacts(facts:ReadonlyArray<readonly unknown[]>){
+ return '<dl class="brief-grid">'+facts.filter(fact=>fact.length>=2&&fact[1]!==null&&fact[1]!==undefined&&fact[1]!=="").map(fact=>'<div><dt>'+esc(fact[0])+'</dt><dd>'+esc(fact[1])+'</dd></div>').join("")+'</dl>';
 }
 export function overviewReadiness(title:string,items:{label:string;done:boolean;url:string}[],footerHtml=""){
  const completed=items.filter(t=>t.done).length;
