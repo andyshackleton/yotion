@@ -17,7 +17,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   const {data,error}=await db().rpc("yotion_admin_get_demo_request",{p_id:id});
   if(error)throw error;
   const record=data?.request;
-  if(!record||record.status!=="ready")return redirect(request,id,"notready");
+  if(!record||!["received","reviewing","preparing","ready"].includes(record.status))return redirect(request,id,"notready");
   const review=await db().rpc("yotion_admin_get_demo_review",{p_request_id:id});
   if(review.error||review.data?.approved!==true)return redirect(request,id,"notready");
   const email=String(record.email||"").trim();
@@ -26,6 +26,8 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   if(!parseDemoLink(raw))return redirect(request,id,"invalid");
   const destination=previewDemoLink(raw);
   if(!destination)return redirect(request,id,"invalid");
+  const prepared=await db().rpc("yotion_prepare_approved_demo_delivery",{p_request_id:id});
+  if(prepared.error||prepared.data!==true)return redirect(request,id,"notready");
   // Do not send links to unimplemented demonstrations.
   const probe=await fetch(destination,{method:"GET",redirect:"manual",cache:"no-store",signal:AbortSignal.timeout(8000)});
   if(!probe.ok||!(probe.headers.get("content-type")||"").includes("text/html"))return redirect(request,id,"unavailable");
