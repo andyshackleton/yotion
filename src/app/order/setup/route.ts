@@ -182,6 +182,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const interactive=request.headers.get("x-yotion-setup")==="1";
+  const feedback=(message:string,status:number)=>Response.json({message},{status,headers:{"Cache-Control":"no-store"}});
+  const success=(url:string)=>Response.json({url},{headers:{"Cache-Control":"no-store"}});
   if (!isSameOriginPost(request)) return new Response("Forbidden", { status: 403 });
   if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) {
     return new Response("Unsupported form format", { status: 415 });
@@ -244,14 +247,15 @@ export async function POST(request: NextRequest) {
   const validDomainChoice = domains.some(([value]) => value === values.domain_status);
   try {
     const order = await readSetup(token);
-    if (!order) return unavailable();
-    if (order.submitted_at) return action === "submit" ? notifySubmission(token) : redirect(setupPath(token));
+    if (!order) return interactive?feedback("Your setup link is unavailable. Please reopen your private order link.",404):unavailable();
+    if (order.submitted_at) return interactive?success(setupPath(token)):action === "submit" ? notifySubmission(token) : redirect(setupPath(token));
     const invalid = invalidStructured || (action === "submit" && !validateCustomerFacts(facts)) || briefFields.some(field => values[field.key].length > field.max) ||
       (Boolean(values.domain_status) && !validDomainChoice) ||
       (action === "submit" && (!validDomainChoice ||
         (Boolean(values.public_email) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.public_email)) ||
         briefFields.some(field => field.required && !values[field.key]) ||
         (values.domain_status === "owned" && !values.domain)));
+    if(invalid&&interactive)return feedback("Some details could not be validated. Check your answers before trying again. Your information is still in the form.",400);
     if (invalid && form.has("customerFacts")) return new Response("Please return to the form and check the required details.", {status:400, headers:{"Cache-Control":"no-store"}});
     if (invalid) {
       const first = briefSections.find(section =>
@@ -266,9 +270,10 @@ export async function POST(request: NextRequest) {
     const { error } = await db().rpc("yotion_save_order_setup", {
       p_token: token, p_details: {...order.details, ...values, customerFacts: facts, location: typeof facts === "object" && facts !== null && "location" in facts && typeof facts.location === "string" ? facts.location : ""}, p_submit: action === "submit",
     });
-    if (error) return formPage(token, order.order_reference, values, "We couldn’t save your details. Please try again.", 503);
+    if (error) return interactive?feedback("We couldn’t save your details. Your answers are still here. Please try again.",503):formPage(token, order.order_reference, values, "We couldn’t save your details. Please try again.", 503);
+    if(interactive){if(action==="submit"){await notifySubmission(token);return success(setupPath(token));}return success(setupPath(token)+"&saved=1&step="+encodeURIComponent(form.get("step")??""));}
     return action === "submit" ? notifySubmission(token) : redirect(setupPath(token) + "&saved=1&step=" + encodeURIComponent(form.get("step") ?? ""));
   } catch {
-    return temporarilyUnavailable();
+    return interactive?feedback("We couldn’t confirm your changes. Your answers are still here. Please try again.",503):temporarilyUnavailable();
   }
 }
