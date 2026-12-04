@@ -1,13 +1,16 @@
 import type {WebsiteConfig} from "./yotion-website-config";
 export type KnowledgeEntry={question:string;answer:string;href:string;source:string};
+const questionKey=(s:string)=>s.toLowerCase().replace(/[’\x27]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
 export function websiteKnowledge(c:WebsiteConfig):KnowledgeEntry[]{
- return [
-  ...(c.assistant.knowledge||[]).filter(x=>x.approved).map(x=>({question:x.question,answer:x.answer,href:"",source:"Approved knowledge: "+x.topic})),
-  ...c.faq.items.map(x=>({question:x.question,answer:x.answer,href:"#questions",source:"Website FAQ"})),
+ const entries:KnowledgeEntry[]=[
+  ...c.faq.items.filter(x=>x.question.trim()&&x.answer.trim()).map(x=>({question:x.question,answer:x.answer,href:"#questions",source:"Website FAQ"})),
+  ...(c.assistant.knowledge||[]).filter(x=>x.approved&&x.question.trim()&&x.answer.trim()).map(x=>({question:x.question,answer:x.answer,href:"",source:"Approved knowledge: "+x.topic})),
   {question:"What lessons do you offer?",answer:c.lessons.items.map(x=>x.title+(x.price?" — "+x.price:"")+(x.description?". "+x.description:"")).join(" ")||c.lessons.intro,href:"#lessons",source:"Website lessons"},
   {question:"Where do you teach?",answer:c.teachingAreas.areas.join(", ")||"Please contact the instructor to confirm teaching areas.",href:"#lessons",source:"Website teaching areas"},
-  {question:"How do I enquire?",answer:"Use the contact form on this page. During this demonstration, it shows a confirmation rather than sending your details.",href:"#enquire",source:"Website contact"}
+  {question:"How do I enquire?",answer:"Use the contact form on this page. Share your area, experience and preferred lesson times.",href:"#enquire",source:"Website contact"}
  ];
+ const seen=new Set<string>();
+ return entries.filter(e=>{const key=questionKey(e.question);if(!key||!e.answer.trim()||seen.has(key))return false;seen.add(key);return true;});
 }
 /** Pure and browser-safe: serialized into the customer and admin pages. */
 export function matchKnowledge(query:string,entries:KnowledgeEntry[]):{entry:KnowledgeEntry|null;reason:string}{
