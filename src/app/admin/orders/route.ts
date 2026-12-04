@@ -89,6 +89,10 @@ export async function GET(request: NextRequest) {
     ? "Email retry processed. Check the email status below." : result === "failed" ? "The update did not complete. Please try again." : "";
   const isTest = (order: Record<string, unknown>) => String(order.stripe_session_id).startsWith("cs_test_");
   const viewTest = request.nextUrl.searchParams.get("view") === "test";
+  const reconciliation=await db().rpc("yotion_admin_conversion_failures");
+  const failures=Array.isArray(reconciliation.data)?reconciliation.data.filter((f:Record<string,unknown>)=>f.live_mode===!viewTest):[];
+  const reconciliationPanel=reconciliation.error?'<section class="queue-panel"><h2>Payment reconciliation unavailable</h2><p>Check Stripe webhook delivery before processing orders.</p></section>':failures.length?`<section class="queue-panel"><h2>Payments requiring reconciliation (${failures.length})</h2><p>Stripe has reported paid conversions that could not be associated with a demonstration. Investigate before creating another order or requesting payment again.</p><div class="table-scroll"><table><thead><tr><th>Checkout session</th><th>Plan</th><th>Paid</th><th>Failure</th><th>Attempts</th></tr></thead><tbody>${failures.map((f:Record<string,unknown>)=>`<tr><td style="overflow-wrap:anywhere">${esc(f.stripe_session_id)}</td><td>${esc(orderPlan(String(f.plan)))}</td><td>${money(Number(f.amount_paid))}</td><td>${esc(f.failure_reason)}</td><td>${esc(f.attempts)}</td></tr>`).join("")}</tbody></table></div><p><a href="https://dashboard.stripe.com/${viewTest?"test/":""}payments">Open Stripe payments</a></p></section>`:"";
+
   const expanded = request.nextUrl.searchParams.get("order");
   const overview = request.nextUrl.searchParams.get("overview");
   const query = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 100);
@@ -273,6 +277,7 @@ export async function GET(request: NextRequest) {
     </form><nav class="queue-filters" aria-label="Filter orders">${filters.map(item =>
       `<a href="${esc(queueUrl(item.key))}" class="queue-filter${item.key === filter ? " selected" : ""}"${item.key === filter ? ' aria-current="true"' : ""}>${item.label}</a>`).join("")}</nav></div>
     ${message ? `<p class="queue-notice" role="status">${message}</p>` : ""}
+    ${reconciliationPanel}
     ${rowHtml ? `<div class="table-scroll"><table class="orders-table" aria-label="${viewTest ? "Test orders" : "Customer orders"}">
       <thead><tr><th scope="col">Driving school</th><th scope="col">Plan</th><th scope="col" class="amount">Paid</th><th scope="col">Status</th><th scope="col">Age</th><th scope="col" class="row-action">Actions</th></tr></thead>
       <tbody>${rowHtml}</tbody></table></div>` :
