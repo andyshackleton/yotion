@@ -1,3 +1,4 @@
+import {demoPreparationInput} from "../../../../../lib/yotion-website-preparation-input";
 import {overviewMetrics,overviewNextAction,overviewFacts,overviewReadiness,overviewStyles} from "../../../../../lib/yotion-admin-overview";
 import {ageLabel} from "../../../../../lib/yotion-admin-queue-overview";
 import {NextRequest,NextResponse} from "next/server";
@@ -25,8 +26,10 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
  const next=!demo.data ? {title:"Create the website draft",description:"Create a private draft using the customer information already supplied.",link:base+"/workspace",label:"Create website draft"} :
    !published ? {title:"Review and prepare the website",description:"Check the lessons, instructor details and contact routes before publishing.",link:websiteBase+"/website",label:"Open website editor"} :
    {title:"Send the private demo link",description:"Review the published demo and deliver it to the customer.",link:base,label:"Manage demonstration delivery"};
- const facts=[["Contact",record.name],["Email",record.email],["Teaching area",record.postcode],
-   ["Existing website",record.current_website||record.website],["Preferred colour",record.brand_colour||record.preferred_brand_colour||cfg?.branding.colour]];
+ const brief=demoPreparationInput(record);
+ const structured=record.preparation_facts?.version===1;
+ const facts=[["Contact",record.name],["Email",record.email],["Business postcode",record.postcode],["Instructor",brief.instructor.name],["Town or city",brief.location],["Teaching areas",brief.lessons.areas],["Transmission",brief.lessons.transmission],["Manual hourly price",brief.lessons.manualHourlyPrice?"£"+brief.lessons.manualHourlyPrice:""],["Automatic hourly price",brief.lessons.automaticHourlyPrice?"£"+brief.lessons.automaticHourlyPrice:""],["Pricing notes",brief.lessons.notes],
+   ["Existing website",record.current_website||record.website],["Preferred colour",brief.branding.preferredColour||cfg?.branding.colour]];
  const readiness=[{label:"Customer request received",done:true,url:base+"/workspace"},{label:"Website draft created",done:!!websiteBase,url:websiteBase?websiteBase+"/website":base+"/workspace"},{label:"Website configuration initialised",done:!!cfg,url:websiteBase?websiteBase+"/website":base+"/workspace"},{label:"Demonstration approved for delivery",done:published,url:base},{label:"Demonstration delivered",done:status==="sent"||status==="converted"||status==="activated"||events.some(e=>e.status==="sent"),url:base}];
  const completed=readiness.filter(t=>t.done).length;
  const percent=Math.round(completed/readiness.length*100);
@@ -35,6 +38,7 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
    ${isClosed?"":overviewNextAction(next.title,next.description,!demo.data?`<form method="post" action="${base}/demo"><input type="hidden" name="action" value="create"><input type="hidden" name="automatic" value="1"><button class="button" type="submit">Create website draft</button></form>`:`<a class="button" href="${next.link}">${next.label}</a>`)}
    <div class="grid"><div class="overview-main">
      <section class="panel"><h2>Request brief</h2>
+       ${structured?'<p class="muted">Structured customer information</p>':'<p role="status">Legacy request — confirm missing business facts before preparation.</p>'}
        ${overviewFacts(facts)}
        ${record.notes ? `<div class="notes"><h3>Customer notes</h3><p>${esc(record.notes)}</p></div>` : ""}
        <a href="${base}">Manage request details</a>
