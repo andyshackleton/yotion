@@ -120,6 +120,7 @@ export async function GET(request: NextRequest) {
         ${milestone("Payment confirmed", itinerary.paid_at)}
         ${milestone("Website details submitted", itinerary.submitted_at)}
         ${rows}</ol></section>
+      <section class="card"><h2>Your photographs</h2><p>Add or manage photographs of you and your instructor car without changing your submitted website details.</p><a class="button customer-button" href="/order/setup/photographs?key=${encodeURIComponent(token)}">Add or manage photographs</a></section>
       <div class="updates">
         <details class="card"><summary>${customerIcon("clock")} Task updates <span class="subtle">(${itinerary.updates.length})</span></summary>
           ${updates ? `<ol class="activity">${updates}</ol>` : "<p>No task updates yet. Dates and status changes will appear here.</p>"}</details>
