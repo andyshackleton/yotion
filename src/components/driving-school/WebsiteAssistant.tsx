@@ -12,10 +12,12 @@ export function WebsiteAssistant({config,open,onClose}:{config:WebsiteConfig;ope
  const ask=(raw:string)=>{
  const q=raw.trim();if(!q)return;
  const entries=websiteKnowledge(config);
- const mapped=q===suggestions[0]?"What lessons do you offer?":q===suggestions[2]?"I'm nervous. Can I take things slowly?":q;
+ const preferred=q===suggestions[0]?"How much do driving lessons cost?":q===suggestions[1]?"Which areas do you cover?":q===suggestions[2]?"I'm nervous about learning to drive. Can you help?":q===suggestions[3]?"Do you offer evening or weekend lessons?":q;
+ const legacy=q===suggestions[0]?"What lessons do you offer?":q===suggestions[2]?"I'm nervous. Can I take things slowly?":q;
+ const mapped=matchKnowledge(preferred,entries).entry?preferred:legacy;
  const result=matchKnowledge(mapped,entries);
  const schedule=config.teachingAreas.scheduleIntro||config.teachingAreas.schedule;
- const answer=q===suggestions[3]?(schedule?schedule+" These are typical teaching times, not confirmed available slots.":"Please contact the instructor to discuss suitable lesson times."):result.entry?.answer||config.assistant.fallbackMessage||"Please contact the instructor to confirm.";
+ const answer=result.entry?.answer||(q===suggestions[3]?(schedule?schedule+" These are typical teaching times, not confirmed available slots.":"Please contact the instructor to discuss suitable lesson times."):config.assistant.fallbackMessage||"Please contact the instructor to confirm.");
  setMessages(m=>[...m,{question:q,answer}]);setQuestion("");
  };
  useEffect(()=>{const log=dialog.current?.querySelector(".chat-log");if(log)log.scrollTop=log.scrollHeight},[messages]);
