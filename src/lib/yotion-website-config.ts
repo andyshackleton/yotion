@@ -15,7 +15,7 @@ export interface WebsiteConfig {
  lessons: {cardLayout?:boolean;heading:string;intro:string;items:Array<{id:string;title:string;description:string;price?:string;priceNote?:string}>;};
  instructor: {heading:string;name?:string;biography:string;photoUrl?:string;photoAlt?:string;photoCaption?:string;profileNoteHeading?:string;profileNote?:string;};
  teachingAreas: {heading:string;areas:string[];schedule?:string;workingHours?:WeeklyWorkingHours|null;scheduleIntro?:string;scheduleIntroSource?:string;waitingListWelcome?:boolean;};
- reviews: {heading:string;items:Array<{id:string;quote:string;attribution:string;theme?:string;milestone?:string;passDate?:string;illustrative?:boolean}>;};
+ reviews: {heading:string;items:Array<{id:string;quote:string;attribution:string;theme?:string;milestone?:string;passDate?:string;illustrative?:boolean;permissionConfirmed?:boolean}>;};
  faq: {heading:string;items:Array<{id:string;question:string;answer:string}>;};
  contact: {heading:string;description:string;email:string;responseTime?:string;phone?:string;whatsapp?:string;socials?:{facebook?:string;instagram?:string;youtube?:string;tiktok?:string;x?:string};};
  assistant: {enabled:boolean;welcomeMessage?:string;knowledge?:Array<{id:string;topic:string;question:string;answer:string;approved:boolean}>;fallbackMessage?:string;unansweredQuestions?:string[];};
