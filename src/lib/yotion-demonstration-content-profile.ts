@@ -1,3 +1,4 @@
+import {standardWebsiteFaq,FAQ_HEADING} from "./yotion-website-faq";
 import {workingDays,type WeeklyWorkingHours} from "./yotion-customer-facts";
 import {initialiseWebsiteDraft,type InitialWebsiteDraft} from "./yotion-website-draft-initialisation";
 import type {WebsitePreparationInput} from "./yotion-website-preparation-input";
@@ -41,6 +42,9 @@ export function initialiseDemonstration(input:WebsitePreparationInput):InitialWe
   config.teachingAreas.workingHours=illustrativeWorkingWeek();
   config.teachingAreas.workingHoursIllustrative=true;
  }
+ config.faq={heading:FAQ_HEADING,items:standardWebsiteFaq(input,{demo:true,illustrativeHours:config.teachingAreas.workingHoursIllustrative})};
+ config.assistant.enabled=true;
+ config.assistant.welcomeMessage="Hi, I’m the "+input.schoolName+" demonstration assistant. Ask about lesson prices, teaching areas or getting started. Example teaching hours are not confirmed availability, and I cannot book lessons.";
  config.contact.heading="Let's see what\ncould work for you.";
  config.contact.description="Share your area, experience and preferred lesson times so your instructor can discuss the next steps with you.";
  config.footer={description:"A clear plan. Your own pace. Your road to independence."};
