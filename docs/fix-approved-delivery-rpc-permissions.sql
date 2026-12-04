@@ -1,0 +1,1 @@
+alter function public.yotion_prepare_approved_demo_delivery(uuid) security definer; revoke all on function public.yotion_prepare_approved_demo_delivery(uuid) from public,anon,authenticated; grant execute on function public.yotion_prepare_approved_demo_delivery(uuid) to service_role;
