@@ -1,4 +1,5 @@
 import "server-only";
+import {completeConvertedCustomerContent} from "./yotion-converted-customer-content";
 import {createHash} from "node:crypto";
 import {db} from "./yotion-db";
 import {getWebsite} from "./yotion-website-repository";
@@ -27,7 +28,7 @@ export async function loadCustomerReconciliation(id:string){
  if(!record(request)||!record(request.preparation_facts)||request.preparation_facts.version!==1||!order?.submitted_at||!record(order.details))return null;
  const original=demoPreparationInput(request),input=paidOrderPreparationInput(order.details);
  if(!original.schoolName||!original.lessons.transmission||!input.schoolName||!input.lessons.transmission)return null;
- const proposal=proposeNormalisedCustomerReconciliation(website.config,input,original);
+ const proposal=completeConvertedCustomerContent(proposeNormalisedCustomerReconciliation(website.config,input,original),input,original);
  const expected={p_website_id:id,p_order_reference:website.order_reference,p_request_id:origin.data,p_expected_config:website.config,p_expected_status:website.status,p_expected_facts:request.preparation_facts,p_expected_school:request.school,p_expected_notes:request.notes??null,p_expected_details:order.details,p_config:proposal.config};
  const fingerprint=createHash("sha256").update(JSON.stringify(expected)).digest("hex");
  return {website,original,input,proposal,expected,fingerprint};
