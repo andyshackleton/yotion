@@ -3,14 +3,14 @@ import {getWebsite} from "../../../../../lib/yotion-website-repository";
 import {resolveMediaMetadata} from "../../../../../lib/yotion-media-metadata";
 import {redirect,notFound} from "next/navigation";
 import {isAdmin} from "../../../../../lib/yotion-admin-auth";
-import {db} from "../../../../../lib/yotion-db";
+import {loadCustomerReconciliation} from "../../../../../lib/yotion-admin-customer-reconciliation";
 import {starterWebsiteConfig,isWebsiteConfig,type WebsiteConfig} from "../../../../../lib/yotion-website-config";
 import {ReactivePreview} from "./ReactivePreview";
 import "../../../../../components/driving-school/legacy-design.css";
 import "../../../../../components/driving-school/navigation.css";
 export const dynamic="force-dynamic";
 export const metadata={title:"Website preview | Yotion",robots:{index:false,follow:false},referrer:"no-referrer" as const};
-export default async function Page({params}:{params:Promise<{id:string}>}){
+export default async function Page({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{reconciliation?:string}>}){
  if(!await isAdmin())redirect("/admin/login");
  const {id}=await params;
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))notFound();
@@ -21,9 +21,12 @@ export default async function Page({params}:{params:Promise<{id:string}>}){
  fallback.hero.description=String(website.introduction||fallback.hero.description);
  fallback.lessons.intro=String(website.lesson_details||fallback.lessons.intro);
  fallback.teachingAreas.areas=String(website.teaching_areas||"").split(/[,\n]/).map((x:string)=>x.trim()).filter(Boolean);
- const config:WebsiteConfig=isWebsiteConfig(website.config)?website.config:fallback;
+ const proposed=(await searchParams).reconciliation==="1";
+ const reconciliation=proposed?await loadCustomerReconciliation(id):null;
+ if(proposed&&!reconciliation)notFound();
+ const config:WebsiteConfig=reconciliation?reconciliation.proposal.config:isWebsiteConfig(website.config)?website.config:fallback;
  // Do not serialize the private enquiry destination or unapproved assistant knowledge.
  const resolvedConfig=await resolveMediaMetadata(customerContent(config,true),String(website.id));
  const safeConfig={...resolvedConfig,contact:{...config.contact,email:""},assistant:{...config.assistant,knowledge:config.assistant.knowledge?.filter(k=>k.approved),unansweredQuestions:undefined}};
- return <><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" precedence="school-fonts"/><ReactivePreview initialConfig={safeConfig} requestId={id}/></>;
+ return <><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" precedence="school-fonts"/>{proposed&&<div role="status" style={{padding:"12px 20px",background:"#205d4e",color:"white",textAlign:"center"}}>Proposed reconciliation preview — no changes saved. <a style={{color:"white",textDecoration:"underline"}} href={"/admin/websites/"+id+"/reconciliation"}>Return to review</a></div>}<ReactivePreview initialConfig={safeConfig} requestId={id} readOnly={proposed}/></>;
 }
