@@ -1,5 +1,5 @@
 import {isWebsiteConfig,workingHoursSource,type WebsiteConfig} from "./yotion-website-config";
-import {paidOrderPreparationInput} from "./yotion-website-preparation-input";
+import {paidOrderPreparationInput,type WebsitePreparationInput} from "./yotion-website-preparation-input";
 import {confirmedTeachingAreas,websiteEyebrow} from "./yotion-website-location";
 import {standardWebsiteFaq} from "./yotion-website-faq";
 
@@ -10,8 +10,11 @@ export interface ReconciliationProposal {config:WebsiteConfig;changes:Reconcilia
  * Original request facts distinguish customer amendments from administrator edits.
  */
 export function proposeCustomerReconciliation(existing:WebsiteConfig,details:Record<string,unknown>,originalDetails:Record<string,unknown>):ReconciliationProposal {
+ return proposeNormalisedCustomerReconciliation(existing,paidOrderPreparationInput(details),paidOrderPreparationInput(originalDetails));
+}
+
+export function proposeNormalisedCustomerReconciliation(existing:WebsiteConfig,input:WebsitePreparationInput,original:WebsitePreparationInput):ReconciliationProposal {
  if(!isWebsiteConfig(existing))throw Error("Invalid existing website configuration.");
- const input=paidOrderPreparationInput(details), original=paidOrderPreparationInput(originalDetails);
  const config=structuredClone(existing),changes:ReconciliationChange[]=[],reviewItems:string[]=[];
  const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
  function set<T extends object,K extends keyof T>(target:T,key:K,value:T[K],field:string){
