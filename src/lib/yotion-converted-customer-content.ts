@@ -11,6 +11,13 @@ export function completeConvertedCustomerContent(proposal:ReconciliationProposal
  function set<T extends object,K extends keyof T>(target:T,key:K,value:T[K],field:string){
   if(JSON.stringify(target[key])!==JSON.stringify(value)){changes.push({field,before:target[key],after:value});target[key]=value;}
  }
+ const example=/example instructor introduction|illustrates the website layout|personalised with confirmed instructor information/i;
+ if(example.test([config.instructor.profileNoteHeading,config.instructor.profileNote].join(" "))){
+  const facts=[input.instructor.experience,input.instructor.teachingStyle.join(", "),input.instructor.notes].filter(Boolean);
+  set(config.instructor,"profileNoteHeading",facts.length?"About your instructor":undefined,"Instructor profile heading");
+  set(config.instructor,"profileNote",facts.length?facts.join(". ").slice(0,1200):undefined,"Instructor profile text");
+ }
+ if(example.test(config.instructor.biography))set(config.instructor,"biography",draft.instructor.biography,"Instructor biography");
  if(input.schoolName!==original.schoolName)set(config.branding,"schoolName",input.schoolName,"School name");
  if(input.instructor.name&&input.instructor.name!==original.instructor.name)set(config.instructor,"name",input.instructor.name,"Instructor name");
  if(input.lessons.transmission!==original.lessons.transmission){
