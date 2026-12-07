@@ -38,6 +38,8 @@ export async function loadCustomerReconciliation(id:string){
  if(prepared){
   const before=proposal.config;
   const after=applyWebsiteCopy(before,validateGeneratedWebsiteCopy(stored.data!.copy));
+  if(/example instructor introduction|illustrates the website layout|personalised with confirmed instructor information/i.test([after.instructor.profileNoteHeading,after.instructor.profileNote].join(" "))){delete after.instructor.profileNoteHeading;delete after.instructor.profileNote;}
+  if(/illustrates the website layout|personalised with confirmed instructor information/i.test(after.instructor.biography))after.instructor.biography=input.instructor.notes||"Get in touch to discuss your driving experience and goals.";
   for(const key of ["hero","lessons","instructor","teachingAreas","reviews","contact","footer","seo"] as const){
    if(JSON.stringify(before[key])!==JSON.stringify(after[key]))proposal.changes.push({field:"Editorial: "+key,before:before[key],after:after[key]});
   }
