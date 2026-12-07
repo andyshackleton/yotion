@@ -43,8 +43,8 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
  if(form.get("action")==="verify-subdomain"){
   const hostname=String(form.get("hostname")||"");
   const domains=await db().rpc("yotion_admin_list_website_domains",{p_website_id:id});
-  let outcome="https";
-  if(/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.yotion\\.co\\.uk$/.test(hostname)&&!domains.error&&Array.isArray(domains.data)&&domains.data.some((d:{hostname:string;domain_type:string})=>d.hostname===hostname&&d.domain_type==="yotion_subdomain")){
+  let outcome=domains.error?"database":"unavailable";
+  if(/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.]yotion[.]co[.]uk$/.test(hostname)&&!domains.error&&Array.isArray(domains.data)&&domains.data.some((d:{hostname:string;domain_type:string})=>d.hostname===hostname&&d.domain_type==="yotion_subdomain")){
    try{
     const response=await fetch("https://"+hostname+"/.well-known/yotion-host",{redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});
     if(response.ok&&response.headers.get("x-yotion-host")===hostname){
