@@ -1,5 +1,6 @@
 import "server-only";
 import {completeConvertedCustomerContent} from "./yotion-converted-customer-content";
+import {applyWebsiteCopy,validateGeneratedWebsiteCopy} from "./yotion-website-copy-generation";
 import {createHash} from "node:crypto";
 import {db} from "./yotion-db";
 import {getWebsite} from "./yotion-website-repository";
@@ -30,6 +31,19 @@ export async function loadCustomerReconciliation(id:string){
  if(!original.schoolName||!original.lessons.transmission||!input.schoolName||!input.lessons.transmission)return null;
  const proposal=completeConvertedCustomerContent(proposeNormalisedCustomerReconciliation(website.config,input,original),input,original);
  const expected={p_website_id:id,p_order_reference:website.order_reference,p_request_id:origin.data,p_expected_config:website.config,p_expected_status:website.status,p_expected_facts:request.preparation_facts,p_expected_school:request.school,p_expected_notes:request.notes??null,p_expected_details:order.details,p_config:proposal.config};
+ const sourceHash=createHash("sha256").update(JSON.stringify(expected)).digest("hex");
+ const stored=await db().from("yotion_reconciliation_copy").select("copy").eq("website_id",id).eq("source_hash",sourceHash).maybeSingle();
+ if(stored.error)throw Error("Editorial proposal unavailable.");
+ const prepared=!!stored.data;
+ if(prepared){
+  const before=proposal.config;
+  const after=applyWebsiteCopy(before,validateGeneratedWebsiteCopy(stored.data!.copy));
+  for(const key of ["hero","lessons","instructor","teachingAreas","reviews","contact","footer","seo"] as const){
+   if(JSON.stringify(before[key])!==JSON.stringify(after[key]))proposal.changes.push({field:"Editorial: "+key,before:before[key],after:after[key]});
+  }
+  proposal.config=after;
+  expected.p_config=after;
+ }
  const fingerprint=createHash("sha256").update(JSON.stringify(expected)).digest("hex");
- return {website,original,input,proposal,expected,fingerprint};
+ return {website,original,input,proposal,expected,fingerprint,sourceHash,prepared};
 }
