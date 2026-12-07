@@ -16,5 +16,6 @@ Baseline: 7 December 2026. Approved by the project owner in the launch-control c
 | DEC-010 | Prioritise launch blockers; park nonessential engineering. |
 | DEC-011 | Implement and validate approved work directly; request administrator UAT when needed, not repeated implementation approval. |
 | DEC-012 | Do not reopen previously approved decisions without a material reason. |
+| DEC-013 | Administrators may reserve and verify Yotion subdomains for linked Stripe test orders; public customer hostname resolution requires a live paid order and existing publication safeguards. |
 
 See [Launch Control](LAUNCH-CONTROL.md) for launch gates. This initial register is not an exhaustive reconstruction of historical decisions; preserve existing approved requirements and extend the register as they are verified.
