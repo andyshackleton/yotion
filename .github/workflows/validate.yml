@@ -30,5 +30,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: TypeScript check
         run: npx tsc --noEmit
+      - name: Customer reconciliation regression tests
+        run: npx playwright test --config=playwright.reconciliation.config.ts
       - name: Next.js production build
         run: npm run build
