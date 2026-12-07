@@ -27,5 +27,5 @@ export function ReactivePreview({initialConfig,requestId,readOnly=false}:{initia
  },[requestId,readOnly]);
  const previewUrl=(url?:string)=>url?.replace(/^\/api\/website-media\/([0-9a-f-]{36})$/i,(_match,id)=>"/admin/websites/"+encodeURIComponent(requestId)+"/media/image/"+id);
  const previewConfig={...config,hero:{...config.hero,imageUrl:previewUrl(config.hero.imageUrl)},instructor:{...config.instructor,photoUrl:previewUrl(config.instructor.photoUrl)},branding:{...config.branding,logoUrl:previewUrl(config.branding.logoUrl)}};
- return <DrivingSchoolTemplate config={previewConfig} form={readOnly?<p>Enquiries are disabled in this preview.</p>:<SchoolEnquiryForm/>}/>;
+ return <DrivingSchoolTemplate config={previewConfig} form={<SchoolEnquiryForm live={false}/>}/>;
 }
