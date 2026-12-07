@@ -8,7 +8,7 @@ All six gates must pass before launch. Implement only missing launch-critical fu
 | --- | --- | --- | --- |
 | L-01 | Complete V3 customer website | In progress | Review prepared content, accept appropriate changes, correct remaining example content, assign approved photographs and confirm public contact details. |
 | L-02 | Subscription entitlements | Outstanding | Verify Essential and Managed receive their agreed features, particularly AI assistant access. |
-| L-03 | Automated subdomain provisioning | Reservation and HTTPS check implemented; CI and UAT outstanding | Administrator selects and approves available subdomain; Yotion provisions correct routing, verifies HTTPS and correct public website; private previews remain private. |
+| L-03 | Automated subdomain provisioning | Reservation and HTTPS UAT passed; public routing acceptance outstanding | Administrator selects and approves available subdomain; Yotion provisions correct routing, verifies HTTPS and correct public website; private previews remain private. |
 | L-04 | Automated custom domain connection | Requires inspection and UAT | Customer owns domain; Yotion provides exact DNS instructions, handles necessary hosting configuration, verifies connection and HTTPS, and serves correct website. Prove end-to-end before launch. |
 | L-05 | Live enquiries and customer delivery | Outstanding | Verify public website, real enquiry delivery to school, and customer access to delivered address. |
 | L-06 | Final commercial journey | Outstanding | Direct purchase and demo-to-paid conversion each result in a deliverable website. |
@@ -23,3 +23,5 @@ All six gates must pass before launch. Implement only missing launch-critical fu
 - L-03: reservation RPC and workspace approval committed in 4cb8662 and 4391caa; HTTPS verification RPC and routing probe committed in d633d31 and d9394cc. Both SQL changes applied successfully. Reserved hostname, nonexistent website/domain and anonymous execution rejection checks passed. CI #497 and regression #78 pending at inspection. Production HTTPS and public website identity not yet verified. Publication remains disabled pending subscription and final content review checks; do not bypass them.
 - Next: focused administrator UAT of reservation and HTTPS after successful deployment; complete L-01/L-02 publication prerequisites before public routing acceptance. L-04 remains outstanding.
 - Update this record with evidence and gate outcomes as work progresses. Do not mark a gate passed without verification.
+
+- L-03 administrator UAT: yotion-som.yotion.co.uk approved and reported verified / Primary on 7 December 2026 after hostname regex correction 9c6ebca. DEC-013 permits test-order provisioning; public routing remains subject to live order and readiness safeguards. Final public website identity acceptance outstanding.
