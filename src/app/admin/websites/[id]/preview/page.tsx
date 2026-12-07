@@ -26,7 +26,7 @@ export default async function Page({params,searchParams}:{params:Promise<{id:str
  if(proposed&&!reconciliation)notFound();
  const config:WebsiteConfig=reconciliation?reconciliation.proposal.config:isWebsiteConfig(website.config)?website.config:fallback;
  // Do not serialize the private enquiry destination or unapproved assistant knowledge.
- const resolvedConfig=await resolveMediaMetadata(customerContent(config,true),String(website.id));
+ const resolvedConfig=await resolveMediaMetadata(customerContent(config,!proposed),String(website.id));
  const safeConfig={...resolvedConfig,contact:{...config.contact,email:""},assistant:{...config.assistant,knowledge:config.assistant.knowledge?.filter(k=>k.approved),unansweredQuestions:undefined}};
  return <><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" precedence="school-fonts"/>{proposed&&<div role="status" style={{padding:"12px 20px",background:"#205d4e",color:"white",textAlign:"center"}}>Proposed reconciliation preview — no changes saved. <a style={{color:"white",textDecoration:"underline"}} href={"/admin/websites/"+id+"/reconciliation"}>Return to review</a></div>}<ReactivePreview initialConfig={safeConfig} requestId={id} readOnly={proposed}/></>;
 }
