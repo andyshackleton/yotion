@@ -3,6 +3,7 @@ import {standardWebsiteFaq,FAQ_HEADING} from "../../../../../lib/yotion-website-
 import {NextRequest,NextResponse} from "next/server";
 import {isAdmin} from "../../../../../lib/yotion-admin-auth";
 import {isSameOriginPost} from "../../../../../lib/yotion-admin-csrf";
+import {loadCustomerReconciliation} from "../../../../../lib/yotion-admin-customer-reconciliation";
 import {getWebsite} from "../../../../../lib/yotion-website-repository";
 import {db} from "../../../../../lib/yotion-db";
 import {paidOrderPreparationInput,demoPreparationInput} from "../../../../../lib/yotion-website-preparation-input";
@@ -17,7 +18,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
  try{
   const website=await getWebsite(id);
   if(!website)return json({message:"Website not found."},404);
-  if(website.status!=="draft")return json({message:"AI preparation is available for private drafts only."},409);
+  if(website.status!=="draft"&&!await loadCustomerReconciliation(id))return json({message:"AI preparation is available for private drafts or eligible converted customers only."},409);
   let input;
   if(website.order_reference){
    const orders=await db().rpc("yotion_admin_paid_orders");
