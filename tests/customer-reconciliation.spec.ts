@@ -1,7 +1,7 @@
 import {test,expect} from "@playwright/test";
-import {proposeCustomerReconciliation} from "../src/lib/yotion-customer-reconciliation";
+import {proposeCustomerReconciliation,proposeNormalisedCustomerReconciliation} from "../src/lib/yotion-customer-reconciliation";
 import {starterWebsiteConfig} from "../src/lib/yotion-website-config";
-import {paidOrderPreparationInput} from "../src/lib/yotion-website-preparation-input";
+import {paidOrderPreparationInput,demoPreparationInput} from "../src/lib/yotion-website-preparation-input";
 import {standardWebsiteFaq} from "../src/lib/yotion-website-faq";
 import {workingDays} from "../src/lib/yotion-customer-facts";
 const original={school:"Test school",instructor_name:"Andy",transmission:"Both",manual_hourly_price:"35",automatic_hourly_price:"38",areas:"Aintree, Walton, Fazakerley",lessons:"Two-hour lessons available on request.",location:"Liverpool"};
@@ -42,4 +42,13 @@ test("changed prices and transmission are handled separately",()=>{
  expect(p.config.faq.items.find(x=>x.id==="lesson-price")?.answer).toContain("£40.00");
  const changed=proposeCustomerReconciliation(c,{...original,transmission:"Automatic"},original);
  expect(changed.config.lessons).toEqual(c.lessons);expect(changed.reviewItems.join(" ")).toContain("transmission changed");
+});
+
+test("structured demo baseline produces equivalent normalised reconciliation",()=>{
+ const demo={school:original.school,preparation_facts:{version:1,locality:original.location,instructorName:original.instructor_name,transmission:"both",manualHourlyPrice:"35",automaticHourlyPrice:"38",teachingAreas:original.areas.split(", "),pricingNotes:original.lessons}};
+ const c=fixture(),snapshot=structuredClone(c);
+ const p=proposeNormalisedCustomerReconciliation(c,paidOrderPreparationInput(details),demoPreparationInput(demo));
+ expect(p).toEqual(proposeCustomerReconciliation(c,details,original));
+ expect(c).toEqual(snapshot);
+ expect(proposeNormalisedCustomerReconciliation(p.config,paidOrderPreparationInput(details),demoPreparationInput(demo)).changes).toEqual([]);
 });
