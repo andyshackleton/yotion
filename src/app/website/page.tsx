@@ -32,6 +32,8 @@ export default async function Page(){
  fallback.teachingAreas.areas=String(website.teaching_areas||"").split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
  const config:WebsiteConfig=isWebsiteConfig(website.config)?website.config:fallback;
  const resolvedConfig=await resolveMediaMetadata(customerContent(config,false),String(website.id));
- const safeConfig:WebsiteConfig={...resolvedConfig,contact:{...config.contact,email:""},assistant:{...config.assistant,enabled:false,knowledge:[],unansweredQuestions:undefined}};
+ const entitlement=await db().rpc("yotion_website_managed_entitlement",{p_website_id:String(website.id)});
+ const managed=!entitlement.error&&entitlement.data===true;
+ const safeConfig:WebsiteConfig={...resolvedConfig,contact:{...config.contact,email:""},assistant:{...config.assistant,enabled:managed&&config.assistant.enabled,knowledge:managed?(config.assistant.knowledge||[]).filter(x=>x.approved).map(x=>({question:x.question,answer:x.answer,topic:x.topic,approved:true} as typeof x)):[],unansweredQuestions:undefined}};
  return <><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" precedence="school-fonts"/><DrivingSchoolTemplate config={safeConfig} form={<SchoolEnquiryForm live/>}/></>;
 }
