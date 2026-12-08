@@ -28,7 +28,16 @@ const workspaceStyles = `
   .outreach-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.9rem}
   .outreach-actions button{border:0;cursor:pointer;font-size:inherit;min-height:44px}
   .outreach-link{overflow-wrap:anywhere}.outreach-price:not([hidden]){display:grid;margin-top:1rem}
-  @media(max-width:570px){.outreach-fields{grid-template-columns:1fr}}
+  .outreach-visits{margin-top:1rem}
+  .outreach-visits-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.25rem 1rem;margin-bottom:1rem}
+  .outreach-visits-header h2{margin:0}
+  .outreach-visits-zone{font-size:.8125rem}
+  .outreach-visits-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:0}
+  .outreach-visit{padding:.875rem 1rem;background:#f5f8f6;border:1px solid var(--line);border-radius:8px}
+  .outreach-visit dt{color:var(--muted);font-size:.8125rem;font-weight:600}
+  .outreach-visit dd{margin:.25rem 0 0;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+  .outreach-visits-empty{margin:0}
+  @media(max-width:570px){.outreach-fields,.outreach-visits-list{grid-template-columns:1fr}}
 `;
 
 const pricingScript = `
@@ -49,6 +58,11 @@ const pricingScript = `
 const visitDate = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium", timeStyle: "medium", timeZone: "Europe/London",
 });
+
+function visitTime(label: string, timestamp: string) {
+  return `<div class="outreach-visit"><dt>${label}</dt>
+    <dd><time datetime="${esc(timestamp)}">${esc(visitDate.format(new Date(timestamp)))}</time></dd></div>`;
+}
 
 type Errors = Partial<Record<keyof OutreachBrief, string>>;
 
@@ -96,9 +110,11 @@ export function outreachWorkspace(input: {
   if (tokenLink) {
     const { firstVisitedAt, lastVisitedAt } = input;
     const visits = firstVisitedAt && lastVisitedAt
-      ? `<dl><dt>First visit</dt><dd>${esc(visitDate.format(new Date(firstVisitedAt)))}</dd>
-        <dt>Most recent visit</dt><dd>${esc(visitDate.format(new Date(lastVisitedAt)))}</dd></dl>`
-      : '<p class="muted">No visits recorded yet.</p>';
+      ? `<dl class="outreach-visits-list">
+        ${visitTime("First visit", firstVisitedAt)}
+        ${visitTime("Most recent visit", lastVisitedAt)}
+      </dl>`
+      : '<p class="muted outreach-visits-empty">No visits recorded yet.</p>';
     return customerWorkspaceShell({
       id, school: brief.school, active: "website", status: input.invitationSent ? "Invitation sent" : "Demo ready",
       navigation: { ...nav, items: [...nav.items] }, styles: workspaceStyles,
@@ -109,8 +125,13 @@ export function outreachWorkspace(input: {
         <section class="panel" style="margin-top:1rem"><h2>Private demo link</h2>
         <p class="muted">This is the link for the driving school. Anyone with the link can view the demo.</p>
         <a class="outreach-link" href="${esc(tokenLink)}" rel="noreferrer">${esc(tokenLink)}</a>
-        </section><section class="panel" style="margin-top:1rem"><h2>Demo visits</h2>
-        ${visits}<p class="muted">Times shown in UK local time.</p></section>`,
+        </section>
+        <section class="panel outreach-visits" aria-labelledby="outreach-visits-title">
+          <header class="outreach-visits-header"><h2 id="outreach-visits-title">Demo visits</h2>
+            ${firstVisitedAt && lastVisitedAt ? '<span class="muted outreach-visits-zone">UK local time</span>' : ""}
+          </header>
+          ${visits}
+        </section>`,
     });
   }
 
