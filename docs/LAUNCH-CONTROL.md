@@ -7,7 +7,7 @@ All six gates must pass before launch. Implement only missing launch-critical fu
 | ID | Gate | Status | Acceptance criteria |
 | --- | --- | --- | --- |
 | L-01 | Complete V3 customer website | In progress | Review prepared content, accept appropriate changes, correct remaining example content, assign approved photographs and confirm public contact details. |
-| L-02 | Subscription entitlements | Outstanding | Verify Essential and Managed receive their agreed features, particularly AI assistant access. |
+| L-02 | Subscription entitlements | Paid publication implemented — UAT outstanding | Verify Essential and Managed receive their agreed features, particularly AI assistant access. |
 | L-03 | Automated subdomain provisioning | Passed — administrator UAT | Administrator selects and approves available subdomain; Yotion provisions correct routing, verifies HTTPS and correct public website; private previews remain private. |
 | L-04 | Automated custom domain connection | Passed — administrator UAT | Customer owns domain; Yotion provides exact DNS instructions, handles necessary hosting configuration, verifies connection and HTTPS, and serves correct website. Prove end-to-end before launch. |
 | L-05 | Live enquiries and customer delivery | Passed — administrator UAT | Verify public website, real enquiry delivery to school, and customer access to delivered address. |
@@ -43,3 +43,5 @@ All six gates must pass before launch. Implement only missing launch-critical fu
 - Administrator confirmed redesigned HTML enquiry email received with formatting applied. Email delivery and presentation accepted. Standard Reply action, reply button and revised website confirmation have not been explicitly accepted.
 
 - Administrator confirmed revised submission confirmation works and standard Outlook Reply successfully reaches the learner on 8 December 2026. L-05 accepted. Dedicated mailto button was not separately tested; standard reply pathway accepted. Remaining gates L-01, L-02 and L-06.
+
+- DEC-015: no automatic suspension for nonpayment. Manual Stripe monitoring, cancellation handling and administrator unpublish initially. See [Post-launch backlog](POST-LAUNCH-BACKLOG.md). General reviewed paid publication implemented in 6609da6 and 18f4f41. Database migration applied; test order, unknown website, stale configuration and anonymous execution rejected. Positive live paid publication and plan entitlement UAT outstanding. Green Lane remains unchanged. Administrator also accepted dedicated enquiry reply button.
