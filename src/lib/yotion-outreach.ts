@@ -1,0 +1,82 @@
+import "server-only";
+import { db } from "./yotion-db";
+import { demoOrigin, DEMO_HOST } from "./yotion-demo-url";
+import { initialiseDemonstration } from "./yotion-demonstration-content-profile";
+import { sharedDrivingSchoolImages } from "./yotion-shared-school-media";
+import { BRAND_COLOURS, type BrandColour, type WebsiteConfig } from "./yotion-website-config";
+import { paidOrderPreparationInput } from "./yotion-website-preparation-input";
+import { standardWebsiteFaq, FAQ_HEADING } from "./yotion-website-faq";
+
+export const outreachIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const transmissions = ["manual", "automatic", "both"] as const;
+export type OutreachBrief = {
+  school: string;
+  instructor: string;
+  colour: BrandColour;
+  transmission: typeof transmissions[number];
+  manualPrice: string;
+  automaticPrice: string;
+  showPrices: boolean;
+};
+export const emptyOutreachBrief: OutreachBrief = {
+  school: "", instructor: "", colour: "green", transmission: "manual",
+  manualPrice: "", automaticPrice: "", showPrices: false,
+};
+
+export function readOutreachBrief(form: FormData) {
+  const field = (name: string) => String(form.get(name) ?? "").trim();
+  const colour = BRAND_COLOURS.find(option => option === field("colour"));
+  const transmission = transmissions.find(option => option === field("transmission"));
+  const showPrices = form.get("showPrices") === "1";
+  const brief: OutreachBrief = {
+    school: field("school"), instructor: field("instructor"), colour: colour ?? "green",
+    transmission: transmission ?? "manual", showPrices,
+    manualPrice: showPrices && transmission !== "automatic" ? field("manualPrice") : "",
+    automaticPrice: showPrices && transmission !== "manual" ? field("automaticPrice") : "",
+  };
+  const errors: Partial<Record<keyof OutreachBrief, string>> = {};
+  if (!brief.school || brief.school.length > 120) errors.school = "Enter a school name of up to 120 characters.";
+  if (brief.instructor.length > 120) errors.instructor = "Enter an instructor name of up to 120 characters.";
+  if (field("colour") && !colour) errors.colour = "Choose a colour from the list.";
+  if (!transmission) errors.transmission = "Choose manual, automatic or both.";
+  for (const key of ["manualPrice", "automaticPrice"] as const) {
+    const value = brief[key];
+    if (value && (!/^\d{1,3}(?:\.\d{1,2})?$/.test(value) || Number(value) <= 0)) {
+      errors[key] = "Enter an hourly price between £0.01 and £999.99.";
+    }
+  }
+  return { brief, errors };
+}
+
+export function outreachWebsiteConfig(brief: OutreachBrief): WebsiteConfig {
+  const input = paidOrderPreparationInput({
+    school: brief.school, instructor_name: brief.instructor, colour: brief.colour,
+    transmission: brief.transmission, manual_hourly_price: brief.manualPrice,
+    automatic_hourly_price: brief.automaticPrice,
+  });
+  const { config } = initialiseDemonstration(input);
+  config.announcement = "Private website demo prepared by Yotion";
+  config.hero.imageUrl = sharedDrivingSchoolImages.hero.url;
+  config.hero.primaryCtaLabel = "Preview the enquiry section";
+  config.instructor.photoUrl = sharedDrivingSchoolImages.instructor.url;
+  config.reviews.items = [];
+  config.teachingAreas.workingHours = null;
+  config.teachingAreas.workingHoursIllustrative = false;
+  config.faq = { heading: FAQ_HEADING, items: standardWebsiteFaq(input) };
+  config.assistant = { enabled: false };
+  config.contact.heading = "Ask about driving lessons";
+  config.contact.description = "This is where learners could send an enquiry on a live website.";
+  return config;
+}
+
+export async function getOutreach(id: string) {
+  const { data, error } = await db().rpc("yotion_admin_get_outreach", { p_id: id });
+  if (error) throw error;
+  return data as { brief: OutreachBrief; token: string; config: unknown } | null;
+}
+
+export function outreachDemoLink(token: string) {
+  const origin = demoOrigin();
+  const prefix = new URL(origin).hostname === DEMO_HOST ? "" : "/demo";
+  return origin + prefix + "/outreach/" + encodeURIComponent(token);
+}
