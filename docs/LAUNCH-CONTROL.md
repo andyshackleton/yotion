@@ -8,8 +8,8 @@ All six gates must pass before launch. Implement only missing launch-critical fu
 | --- | --- | --- | --- |
 | L-01 | Complete V3 customer website | In progress | Review prepared content, accept appropriate changes, correct remaining example content, assign approved photographs and confirm public contact details. |
 | L-02 | Subscription entitlements | Outstanding | Verify Essential and Managed receive their agreed features, particularly AI assistant access. |
-| L-03 | Automated subdomain provisioning | Reservation and HTTPS UAT passed; public routing acceptance outstanding | Administrator selects and approves available subdomain; Yotion provisions correct routing, verifies HTTPS and correct public website; private previews remain private. |
-| L-04 | Automated custom domain connection | Apex HTTPS UAT passed; www verification and public routing outstanding | Customer owns domain; Yotion provides exact DNS instructions, handles necessary hosting configuration, verifies connection and HTTPS, and serves correct website. Prove end-to-end before launch. |
+| L-03 | Automated subdomain provisioning | Passed — administrator UAT | Administrator selects and approves available subdomain; Yotion provisions correct routing, verifies HTTPS and correct public website; private previews remain private. |
+| L-04 | Automated custom domain connection | Passed — administrator UAT | Customer owns domain; Yotion provides exact DNS instructions, handles necessary hosting configuration, verifies connection and HTTPS, and serves correct website. Prove end-to-end before launch. |
 | L-05 | Live enquiries and customer delivery | Outstanding | Verify public website, real enquiry delivery to school, and customer access to delivered address. |
 | L-06 | Final commercial journey | Outstanding | Direct purchase and demo-to-paid conversion each result in a deliverable website. |
 
@@ -33,3 +33,5 @@ All six gates must pass before launch. Implement only missing launch-critical fu
 - Green Lane draft populated through normal configuration on 8 December: announcement, fictional instructor, three illustrative lesson packages, six FAQs, approved shared hero and portrait, example coverage and hours, assistant enabled, enquiry destination hello@yotion.co.uk, footer and SEO. No fabricated testimonials; existing publication safeguards retained. Administrator content and publication UAT outstanding.
 
 - Administrator UAT (8 December): configurable assistant display name accepted; greenlanedriving.co.uk serves the website and greenlanedriving.yotion.co.uk redirects successfully to the primary address. www redirect and live enquiry delivery remain to be confirmed. L-03 public routing accepted by administrator; L-04 apex accepted, www redirect acceptance outstanding.
+
+- Administrator confirmed www.greenlanedriving.co.uk redirect works on 8 December 2026. L-03 and L-04 accepted end-to-end for Green Lane: verified primary website and both alternative redirects. Next gate: L-05 live enquiry delivery.
