@@ -2,6 +2,8 @@
 
 Baseline: 7 December 2026. Read alongside [Project Decision Register](PROJECT-DECISION-REGISTER.md).
 
+While Yotion is pre-launch, approved implementation may be committed or merged directly to `main` (DEC-009). A preview deployment is optional.
+
 All six gates must pass before launch. Implement only missing launch-critical functionality; manual editorial proofreading and photograph assignment are acceptable. Automated domain provisioning and connection are mandatory.
 
 | ID | Gate | Status | Acceptance criteria |
