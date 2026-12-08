@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../lib/yotion-db";
 import { isWebsiteConfig } from "../../../lib/yotion-website-config";
 
-const tenantHost = /^(?!www\.|sample\.|demo\.)[a-z0-9-]+\.yotion\.co\.uk$/;
+const tenantHost = /^([a-z0-9-]+[.])+[a-z]{2,63}$/;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const fields = [
   ["learner-name", "Name", 100],
