@@ -1,3 +1,4 @@
+import { DemoVisit } from "./DemoVisit";
 import { notFound } from "next/navigation";
 import { OutreachDemo } from "../../../../components/driving-school/OutreachDemo";
 import { db, hashToken } from "../../../../lib/yotion-db";
@@ -12,5 +13,5 @@ export default async function Page({ params }: { params: Promise<{ token: string
   const { data, error } = await db().rpc("yotion_get_outreach_demo", { p_hash: hashToken(token) });
   if (error) throw error;
   if (!isWebsiteConfig(data)) notFound();
-  return <OutreachDemo config={data} />;
+  return <><DemoVisit key={token} /><OutreachDemo config={data} /></>;
 }

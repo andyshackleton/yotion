@@ -46,9 +46,14 @@ const pricingScript = `
   syncPrices();
 `;
 
+const visitDate = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium", timeStyle: "medium", timeZone: "Europe/London",
+});
+
 type Errors = Partial<Record<keyof OutreachBrief, string>>;
 
 export function outreachWorkspace(input: {
+  firstVisitedAt?: string | null; lastVisitedAt?: string | null;
   invitation?: { email?: string; sent?: boolean; review?: { subject: string; text: string; fingerprint: string }; error?: string };
   id: string; brief: OutreachBrief; editing?: boolean; invitationSent?: boolean; tokenLink?: string; errors?: Errors; failed?: boolean;
 }) {
@@ -89,6 +94,11 @@ export function outreachWorkspace(input: {
   }
 
   if (tokenLink) {
+    const { firstVisitedAt, lastVisitedAt } = input;
+    const visits = firstVisitedAt && lastVisitedAt
+      ? `<dl><dt>First visit</dt><dd>${esc(visitDate.format(new Date(firstVisitedAt)))}</dd>
+        <dt>Most recent visit</dt><dd>${esc(visitDate.format(new Date(lastVisitedAt)))}</dd></dl>`
+      : '<p class="muted">No visits recorded yet.</p>';
     return customerWorkspaceShell({
       id, school: brief.school, active: "website", status: input.invitationSent ? "Invitation sent" : "Demo ready",
       navigation: { ...nav, items: [...nav.items] }, styles: workspaceStyles,
@@ -99,7 +109,8 @@ export function outreachWorkspace(input: {
         <section class="panel" style="margin-top:1rem"><h2>Private demo link</h2>
         <p class="muted">This is the link for the driving school. Anyone with the link can view the demo.</p>
         <a class="outreach-link" href="${esc(tokenLink)}" rel="noreferrer">${esc(tokenLink)}</a>
-        </section>`,
+        </section><section class="panel" style="margin-top:1rem"><h2>Demo visits</h2>
+        ${visits}<p class="muted">Times shown in UK local time.</p></section>`,
     });
   }
 

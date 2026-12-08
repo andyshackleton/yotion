@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { isAdmin } from "../../../../../lib/yotion-admin-auth";
 import { isSameOriginPost } from "../../../../../lib/yotion-admin-csrf";
+import { escapeOrderHtml as esc } from "../../../../../lib/yotion-order-progress";
 import { db } from "../../../../../lib/yotion-db";
 import { outreachHtml, outreachWorkspace } from "../../../../../lib/yotion-outreach-admin";
 import { getOutreach, outreachDemoLink, outreachIdPattern } from "../../../../../lib/yotion-outreach";
@@ -53,7 +54,22 @@ If you have a question, just reply. If you’d prefer no further contact, please
 
 Andy
 Yotion`;
-  const payload = { from, to: [email], reply_to: "hello@yotion.co.uk", subject, text };
+  const html = `<!doctype html><html lang="en"><body style="margin:0;background:#f0f2f4;color:#172e2b;font-family:Arial,sans-serif">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:24px 12px">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;border:1px solid #dce6dd;border-radius:12px;background:#fff">
+    <tr><td style="padding:20px 24px;background:#203a34;color:#fff;font-size:20px;font-weight:bold">Yotion</td></tr>
+    <tr><td style="padding:24px;font-size:16px;line-height:1.55">
+      <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25">${esc(subject)}</h1>
+      <p>${esc(greeting)}</p>
+      <p>I put together a private demo for ${esc(record.brief.school)} so you can see how your online presence could look.</p>
+      <p><a href="${esc(tokenLink)}" style="display:inline-block;padding:12px 20px;background:#175e4c;color:#fff;text-decoration:none;border-radius:7px;font-weight:bold">View your demo</a></p>
+      <p>If you have a question, just reply. If you’d prefer no further contact, please let me know.</p>
+      <p style="margin-bottom:0">Andy</p>
+    </td></tr></table></td></tr></table></body></html>`;
+  const payload = {
+    from, to: [email], reply_to: "hello@yotion.co.uk", subject, text,
+    ...(record.legacy_invitation_pending ? {} : { html }),
+  };
   const fingerprint = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
   const review = { subject, text, fingerprint };
   if (form.get("action") === "review") return render({ review });

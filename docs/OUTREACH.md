@@ -5,5 +5,6 @@ The approved invite-only campaign uses a private demo and a short, personal invi
 ## Acceptance evidence
 
 - 8 December 2026. Administrator created an outreach record, edited and saved it, confirmed Demo ready and the edited admin preview, and opened the private link while signed out.
-- Invitation acceptance uses an administrator-controlled mailbox. Review the recipient and message, send once, check the inbox and reply address, and confirm Invitation sent in the workspace and queue.
-- Visit tracking and the Silent Offer follow invitation acceptance. Track browser loads of the private demo, excluding the admin preview, without advancing workflow status. The offer presents Essential and Managed Presence, Ask Andy, and an opt-out that suppresses future outreach.
+- 8 December 2026. Administrator confirmed receipt of the invitation, the private demo link and reply to hello@yotion.co.uk, and Invitation sent in both the workspace and queue.
+- The invitation includes a branded HTML version and a plain-text fallback. Private demo visits record the first and most recent visible browser load. The admin preview does not record visits and workflow status does not advance.
+- Silent Offer follows visit tracking. The offer presents Essential and Managed Presence, Ask Andy, and an opt-out that suppresses future outreach.
