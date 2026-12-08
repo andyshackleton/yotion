@@ -13,7 +13,7 @@ import "../../components/driving-school/navigation.css";
 export const dynamic="force-dynamic";
 const resolveWebsite=cache(async()=>{
  const hostname=((await headers()).get("host")||"").split(":")[0].toLowerCase();
- if(!/^(?!www\.|sample\.|demo\.)[a-z0-9-]+\.yotion\.co\.uk$/.test(hostname))notFound();
+ if(!/^([a-z0-9-]+[.])+[a-z]{2,63}$/.test(hostname)||["yotion.co.uk","www.yotion.co.uk","sample.yotion.co.uk","demo.yotion.co.uk"].includes(hostname)||hostname.endsWith(".vercel.app"))notFound();
  return db().rpc("yotion_resolve_published_website_domain",{p_hostname:hostname});
 });
 export async function generateMetadata():Promise<Metadata>{

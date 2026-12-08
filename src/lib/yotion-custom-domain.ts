@@ -32,5 +32,7 @@ export async function verifyCustomHosting(host:string){
  if(r.status!==200)return false;
  if(!r.data.verified){await api(path+"/verify","POST");r=await api(path);}
  const {config}=await customDomainConfiguration(host);
- return r.status===200&&r.data.name===host&&r.data.verified===true&&!r.data.redirect&&!r.data.gitBranch&&config.misconfigured===false;
+ if(!(r.status===200&&r.data.name===host&&r.data.verified===true&&!r.data.redirect&&!r.data.gitBranch&&config.misconfigured===false))return false;
+ const response=await fetch("https://"+host+"/.well-known/yotion-host",{redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});
+ return response.status===204&&response.headers.get("x-yotion-host")===host;
 }
