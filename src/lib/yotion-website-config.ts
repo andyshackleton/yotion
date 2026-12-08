@@ -19,7 +19,7 @@ export interface WebsiteConfig {
  reviews: {heading:string;items:Array<{id:string;quote:string;attribution:string;theme?:string;milestone?:string;passDate?:string;illustrative?:boolean;permissionConfirmed?:boolean}>;};
  faq: {heading:string;items:Array<{id:string;question:string;answer:string}>;};
  contact: {heading:string;description:string;email:string;responseTime?:string;phone?:string;whatsapp?:string;socials?:{facebook?:string;instagram?:string;youtube?:string;tiktok?:string;x?:string};};
- assistant: {enabled:boolean;welcomeMessage?:string;knowledge?:Array<{id:string;topic:string;question:string;answer:string;approved:boolean}>;fallbackMessage?:string;unansweredQuestions?:string[];};
+ assistant: {enabled:boolean;displayName?:string;welcomeMessage?:string;knowledge?:Array<{id:string;topic:string;question:string;answer:string;approved:boolean}>;fallbackMessage?:string;unansweredQuestions?:string[];};
 }
 export const BRAND_COLOURS:readonly BrandColour[]=["green","blue","purple","charcoal","emerald","red","orange","amber","pink","burgundy","navy"];
 export function starterWebsiteConfig(input:{schoolName:string;colour?:string;email:string;location?:string;transmission?:"manual"|"automatic"|"both"}):WebsiteConfig {
@@ -42,6 +42,7 @@ export function isWebsiteConfig(value:unknown):value is WebsiteConfig {
  if(!value||typeof value!=="object")return false;
  const v=value as Partial<WebsiteConfig>;
  return v.version===1&&!!v.branding&&typeof v.branding.schoolName==="string"&&BRAND_COLOURS.includes(v.branding.colour)&&!!v.hero&&typeof v.hero.headline==="string"&&!!v.lessons&&Array.isArray(v.lessons.items)&&!!v.instructor&&!!v.teachingAreas&&Array.isArray(v.teachingAreas.areas)&&!!v.reviews&&Array.isArray(v.reviews.items)&&!!v.faq&&Array.isArray(v.faq.items)&&!!v.contact&&typeof v.contact.email==="string"&&!!v.assistant&&
+ (v.assistant.displayName===undefined||(typeof v.assistant.displayName==='string'&&v.assistant.displayName.length<=60))&&
  (v.announcement===undefined||(typeof v.announcement==='string'&&v.announcement.length<=240))&&
  (v.footer===undefined||(!!v.footer&&typeof v.footer.description==="string"&&v.footer.description.length<=120))&&
  (v.branding.customColourHex===undefined||(typeof v.branding.customColourHex==="string"&&/^#[0-9a-f]{6}$/i.test(v.branding.customColourHex)))&&
@@ -81,3 +82,5 @@ export function isScheduleIntroStale(config:WebsiteConfig):boolean {
  const area=config.teachingAreas;
  return !!area.scheduleIntro && area.scheduleIntroSource!==workingHoursSource(area.workingHours);
 }
+
+export function assistantDisplayName(config:WebsiteConfig):string{return config.assistant.displayName?.trim()||`Ask ${config.branding.schoolName.trim().split(/\s+/)[0]||'us'}`;}
