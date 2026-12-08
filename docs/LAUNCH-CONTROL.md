@@ -10,7 +10,7 @@ All six gates must pass before launch. Implement only missing launch-critical fu
 | L-02 | Subscription entitlements | Outstanding | Verify Essential and Managed receive their agreed features, particularly AI assistant access. |
 | L-03 | Automated subdomain provisioning | Passed — administrator UAT | Administrator selects and approves available subdomain; Yotion provisions correct routing, verifies HTTPS and correct public website; private previews remain private. |
 | L-04 | Automated custom domain connection | Passed — administrator UAT | Customer owns domain; Yotion provides exact DNS instructions, handles necessary hosting configuration, verifies connection and HTTPS, and serves correct website. Prove end-to-end before launch. |
-| L-05 | Live enquiries and customer delivery | Mailbox delivery passed — email presentation and reply-to UAT outstanding | Verify public website, real enquiry delivery to school, and customer access to delivered address. |
+| L-05 | Live enquiries and customer delivery | Delivery and email presentation passed — reply-to and confirmation acceptance outstanding | Verify public website, real enquiry delivery to school, and customer access to delivered address. |
 | L-06 | Final commercial journey | Outstanding | Direct purchase and demo-to-paid conversion each result in a deliverable website. |
 
 ## Evidence and current constraints
@@ -39,3 +39,5 @@ All six gates must pass before launch. Implement only missing launch-critical fu
 - L-05 administrator UAT: form returned success but email not received at hello@yotion.co.uk. Runtime log search returned no matching records. Provider acceptance message ID logging added in a85f2e4; accessible confirmation state added in b2dbe34. Resend delivery event and mailbox receipt remain unverified; no learner data persistence introduced.
 
 - Administrator confirmed receipt of live Green Lane enquiry with all submitted fields. Branded HTML email and plain-text fallback implemented in 0fc2fe0; recipient and reply-to unchanged. Final presentation and reply-to acceptance outstanding.
+
+- Administrator confirmed redesigned HTML enquiry email received with formatting applied. Email delivery and presentation accepted. Standard Reply action, reply button and revised website confirmation have not been explicitly accepted.
