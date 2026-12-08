@@ -62,6 +62,9 @@ export async function POST(request: NextRequest) {
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) throw new Error(`Resend returned ${response.status}`);
+    const accepted = await response.json();
+    if (typeof accepted.id !== "string" || !accepted.id) throw new Error("Resend returned no message identifier");
+    console.info("Website enquiry accepted by Resend", { websiteId: site.id, messageId: accepted.id });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Live school enquiry delivery failed", error instanceof Error ? error.message : "Unknown error");
