@@ -17,7 +17,7 @@ Baseline: 7 December 2026. Approved by the project owner in the launch-control c
 | DEC-011 | Implement and validate approved work directly; request administrator UAT when needed, not repeated implementation approval. |
 | DEC-012 | Do not reopen previously approved decisions without a material reason. |
 | DEC-013 | Administrators may reserve and verify Yotion subdomains for linked Stripe test orders; public customer hostname resolution requires a live paid order and existing publication safeguards. |
-
 | DEC-014 | Approved internal launch acceptance exception: Green Lane website 5cab0804-4d72-4991-8962-8b4d6dfb6788 may receive Managed entitlements and public publication after readiness checks without live Stripe payment. Preserve actual payment history; no general test-order publication exception. |
+| DEC-015 | Prioritise service continuity. Failed renewal payments must not automatically suspend websites or subscribed tools. Flag accounts for suspension review; suspension requires explicit administrator approval, allowing customer-specific time to resolve payment. Intentional cancellation ends service at the paid period expiry. Automated arrears management and suspension-review workflow are not launch blockers; manual administration is acceptable initially. |
 
 See [Launch Control](LAUNCH-CONTROL.md) for launch gates. This initial register is not an exhaustive reconstruction of historical decisions; preserve existing approved requirements and extend the register as they are verified.
