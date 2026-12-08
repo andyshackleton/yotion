@@ -3,7 +3,7 @@ import {SchoolEnquiryForm} from "../../../../../components/driving-school/School
 import {useEffect,useState} from "react";
 import {isWebsiteConfig,type WebsiteConfig} from "../../../../../lib/yotion-website-config";
 import {DrivingSchoolTemplate} from "../../../../../components/driving-school/DrivingSchoolTemplate";
-export function ReactivePreview({initialConfig,requestId,readOnly=false}:{initialConfig:WebsiteConfig;requestId:string;readOnly?:boolean}){
+export function ReactivePreview({initialConfig,requestId,readOnly=false,texturedHero=false}:{initialConfig:WebsiteConfig;requestId:string;readOnly?:boolean;texturedHero?:boolean}){
  const [config,setConfig]=useState(initialConfig);
  useEffect(()=>{
   if(readOnly||window.parent===window)return;
@@ -27,5 +27,5 @@ export function ReactivePreview({initialConfig,requestId,readOnly=false}:{initia
  },[requestId,readOnly]);
  const previewUrl=(url?:string)=>url?.replace(/^\/api\/website-media\/([0-9a-f-]{36})$/i,(_match,id)=>"/admin/websites/"+encodeURIComponent(requestId)+"/media/image/"+id);
  const previewConfig={...config,hero:{...config.hero,imageUrl:previewUrl(config.hero.imageUrl)},instructor:{...config.instructor,photoUrl:previewUrl(config.instructor.photoUrl)},branding:{...config.branding,logoUrl:previewUrl(config.branding.logoUrl)}};
- return <DrivingSchoolTemplate config={previewConfig} form={<SchoolEnquiryForm live={false}/>}/>;
+ return <DrivingSchoolTemplate config={previewConfig} texturedHero={texturedHero} form={<SchoolEnquiryForm live={false}/>}/>;
 }
