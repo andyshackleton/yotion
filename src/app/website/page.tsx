@@ -3,7 +3,7 @@ import {resolveMediaMetadata} from "../../lib/yotion-media-metadata";
 import {cache} from "react";
 import type {Metadata} from "next";
 import {headers} from "next/headers";
-import {notFound} from "next/navigation";
+import {notFound,permanentRedirect} from "next/navigation";
 import {db} from "../../lib/yotion-db";
 import {starterWebsiteConfig,isWebsiteConfig,type WebsiteConfig} from "../../lib/yotion-website-config";
 import {DrivingSchoolTemplate} from "../../components/driving-school/DrivingSchoolTemplate";
@@ -21,10 +21,17 @@ export async function generateMetadata():Promise<Metadata>{
  const config=isWebsiteConfig(website?.config)?website.config:undefined;
  return {title:{absolute:!error&&(config?.seo?.title?.trim()||String(website?.school_name||"").trim())||"Driving school"},description:!error?config?.seo?.description?.trim()||undefined:undefined,robots:{index:false,follow:false},referrer:"no-referrer"};
 }
-export default async function Page(){
+export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
  const {data:website,error}=await resolveWebsite();
  if(error)return <main>Website temporarily unavailable.</main>;
  if(!website)notFound();
+ const host=((await headers()).get("host")||"").split(":")[0].toLowerCase();
+ const primary=website.primary_hostname;
+ if(typeof primary==="string"&&/^([a-z0-9-]+[.])+[a-z]{2,63}$/.test(primary)&&primary!==host){
+  const target=new URL("https://"+primary+"/");
+  for(const [key,value] of Object.entries(await searchParams))for(const item of Array.isArray(value)?value:value===undefined?[]:[value])target.searchParams.append(key,item);
+  permanentRedirect(target.toString());
+ }
  const fallback=starterWebsiteConfig({schoolName:String(website.school_name||""),colour:String(website.theme||"green"),email:String(website.contact_email||"")});
  fallback.hero.headline=String(website.headline||fallback.hero.headline);
  fallback.hero.description=String(website.introduction||fallback.hero.description);
