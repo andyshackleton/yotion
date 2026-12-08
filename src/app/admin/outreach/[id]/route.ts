@@ -14,7 +14,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   const record = await getOutreach(id);
   if (!record) return new NextResponse("Outreach record not found", { status: 404 });
   return outreachHtml(outreachWorkspace({
-    id, brief: record.brief,
+    id, brief: record.brief, invitationSent: Boolean(record.invitation_sent_at),
     ...(request.nextUrl.searchParams.get("edit") === "1" ? { editing: true } : { tokenLink: outreachDemoLink(record.token) }),
   }));
 }

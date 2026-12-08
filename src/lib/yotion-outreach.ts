@@ -72,7 +72,7 @@ export function outreachWebsiteConfig(brief: OutreachBrief): WebsiteConfig {
 export async function getOutreach(id: string) {
   const { data, error } = await db().rpc("yotion_admin_get_outreach", { p_id: id });
   if (error) throw error;
-  return data as { brief: OutreachBrief; token: string; config: unknown } | null;
+  return data as { brief: OutreachBrief; token: string; config: unknown; invitation_email: string | null; invitation_sent_at: string | null } | null;
 }
 
 export function outreachDemoLink(token: string) {

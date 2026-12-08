@@ -13,17 +13,17 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   if (!await isAdmin()) return NextResponse.redirect(new URL("/admin/login", request.url));
-  const { data, error } = await db().rpc("yotion_admin_list_outreach");
+  const { data, error } = await db().rpc("yotion_admin_outreach_queue");
   const body = `<section><div class="queue-header"><div><h1 class="admin-heading">Outreach</h1>
     <p>Prepare and review private demos for driving schools.</p></div>
     <a class="queue-link outreach-primary" href="/admin/outreach/new">New outreach</a></div>
     ${error ? '<p class="queue-notice" role="alert">Outreach could not be loaded. Refresh to try again.</p>' :
       data?.length ? `<div class="table-scroll"><table class="orders-table" aria-label="Outreach">
       <thead><tr><th scope="col">Driving school</th><th scope="col">Status</th><th scope="col">Next action</th></tr></thead>
-      <tbody>${(data as { id: string; school_name: string }[]).map(row => {
+      <tbody>${(data as { id: string; school_name: string; invitation_sent_at: string | null }[]).map(row => {
         const href = "/admin/outreach/" + encodeURIComponent(row.id);
         return `<tr><td><a class="order-name" href="${href}">${esc(row.school_name)}</a></td>
-          <td><span class="badge launched">Demo ready</span></td><td><a class="queue-link" href="${href}">Review demo</a></td></tr>`;
+          <td><span class="badge launched">${row.invitation_sent_at ? "Invitation sent" : "Demo ready"}</span></td><td><a class="queue-link" href="${href}">Review demo</a></td></tr>`;
       }).join("")}</tbody></table></div>` :
       '<div class="queue-empty"><h2>No outreach demos yet</h2><p>Create one from the driving school’s details.</p></div>'}
     </section>`;

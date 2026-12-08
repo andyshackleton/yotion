@@ -49,9 +49,10 @@ const pricingScript = `
 type Errors = Partial<Record<keyof OutreachBrief, string>>;
 
 export function outreachWorkspace(input: {
-  id: string; brief: OutreachBrief; editing?: boolean; tokenLink?: string; errors?: Errors; failed?: boolean;
+  invitation?: { email?: string; sent?: boolean; review?: { subject: string; text: string; fingerprint: string }; error?: string };
+  id: string; brief: OutreachBrief; editing?: boolean; invitationSent?: boolean; tokenLink?: string; errors?: Errors; failed?: boolean;
 }) {
-  const { id, brief, editing, tokenLink, errors = {}, failed } = input;
+  const { id, brief, editing, tokenLink, errors = {}, failed, invitation } = input;
   const existing = Boolean(editing || tokenLink);
   const base = "/admin/outreach/" + id;
   const preview = base + "/preview";
@@ -60,18 +61,41 @@ export function outreachWorkspace(input: {
     items: [
       ["brief", "School details", existing ? base + "?edit=1" : "/admin/outreach/new"],
       ["website", "Demo website", existing ? base : ""],
-      ["email", "Invitation", ""],
+      ["email", "Invitation", existing ? base + "/invitation" : ""],
     ] as const,
   };
 
+  if (invitation) {
+    const { email = "", sent, review, error } = invitation;
+    const form = `<form class="outreach-form" method="post" action="${base}/invitation">
+      <label class="outreach-field">Recipient email
+        <input type="email" name="email" value="${esc(email)}" required maxlength="254"${review ? " readonly" : ""}>
+      </label>
+      ${review ? `<h3>${esc(review.subject)}</h3>
+        <p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(review.text)}</p>
+        <input type="hidden" name="fingerprint" value="${esc(review.fingerprint)}">
+        <div class="outreach-actions"><button class="button" name="action" value="send">Send invitation</button>
+        <a href="${base}/invitation">Back</a></div>` :
+        '<div class="outreach-actions" style="margin-top:1rem"><button class="button" name="action" value="review">Review invitation</button></div>'}
+    </form>`;
+    return customerWorkspaceShell({
+      id, school: brief.school, active: "email", status: sent ? "Invitation sent" : "Demo ready",
+      navigation: { ...nav, items: [...nav.items] }, styles: workspaceStyles,
+      body: `<section class="panel"><h2>Invitation</h2>
+        ${error ? `<p class="outreach-error" role="alert">${esc(error)}</p>` : ""}
+        ${sent ? `<p role="status">Invitation sent to ${esc(email)}.</p>` : form}
+      </section>`,
+    });
+  }
+
   if (tokenLink) {
     return customerWorkspaceShell({
-      id, school: brief.school, active: "website", status: "Demo ready",
+      id, school: brief.school, active: "website", status: input.invitationSent ? "Invitation sent" : "Demo ready",
       navigation: { ...nav, items: [...nav.items] }, styles: workspaceStyles,
       body: `<section class="next-work"><h2>Next step: Review the demo</h2>
         <p class="muted">Check the school details, lesson options and colours before sharing the demo.</p>
         <div class="outreach-actions"><a class="button" href="${preview}">Open admin preview</a>
-        <a href="${base}?edit=1">Edit school details</a></div></section>
+        <a href="${base}?edit=1">Edit school details</a><a href="${base}/invitation">Invitation</a></div></section>
         <section class="panel" style="margin-top:1rem"><h2>Private demo link</h2>
         <p class="muted">This is the link for the driving school. Anyone with the link can view the demo.</p>
         <a class="outreach-link" href="${esc(tokenLink)}" rel="noreferrer">${esc(tokenLink)}</a>
@@ -116,7 +140,7 @@ export function outreachWorkspace(input: {
     <a href="${editing ? base : "/admin/outreach"}">Cancel</a></div></form>`;
   return customerWorkspaceShell({
     id, school: editing ? brief.school || "Edit school details" : "New outreach", active: "brief",
-    status: editing ? "Demo ready" : "Draft", navigation: { ...nav, items: [...nav.items] },
+    status: input.invitationSent ? "Invitation sent" : editing ? "Demo ready" : "Draft", navigation: { ...nav, items: [...nav.items] },
     styles: workspaceStyles, script: pricingScript, body,
   });
 }
