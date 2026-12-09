@@ -18,8 +18,20 @@ export async function deliverWebsiteLaunchEmail(websiteId: string) {
 
     const url = `https://${email.hostname}/`;
     const link = escapeOrderHtml(url);
-    const subject = "Your Yotion website is live";
-    const text = `Your driving school website is live. You can open it and share this link with learners:\n\n${url}\n\nNeed a hand? Just reply to this email.\n\nYotion`;
+    const usesYotionAddress = email.hostname.toLowerCase().endsWith(".yotion.co.uk");
+    const subject = usesYotionAddress
+      ? "Your website is live on its Yotion address"
+      : "Your Yotion website is live";
+    const heading = usesYotionAddress ? "Your website is live on its Yotion address" : "Your website is live";
+    const introduction = usesYotionAddress
+      ? "Your driving school website is live. You can use this address while we get your own domain connected."
+      : "You can open your driving school website and share the link with learners.";
+    const domainHeading = "Next step: connect your own domain";
+    const domainInstructions = "If you already own a domain, reply with its name. If you need to buy one, register it in your own account and then reply with the name. We’ll send you the connection instructions and check that it’s working.";
+    const closing = usesYotionAddress
+      ? `${domainHeading}\n\n${domainInstructions}`
+      : "Need a hand? Just reply to this email.";
+    const text = `${introduction}\n\n${url}\n\n${closing}\n\nYotion`;
     const html = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1"></head>
       <body style="margin:0;background:#f1f5f0;color:#172e2b;font:16px/1.55 Arial,sans-serif">
@@ -27,11 +39,13 @@ export async function deliverWebsiteLaunchEmail(websiteId: string) {
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:white;border:1px solid #dce6dd">
           <tr><td style="padding:14px 22px;background:#203a34;color:white;font-size:19px;font-weight:700">Yotion</td></tr>
           <tr><td style="padding:22px">
-            <h1 style="margin:0 0 10px;font:700 26px/1.2 Arial,sans-serif">Your website is live</h1>
-            <p>You can open your driving school website and share the link with learners.</p>
+            <h1 style="margin:0 0 10px;font:700 26px/1.2 Arial,sans-serif">${heading}</h1>
+            <p>${introduction}</p>
             <p><a href="${link}" style="display:inline-block;padding:13px 20px;background:#175e4c;color:white;text-decoration:none;border-radius:8px;font-weight:700">View your live website</a></p>
             <p style="overflow-wrap:anywhere">${link}</p>
-            <p>Need a hand? Just reply to this email.</p>
+            ${usesYotionAddress
+              ? `<h2 style="margin:24px 0 8px;font:700 19px/1.3 Arial,sans-serif">${domainHeading}</h2><p style="margin:0">${domainInstructions}</p>`
+              : "<p>Need a hand? Just reply to this email.</p>"}
           </td></tr>
         </table></td></tr></table>
       </body></html>`;
