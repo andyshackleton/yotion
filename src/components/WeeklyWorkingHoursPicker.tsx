@@ -37,7 +37,7 @@ export function WeeklyWorkingHoursPicker({value,onChange,disabled=false,readOnly
   const copyAllowed=monday?.isWorkingDay&&timeMinutes(monday.startTime)!==null&&timeMinutes(monday.endTime)!==null&&timeMinutes(monday.endTime)!>timeMinutes(monday.startTime)!;
   return <fieldset className="wwh" disabled={locked}>
     <legend><span aria-hidden="true">▦ </span>Your working hours</legend>
-    <p>Set the days and times you normally offer driving lessons.</p>
+    <p>Set your usual lesson times. Select Off on a day to switch it between teaching and a day off.</p>
     <div className="wwh-columns" aria-hidden="true"><span>Day</span><span>Start time</span><span>End time</span><span>Hours</span><span>Day off</span></div>
     {workingDays.map((day,i)=>{
       const d=value[i]; if(!d)return null;

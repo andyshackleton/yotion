@@ -26,7 +26,7 @@ function confirmation(body: string, status = 200) {
   .intro{max-width:37rem;font-size:1.1rem;color:#465d51;margin-bottom:1.8rem}
   .layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:1rem;align-items:start}
   .card{padding:clamp(1.15rem,4vw,2rem);border:1px solid #dfe7da;border-radius:16px;background:#fff}
-  .next{background:#203a34;color:white;border-color:#203a34}.next p,.next ol{color:#e6eee7}.next ol{padding-left:1.35rem;margin:.75rem 0 1.25rem}.next li+li{margin-top:.55rem}
+  .next{background:#203a34;color:white;border-color:#203a34}.next p,.next ol{color:#e6eee7}.next ol{padding-left:1.35rem;margin:.75rem 0 1.25rem}.next ol{font:inherit;line-height:1.55}.next li,.next li strong{font-family:inherit}.next li strong{display:block;font-weight:600;color:#fff}.next li+li{margin-top:.85rem}
   .cta{background:#cfe77a;color:#172e2b;border:1px solid #cfe77a;border-radius:8px;padding:.8rem 1rem;min-height:48px;font:400 1rem Arial,sans-serif;cursor:pointer}
   .cta:hover{background:#e2f39f}.next .cta:focus-visible{outline-color:white}
   dl{margin:0}dl div{padding:.7rem 0;border-top:1px solid #e6ece2;display:grid;gap:.1rem}dt{color:#465d51}dd{margin:0;font-weight:700;overflow-wrap:anywhere}.reference{font-size:.85rem;font-weight:400}
@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
       <div class="layout">
         <section class="card next"><h2>Start your website setup</h2>
           <ol>
-            <li><strong>Tell us about your school.</strong> Share your lessons, teaching areas, branding and domain plans. You can save your progress and come back later.</li>
+            <li><strong>Tell us about your school.</strong> Share your lessons, teaching areas, branding and domain plans. Save and continue at each step, or return later using your private link.</li>
             <li><strong>We prepare your website.</strong> Once you submit your details, you’ll be able to track progress online.</li>
             <li><strong>Review it before launch.</strong> You’ll see your website before it goes live.</li>
           </ol>

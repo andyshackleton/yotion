@@ -1,3 +1,4 @@
+import {orderLessonIssues} from "../../../lib/yotion-order-lesson-validation";
 import { createOrderWebsite } from "../../../lib/yotion-website-repository";
 import { sendAdminOrderEmail } from "../../../lib/yotion-admin-order-email";
 import { validateCustomerFacts } from "../../../lib/yotion-customer-facts";
@@ -194,7 +195,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const interactive=request.headers.get("x-yotion-setup")==="1";
   const feedback=(message:string,status:number)=>Response.json({message},{status,headers:{"Cache-Control":"no-store"}});
-  const success=(url:string)=>Response.json({url},{headers:{"Cache-Control":"no-store"}});
+  const success=(url:string,submitted=false)=>Response.json({url,submitted},{headers:{"Cache-Control":"no-store"}});
   if (!isSameOriginPost(request)) return new Response("Forbidden", { status: 403 });
   if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) {
     return new Response("Unsupported form format", { status: 415 });
@@ -219,6 +220,9 @@ export async function POST(request: NextRequest) {
   const action = form.get("action");
   if (action !== "save" && action !== "submit") return new Response("Invalid action", { status: 400 });
   const values = Object.fromEntries(briefFields.map(field => [field.key, (form.get(field.key) ?? "").trim()]));
+  for(const key of ["photo_permission","photo_ai_permission"]){
+    if(form.has(key))values[key]=form.get(key)==="yes"?"yes":"no";
+  }
   values.domain_status = form.get("domain_status") ?? "";
   const choices: Record<string,string[]> = {
     school_characteristics:["Beginners","Nervous learners","Refresher lessons","Intensive lessons","Motorway lessons","Test preparation"],
@@ -240,18 +244,17 @@ export async function POST(request: NextRequest) {
     const active=values.transmission.toLowerCase()===mode||values.transmission==="Both";
     const key=mode+"_hourly_price";
     if(!active)values[key]="";
-    if(values[key]&&(!/^\d{1,3}(?:\.\d{1,2})?$/.test(values[key])||Number(values[key])<=0||Number(values[key])>999))invalidStructured=true;
   }
   const methods=values.contact_methods.split("|");
   if(values.whatsapp_number.length>50)invalidStructured=true;
   if(action==="submit"){
     if(methods.includes("Phone")&&!values.public_phone)invalidStructured=true;
     if(methods.includes("WhatsApp")&&!values.whatsapp_number)invalidStructured=true;
-    if((methods.includes("Email")||methods.includes("Enquiry form"))&&!values.public_email)invalidStructured=true;
+    if(!values.public_email||orderLessonIssues(values).length)invalidStructured=true;
   }
 
   const step = form.get("step");
-  if (briefSections.some(section => section.id === step)) values.setup_step = String(step);
+  if (step==="photographs"||briefSections.some(section => section.id === step)) values.setup_step = String(step);
   let facts: unknown;
   try { facts = JSON.parse(form.get("customerFacts") ?? "null"); } catch { return new Response("Invalid customer information", {status:400}); }
   const validDomainChoice = domains.some(([value]) => value === values.domain_status);
@@ -259,32 +262,35 @@ export async function POST(request: NextRequest) {
     const order = await readSetup(token);
     if (!order) return interactive?feedback("Your setup link is unavailable. Please reopen your private order link.",404):unavailable();
     if (order.submitted_at) {
-      if(action==="submit"){const result=await notifySubmission(token);return interactive?success(setupPath(token)):result;}
-      return interactive?success(setupPath(token)):redirect(setupPath(token));
+      if(action==="submit"){const result=await notifySubmission(token);return interactive?success(setupPath(token),true):result;}
+      return interactive?success(setupPath(token),true):redirect(setupPath(token));
     }
     const invalid = invalidStructured || (action === "submit" && !validateCustomerFacts(facts)) || briefFields.some(field => values[field.key].length > field.max) ||
       (Boolean(values.domain_status) && !validDomainChoice) ||
       (action === "submit" && (!validDomainChoice ||
         (Boolean(values.public_email) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.public_email)) ||
-        briefFields.some(field => field.required && !values[field.key]) ||
+        briefFields.some(field => field.required && field.key!=="lessons" && !values[field.key]) ||
         (values.domain_status === "owned" && !values.domain)));
     if(invalid&&interactive)return feedback("Some details could not be validated. Check your answers before trying again. Your information is still in the form.",400);
     if (invalid && form.has("customerFacts")) return new Response("Please return to the form and check the required details.", {status:400, headers:{"Cache-Control":"no-store"}});
     if (invalid) {
       const first = briefSections.find(section =>
         section.fields.some(field => values[field.key].length > field.max ||
-          (action === "submit" && field.required && !values[field.key])) ||
+          (action === "submit" && field.required && field.key!=="lessons" && !values[field.key])) ||
         (section.id === "branding" && (!validDomainChoice || (values.domain_status === "owned" && !values.domain))) ||
         (section.id === "contact" && values.public_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.public_email))
       );
       return formPage(token, order.order_reference, values,
         "Check the highlighted section. Fill in any missing fields marked * and check the details you entered.", 400, first?.id);
     }
-    const { error } = await db().rpc("yotion_save_order_setup", {
+    const { data: saved, error } = await db().rpc("yotion_save_order_setup", {
       p_token: token, p_details: {...order.details, ...values, customerFacts: facts, location: typeof facts === "object" && facts !== null && "location" in facts && typeof facts.location === "string" ? facts.location : ""}, p_submit: action === "submit",
     });
-    if (error) return interactive?feedback("We couldn’t save your details. Your answers are still here. Please try again.",503):formPage(token, order.order_reference, values, "We couldn’t save your details. Please try again.", 503);
-    if(interactive){if(action==="submit"){await notifySubmission(token);return success(setupPath(token));}return success(setupPath(token)+"&saved=1&step="+encodeURIComponent(form.get("step")??""));}
+    if (!error && saved === false && (await readSetup(token))?.submitted_at) {
+      return interactive?success(setupPath(token),true):redirect(setupPath(token));
+    }
+    if (error || saved !== true) return interactive?feedback("We couldn’t save your details. Your answers are still here. Please try again.",503):formPage(token, order.order_reference, values, "We couldn’t save your details. Please try again.", 503);
+    if(interactive){if(action==="submit"){await notifySubmission(token);return success(setupPath(token),true);}return success(setupPath(token)+"&saved=1&step="+encodeURIComponent(form.get("step")??""));}
     return action === "submit" ? notifySubmission(token) : redirect(setupPath(token) + "&saved=1&step=" + encodeURIComponent(form.get("step") ?? ""));
   } catch {
     return interactive?feedback("We couldn’t confirm your changes. Your answers are still here. Please try again.",503):temporarilyUnavailable();
