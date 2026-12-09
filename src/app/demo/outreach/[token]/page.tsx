@@ -24,8 +24,8 @@ export default async function Page({ params, searchParams }: {
   const action = new URL(outreachDemoLink(token)).pathname + "/offer";
   return <>
     <DemoVisit key={token} />
+    <OutreachDemo config={data} />
     {offer && <OutreachOffer action={action} optedOut={offer.opted_out} purchased={offer.purchased}
       result={typeof result === "string" ? result : undefined} />}
-    <OutreachDemo config={data} />
   </>;
 }
