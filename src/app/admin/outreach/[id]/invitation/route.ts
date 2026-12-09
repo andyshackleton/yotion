@@ -5,7 +5,7 @@ import { isSameOriginPost } from "../../../../../lib/yotion-admin-csrf";
 import { escapeOrderHtml as esc } from "../../../../../lib/yotion-order-progress";
 import { db } from "../../../../../lib/yotion-db";
 import { outreachHtml, outreachWorkspace } from "../../../../../lib/yotion-outreach-admin";
-import { getOutreach, outreachDemoLink, outreachIdPattern } from "../../../../../lib/yotion-outreach";
+import { getOutreach, getOutreachActivity, outreachDemoLink, outreachIdPattern } from "../../../../../lib/yotion-outreach";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest, context: Context) {
   const record = outreachIdPattern.test(id) ? await getOutreach(id) : null;
   if (!record) return new NextResponse("Outreach record not found", { status: 404 });
   return outreachHtml(outreachWorkspace({
-    id, brief: record.brief, tokenLink: outreachDemoLink(record.token),
+    id, brief: record.brief, tokenLink: outreachDemoLink(record.token), activity: await getOutreachActivity(id),
     invitation: { email: record.invitation_email ?? "", sent: Boolean(record.invitation_sent_at) },
   }));
 }
@@ -44,6 +44,7 @@ export async function POST(request: NextRequest, context: Context) {
   const apiKey = process.env.RESEND_API_KEY;
   const subject = "A demo for " + record.brief.school;
   const greeting = record.brief.instructor ? "Hi " + record.brief.instructor + "," : "Hi,";
+  const optOutLink = tokenLink + "?offer=opt-out#yotion-offer";
   const text = `${greeting}
 
 I put together a private demo for ${record.brief.school} so you can see how your online presence could look.
@@ -53,7 +54,9 @@ View your demo: ${tokenLink}
 If you have a question, just reply. If you’d prefer no further contact, please let me know.
 
 Andy
-Yotion`;
+Yotion
+
+No further contact: ${optOutLink}`;
   const html = `<!doctype html><html lang="en"><body style="margin:0;background:#f0f2f4;color:#172e2b;font-family:Arial,sans-serif">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:24px 12px">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;border:1px solid #dce6dd;border-radius:12px;background:#fff">
@@ -64,14 +67,14 @@ Yotion`;
       <p>I put together a private demo for ${esc(record.brief.school)} so you can see how your online presence could look.</p>
       <p><a href="${esc(tokenLink)}" style="display:inline-block;padding:12px 20px;background:#175e4c;color:#fff;text-decoration:none;border-radius:7px;font-weight:bold">View your demo</a></p>
       <p>If you have a question, just reply. If you’d prefer no further contact, please let me know.</p>
-      <p style="margin-bottom:0">Andy</p>
+      <p style="margin-bottom:0">Andy</p><p><a href="${esc(optOutLink)}">No further contact</a></p>
     </td></tr></table></td></tr></table></body></html>`;
-  const payload = {
-    from, to: [email], reply_to: "hello@yotion.co.uk", subject, text,
-    ...(record.legacy_invitation_pending ? {} : { html }),
-  };
+  const payload = record.invitation_payload ?? { from, to: [email], reply_to: "hello@yotion.co.uk", subject, text, html };
   const fingerprint = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
-  const review = { subject, text, fingerprint };
+  const review = { subject: payload.subject, text: payload.text, fingerprint };
+  if (record.invitation_payload && record.invitation_email?.toLowerCase() !== email.toLowerCase()) {
+    return render({ error: "Retry with the original recipient address." }, 409);
+  }
   if (form.get("action") === "review") return render({ review });
   if (form.get("action") !== "send" || form.get("fingerprint") !== fingerprint) {
     return render({ review, error: "Review the current invitation before sending." }, 409);
@@ -82,7 +85,7 @@ Yotion`;
     p_id: id, p_payload: payload,
   });
   if (claimError) return render({ review, error: "The invitation could not be prepared for sending. Try again." }, 503);
-  if (!claimed) return render({ error: "An invitation already exists for this demo. Check the invitation status before trying again." }, 409);
+  if (!claimed) return render({ error: "This invitation cannot be sent. Check whether the recipient has opted out or the demo already has an invitation." }, 409);
 
   let messageId: string;
   try {

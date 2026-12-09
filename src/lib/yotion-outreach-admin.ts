@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { customerWorkspaceShell } from "./yotion-admin-workspace";
 import { escapeOrderHtml as esc } from "./yotion-order-progress";
 import { BRAND_COLOURS } from "./yotion-website-config";
-import { transmissions, type OutreachBrief } from "./yotion-outreach";
+import { outreachStatus, transmissions, type OutreachActivity, type OutreachBrief } from "./yotion-outreach";
 import { schoolBrandColours } from "./yotion-school-favicon";
 
 export function outreachHtml(html: string, status = 200) {
@@ -67,11 +67,13 @@ function visitTime(label: string, timestamp: string) {
 type Errors = Partial<Record<keyof OutreachBrief, string>>;
 
 export function outreachWorkspace(input: {
+  activity?: OutreachActivity | null;
   firstVisitedAt?: string | null; lastVisitedAt?: string | null;
   invitation?: { email?: string; sent?: boolean; review?: { subject: string; text: string; fingerprint: string }; error?: string };
   id: string; brief: OutreachBrief; editing?: boolean; invitationSent?: boolean; tokenLink?: string; errors?: Errors; failed?: boolean;
 }) {
   const { id, brief, editing, tokenLink, errors = {}, failed, invitation } = input;
+  const status = outreachStatus(input.activity, Boolean(input.invitationSent || invitation?.sent));
   const existing = Boolean(editing || tokenLink);
   const base = "/admin/outreach/" + id;
   const preview = base + "/preview";
@@ -98,11 +100,11 @@ export function outreachWorkspace(input: {
         '<div class="outreach-actions" style="margin-top:1rem"><button class="button" name="action" value="review">Review invitation</button></div>'}
     </form>`;
     return customerWorkspaceShell({
-      id, school: brief.school, active: "email", status: sent ? "Invitation sent" : "Demo ready",
+      id, school: brief.school, active: "email", status,
       navigation: { ...nav, items: [...nav.items] }, styles: workspaceStyles,
       body: `<section class="panel"><h2>Invitation</h2>
         ${error ? `<p class="outreach-error" role="alert">${esc(error)}</p>` : ""}
-        ${sent ? `<p role="status">Invitation sent to ${esc(email)}.</p>` : form}
+        ${input.activity?.opted_out ? '<p role="status">This record has opted out of further outreach.</p>' : sent ? `<p role="status">Invitation sent to ${esc(email)}.</p>` : form}
       </section>`,
     });
   }
@@ -115,13 +117,20 @@ export function outreachWorkspace(input: {
         ${visitTime("Most recent visit", lastVisitedAt)}
       </dl>`
       : '<p class="muted outreach-visits-empty">No visits recorded yet.</p>';
+    const questions = input.activity?.questions ?? [];
+    const questionPanel = questions.length ? `<section class="panel outreach-visits"><h2>Questions for Andy</h2>
+      ${questions.map(question => `<article class="outreach-visit" style="margin-top:.75rem">
+        <a href="mailto:${esc(encodeURIComponent(question.email))}">${esc(question.email)}</a>
+        <small class="muted"> · ${esc(visitDate.format(new Date(question.created_at)))}</small>
+        <p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(question.message)}</p>
+      </article>`).join("")}</section>` : "";
     return customerWorkspaceShell({
-      id, school: brief.school, active: "website", status: input.invitationSent ? "Invitation sent" : "Demo ready",
+      id, school: brief.school, active: "website", status,
       navigation: { ...nav, items: [...nav.items] }, styles: workspaceStyles,
       body: `<section class="next-work"><h2>Next step: Review the demo</h2>
         <p class="muted">Check the school details, lesson options and colours before sharing the demo.</p>
         <div class="outreach-actions"><a class="button" href="${preview}">Open admin preview</a>
-        <a href="${base}?edit=1">Edit school details</a><a href="${base}/invitation">Invitation</a></div></section>
+        ${input.activity?.order_reference ? '<a href="/admin/orders">Open paid orders</a>' : `<a href="${base}?edit=1">Edit school details</a>`}<a href="${base}/invitation">Invitation</a></div></section>
         <section class="panel" style="margin-top:1rem"><h2>Private demo link</h2>
         <p class="muted">This is the link for the driving school. Anyone with the link can view the demo.</p>
         <a class="outreach-link" href="${esc(tokenLink)}" rel="noreferrer">${esc(tokenLink)}</a>
@@ -131,7 +140,7 @@ export function outreachWorkspace(input: {
             ${firstVisitedAt && lastVisitedAt ? '<span class="muted outreach-visits-zone">UK local time</span>' : ""}
           </header>
           ${visits}
-        </section>`,
+        </section>${questionPanel}`,
     });
   }
 
@@ -172,7 +181,7 @@ export function outreachWorkspace(input: {
     <a href="${editing ? base : "/admin/outreach"}">Cancel</a></div></form>`;
   return customerWorkspaceShell({
     id, school: editing ? brief.school || "Edit school details" : "New outreach", active: "brief",
-    status: input.invitationSent ? "Invitation sent" : editing ? "Demo ready" : "Draft", navigation: { ...nav, items: [...nav.items] },
+    status: editing ? status : "Draft", navigation: { ...nav, items: [...nav.items] },
     styles: workspaceStyles, script: pricingScript, body,
   });
 }

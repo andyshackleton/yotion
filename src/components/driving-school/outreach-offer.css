@@ -1,0 +1,48 @@
+.outreach-offer {
+  max-width: 68rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  color: #172e2b;
+  scroll-margin-top: 6rem;
+}
+.outreach-offer > details {
+  border: 1px solid #d9e6dd;
+  border-radius: 14px;
+  background: #f4f8f5;
+}
+.outreach-offer summary {
+  min-height: 44px;
+  padding: .85rem 1.25rem;
+  cursor: pointer;
+  color: #175e4c;
+  font-weight: 650;
+}
+.outreach-offer-content { padding: 0 1.25rem 1.25rem; }
+.outreach-offer-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.outreach-offer-plans article { display: flex; flex-direction: column; padding: 1.25rem; border: 1px solid #d9e6dd; border-radius: 10px; background: white; }
+.outreach-offer-plans strong { font-size: 1.65rem; }
+.outreach-offer-plans form { margin-top: auto; }
+.outreach-offer-content > details { border-top: 1px solid #d9e6dd; }
+.outreach-offer-content > details summary { padding-inline: 0; }
+.outreach-offer label { display: grid; gap: .25rem; margin-bottom: .75rem; }
+.outreach-offer label.outreach-offer-confirm { display: flex; align-items: center; gap: .5rem; }
+.outreach-offer input:not([type=checkbox]), .outreach-offer textarea {
+  width: min(100%, 32rem);
+  padding: .65rem;
+  border: 1px solid #a9bdb0;
+  border-radius: 6px;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.outreach-offer button {
+  min-height: 44px;
+  padding: .65rem 1rem;
+  border: 1px solid #175e4c;
+  border-radius: 6px;
+  color: white;
+  background: #175e4c;
+  font: inherit;
+  cursor: pointer;
+}
+@media (max-width: 42rem) { .outreach-offer-plans { grid-template-columns: 1fr; } }

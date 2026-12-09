@@ -72,7 +72,8 @@ export function outreachWebsiteConfig(brief: OutreachBrief): WebsiteConfig {
 export async function getOutreach(id: string) {
   const { data, error } = await db().rpc("yotion_admin_get_outreach", { p_id: id });
   if (error) throw error;
-  return data as { brief: OutreachBrief; token: string; config: unknown; invitation_email: string | null; invitation_sent_at: string | null; legacy_invitation_pending: boolean;
+  return data as { brief: OutreachBrief; token: string; config: unknown; invitation_email: string | null; invitation_sent_at: string | null;
+    invitation_payload: { from: string; to: string[]; reply_to: string; subject: string; text: string; html?: string } | null;
     first_visited_at: string | null; last_visited_at: string | null } | null;
 }
 
@@ -80,4 +81,24 @@ export function outreachDemoLink(token: string) {
   const origin = demoOrigin();
   const prefix = new URL(origin).hostname === DEMO_HOST ? "" : "/demo";
   return origin + prefix + "/outreach/" + encodeURIComponent(token);
+}
+
+
+export type OutreachActivity = {
+  opted_out: boolean;
+  order_reference: string | null;
+  questions: { email: string; message: string; created_at: string }[];
+};
+
+export async function getOutreachActivity(id: string): Promise<OutreachActivity | null> {
+  const { data, error } = await db().rpc("yotion_admin_outreach_activity", { p_id: id });
+  if (error) throw error;
+  return data;
+}
+
+export function outreachStatus(activity: OutreachActivity | null | undefined, invitationSent: boolean) {
+  if (activity?.opted_out) return "Do not contact";
+  if (activity?.order_reference) return "Purchased";
+  if (activity?.questions.length) return "Question received";
+  return invitationSent ? "Invitation sent" : "Demo ready";
 }

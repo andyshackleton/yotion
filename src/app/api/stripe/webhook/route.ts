@@ -40,8 +40,9 @@ export async function POST(request: Request) {
       p_amount: plan.total,
     };
     const reference = session.client_reference_id;
-    if (reference?.startsWith("yotion-demo-")) {
-      const intent = reference.slice("yotion-demo-".length);
+    const outreach = reference?.startsWith("yotion-outreach-");
+    if (reference && (outreach || reference.startsWith("yotion-demo-"))) {
+      const intent = reference.slice(outreach ? "yotion-outreach-".length : "yotion-demo-".length);
       const recordFailure = async (reason:string) => {
         const result = await db().rpc("yotion_record_conversion_failure",{
           p_session:session.id,p_event:event.id,p_reference:reference,p_subscription:payment.p_subscription_id,
@@ -54,12 +55,14 @@ export async function POST(request: Request) {
         await recordFailure("Invalid conversion reference");
         return new Response("Invalid conversion reference", { status: 503 });
       }
-      const { data, error } = await db().rpc("yotion_record_demo_conversion", {
-        ...payment,
-        p_intent_id: intent,
-        p_live_mode: event.livemode,
-        p_paid_at: new Date(event.created * 1000).toISOString(),
-      });
+      if (outreach && !event.livemode) {
+        await recordFailure("Outreach checkout requires a live payment");
+        return new Response("Invalid outreach checkout mode", { status: 503 });
+      }
+      const conversion = { ...payment, p_intent_id: intent, p_paid_at: new Date(event.created * 1000).toISOString() };
+      const { data, error } = outreach
+        ? await db().rpc("yotion_record_outreach_checkout", conversion)
+        : await db().rpc("yotion_record_demo_conversion", { ...conversion, p_live_mode: event.livemode });
       if (error || typeof data !== "string") {
         console.error("Yotion demo conversion requires reconciliation", event.id, error?.code);
         await recordFailure(error?.message || "Conversion returned no order reference");
