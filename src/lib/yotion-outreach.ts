@@ -48,6 +48,8 @@ export function readOutreachBrief(form: FormData) {
   return { brief, errors };
 }
 
+export const outreachEnquiryLabel = "Enquire about lessons";
+
 export function outreachWebsiteConfig(brief: OutreachBrief): WebsiteConfig {
   const input = paidOrderPreparationInput({
     school: brief.school, instructor_name: brief.instructor, colour: brief.colour,
@@ -57,7 +59,7 @@ export function outreachWebsiteConfig(brief: OutreachBrief): WebsiteConfig {
   const { config } = initialiseDemonstration(input);
   config.announcement = "Private website demo prepared by Yotion";
   config.hero.imageUrl = sharedDrivingSchoolImages.hero.url;
-  config.hero.primaryCtaLabel = "Preview the enquiry section";
+  config.hero.primaryCtaLabel = outreachEnquiryLabel;
   config.instructor.photoUrl = sharedDrivingSchoolImages.instructor.url;
   config.reviews.items = [];
   config.teachingAreas.workingHours = null;
