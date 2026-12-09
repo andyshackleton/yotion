@@ -1,3 +1,4 @@
+import { readDomainHandoffs, domainHandoffStatus } from "../../../lib/yotion-domain-handoff";
 import {overviewMetrics,overviewNextAction,overviewFacts,overviewReadiness,overviewStyles} from "../../../lib/yotion-admin-overview";
 import { sendAdminOrderEmail } from "../../../lib/yotion-admin-order-email";
 import {createOrderWebsite,getOrderWebsite} from "../../../lib/yotion-website-repository";
@@ -114,7 +115,7 @@ export async function GET(request: NextRequest) {
   const overview = request.nextUrl.searchParams.get("overview");
   const query = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 100);
   const requested = request.nextUrl.searchParams.get("filter");
-  const filter = requested === "action" || requested === "waiting" || requested === "launched" ? requested : "all";
+  const filter = requested === "action" || requested === "waiting" || requested === "domain" || requested === "launched" ? requested : "all";
   const queueUrl = (selection: string, test = viewTest, search = query) => {
     const params = new URLSearchParams();
     if (test) params.set("view", "test");
@@ -122,10 +123,14 @@ export async function GET(request: NextRequest) {
     if (search) params.set("q", search);
     return "/admin/orders" + (params.size ? "?" + params : "");
   };
-  const orderRows = await Promise.all(((data ?? []) as Record<string, unknown>[]).filter((order: Record<string, unknown>) => isTest(order) === viewTest)
+  const orders = ((data ?? []) as Record<string, unknown>[]).filter(order => isTest(order) === viewTest);
+  const handoffs = await readDomainHandoffs(null, orders.map(order => String(order.order_reference))).catch(() => null);
+  const handoffByOrder = new Map(handoffs?.map(handoff => [handoff.order_reference, handoff]));
+  const orderRows = await Promise.all(orders
     .map(async (order: Record<string, unknown>) => {
     const reference = String(order.order_reference);
     const submitted = Boolean(order.submitted_at);
+    const handoff = handoffByOrder.get(reference);
     const {data: adminEmailRows,error: adminEmailError}=await db().rpc("yotion_admin_order_email",{p_session:order.stripe_session_id,p_token:null});
     const adminEmail=adminEmailRows?.[0];
     const adminOrderSent=Boolean(adminEmail?.admin_order_sent_at);
@@ -190,8 +195,8 @@ export async function GET(request: NextRequest) {
     const priority = stage === "Blocked" ? 0 : missingEmail || stage === "Details received" ? 1 : stage === "Launched" ? 4 : submitted ? 2 : 3;
     const group = stage === "Launched" && !missingEmail ? "launched" :
       priority <= 1 ? "action" : !submitted ? "waiting" : "active";
-    const searchText = [details.school, order.customer_email, order.order_reference, orderPlan(String(order.plan))].join(" ").toLowerCase();
-    return { reference, priority, group, searchText, stage, stageClass: group === "action" ? "blocked" : stageClass, missingEmail, when,
+    const searchText = [details.school, handoff?.hostname, handoff?.live_hostname, order.customer_email, order.order_reference, orderPlan(String(order.plan))].join(" ").toLowerCase();
+    return { reference, handoff, priority, group, searchText, stage, stageClass: group === "action" ? "blocked" : stageClass, missingEmail, when,
       schoolName: String(details.school || "School name pending"),
       contact: String(details.instructor_name || ""), contactEmail: String(order.customer_email || "Email not supplied"),
       location: String(details.areas || (submitted ? "Not supplied" : "Awaiting website brief")),
@@ -204,7 +209,7 @@ export async function GET(request: NextRequest) {
       next,
     };
   }));
-  const visible = orderRows.filter(row => (filter === "all" || row.group === filter) && row.searchText.includes(query.toLowerCase()))
+  const visible = orderRows.filter(row => (filter === "all" || (filter === "domain" ? row.handoff && !row.handoff.live_hostname : row.group === filter && !(filter === "launched" && row.handoff && !row.handoff.live_hostname))) && row.searchText.includes(query.toLowerCase()))
     .sort((a,b) => a.priority - b.priority);
   const selected = (expanded ? orderRows : visible).find(row => row.reference === (expanded ?? overview));
   const back = esc(queueUrl(filter));
@@ -219,7 +224,7 @@ export async function GET(request: NextRequest) {
     if (section !== "overview") url.searchParams.set("section", section);
     return url.pathname + url.search + anchor;
   };
-  const summaryStatus = (row: typeof orderRows[number]) => row.stageClass === "blocked" ? "Needs attention" : row.stage;
+  const summaryStatus = (row: typeof orderRows[number]) => row.handoff ? domainHandoffStatus(row.handoff) : row.stageClass === "blocked" ? "Needs attention" : row.stage;
   if (expanded) {
     if (!selected) return render(`<section class="order-workspace"><h1>Order unavailable</h1><a href="${back}">Back to paid orders</a></section>`, 404);
     const sections = [["overview","Overview"], ["brief","Website brief"], ["tasks","Launch tasks"],
@@ -265,7 +270,8 @@ export async function GET(request: NextRequest) {
     return `<tr${row === selected ? ' class="selected"' : ""}>
       <td><a class="order-name" href="${href}" data-overview="${index}">${row.school}</a></td>
       <td>${row.plan}</td><td class="amount">${row.amount}</td>
-      <td><span class="badge ${row.stageClass}">${summaryStatus(row)}</span></td>
+      <td><span class="badge ${row.handoff && !row.handoff.live_hostname ? "wait" : row.stageClass}">${summaryStatus(row)}</span>
+        ${row.handoff && !row.handoff.live_hostname ? `<br><a href="/admin/websites/${esc(row.handoff.website_id)}/publishing#domain-handoff">Publishing</a>` : ""}</td>
       <td><span title="${row.when}">${esc(ageLabel(row.placedAt))}</span></td>
       <td class="row-action">${overviewAction(href, row.schoolName, index, row === selected)} <a class="queue-link" href="${esc(workspaceUrl(row.reference,"overview"))}" title="Open workspace" aria-label="Open workspace for ${esc(row.schoolName)}">${adminIcon("chevron")}</a></td></tr>`;
   }).join("");
@@ -296,6 +302,7 @@ export async function GET(request: NextRequest) {
     { key: "all", label: "All" },
     { key: "action", label: "Needs attention" },
     { key: "waiting", label: "Awaiting details" },
+    { key: "domain", label: "Domain setup pending" },
   ];
   if (filter === "launched") filters.push({ key: "launched", label: "Launched" });
   return render(`<section class="order-queue" aria-labelledby="paid-orders-title">
@@ -311,6 +318,7 @@ export async function GET(request: NextRequest) {
       `<a href="${esc(queueUrl(item.key))}" class="queue-filter${item.key === filter ? " selected" : ""}"${item.key === filter ? ' aria-current="true"' : ""}>${item.label}</a>`).join("")}</nav></div>
     ${message ? `<p class="queue-notice" role="status">${message}</p>` : ""}
     ${reconciliationPanel}
+    ${handoffs ? "" : '<p role="status">Domain setup statuses are unavailable. Reload to try again.</p>'}
     ${rowHtml ? `<div class="table-scroll"><table class="orders-table" aria-label="${viewTest ? "Test orders" : "Customer orders"}">
       <thead><tr><th scope="col">Driving school</th><th scope="col">Plan</th><th scope="col" class="amount">Paid</th><th scope="col">Status</th><th scope="col">Age</th><th scope="col" class="row-action">Actions</th></tr></thead>
       <tbody>${rowHtml}</tbody></table></div>` :

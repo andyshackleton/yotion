@@ -1,3 +1,5 @@
+import { validCustomHostname } from "../../../lib/yotion-custom-domain";
+import { readDomainHandoffs, domainHandoffStatus, type DomainHandoff } from "../../../lib/yotion-domain-handoff";
 import { customerIcon, type CustomerIcon } from "../../../lib/yotion-customer-icons";
 import { itinerarySteps, itineraryTasks, orderDateTime, plannedDateTime, readItinerary, taskStatus } from "../../../lib/yotion-order-itinerary";
 import { customerTypography } from "../../../lib/yotion-customer-typography";
@@ -70,6 +72,26 @@ async function readOrder(token: string) {
   return data?.[0];
 }
 
+function domainPanel(handoff: DomainHandoff, token: string, result: string | null) {
+  const title = domainHandoffStatus(handoff);
+  const review = handoff.review_hostname;
+  const live = handoff.live_hostname;
+  return `<section class="card" id="domain"><h2>Your website address</h2>
+    ${review ? `<p>Published to the Yotion address for review${live ? "." : ` · <a href="https://${esc(review)}/">View your website</a>`}</p>` : ""}
+    <p><strong>${title}</strong></p>
+    ${live ? `<p><a href="https://${esc(live)}/">${esc(live)}</a></p>` : `
+      <p>Enter the domain you’ve purchased and the provider that manages its DNS. From that provider’s account, invite <strong>hello@yotion.co.uk</strong> to manage DNS. Yotion will make the changes and verify your website address.</p>
+      ${result === "saved" ? '<p role="status">Domain details saved.</p>' : result === "invalid" ? '<p role="alert">Enter your purchased domain, such as example.co.uk, and your DNS provider.</p>' : ""}
+      ${handoff.invited_at ? "<p>You marked the invitation as sent. Yotion will check access and connect your domain.</p>" : ""}
+      <form method="post" action="/order/progress?key=${token}">
+        <p><label for="hostname">Purchased domain</label><br><input id="hostname" name="hostname" placeholder="example.co.uk" maxlength="253" required value="${esc(handoff.hostname)}"></p>
+        <p><label for="dns-provider">DNS provider</label><br><input id="dns-provider" name="dns-provider" maxlength="120" required value="${esc(handoff.dns_provider)}"></p>
+        <p><label><input type="checkbox" name="invited"> I’ve sent the DNS access invitation</label></p>
+        <button class="customer-button" name="action" value="domain">Save domain details</button>
+      </form>`}
+  </section>`;
+}
+
 export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get("key") ?? "";
   if (!orderToken.test(token)) return unavailable();
@@ -78,9 +100,10 @@ export async function GET(request: NextRequest) {
     if (!order) return unavailable();
     if (!order.submitted_at) return render(`<h1>Your website setup</h1><p>Send us your website details to get started.</p><a class="button customer-button" href="/order/setup?key=${token}">Continue website setup</a>`);
 
-    const [itinerary, messages, setup] = await Promise.all([
+    const [itinerary, messages, setup, [handoff]] = await Promise.all([
       readItinerary(token, null), orderMessages(token, null),
       db().rpc("yotion_read_order_setup", { p_token: token }),
+      readDomainHandoffs(token, null),
     ]);
     const details = setup.data?.[0]?.details;
     const school = typeof details?.school === "string" ? details.school : "";
@@ -91,7 +114,8 @@ export async function GET(request: NextRequest) {
     const customerBlock = incomplete.find(task => task.status === "blocked" && task.owner === "customer");
     const active = incomplete.find(task => task.status === "active");
     const next = customerBlock ?? incomplete.find(task => task.status === "blocked") ?? active ?? incomplete[0];
-    const statusLabel = next?.status === "blocked" ? next.owner === "customer" ? "Action needed from you" : "Yotion is resolving a blocker"
+    const pendingDomain = handoff && !handoff.live_hostname;
+    const statusLabel = pendingDomain ? "Published for review" : next?.status === "blocked" ? next.owner === "customer" ? "Action needed from you" : "Yotion is resolving a blocker"
       : active ? "Happening now" : next ? "Coming up next" : "Launch complete";
     const icons: Record<keyof typeof itinerarySteps, CustomerIcon> = { prepare: "pen", review: "person", launch: "launch" };
     const taskDetail = (task: typeof tasks[number]) => task.note || task.help;
@@ -112,10 +136,11 @@ export async function GET(request: NextRequest) {
       <p class="eyebrow">Website launch</p><h1>${esc(school || "Your driving school")}</h1>
       <p class="reference">${instructor ? `${esc(instructor)} · ` : ""}${orderPlan(order.plan)}</p></div></div>
       <section class="overview"><div class="overview-content">${next?.status === "blocked" ? `<span class="overview-icon">${customerIcon("alert")}</span>` : ""}
-        <div><p class="eyebrow">${statusLabel}</p><h2>${next ? next.title : "Your website has launched"}</h2>
-        <p>${next ? `${esc(taskDetail(next))}` : "All launch tasks are complete."}</p></div></div>
+        <div><p class="eyebrow">${statusLabel}</p><h2>${pendingDomain ? domainHandoffStatus(handoff) : next ? next.title : "Your website has launched"}</h2>
+        <p>${pendingDomain ? "See Your website address for the next step." : next ? esc(taskDetail(next)) : "All launch tasks are complete."}</p></div></div>
         <div class="meter"><strong>${complete} of 5 tasks complete</strong><progress value="${complete}" max="5" aria-label="Launch tasks complete"></progress></div>
       </section>
+      ${handoff ? domainPanel(handoff, token, request.nextUrl.searchParams.get("domain")) : ""}
       <section class="card"><h2>Launch timeline</h2><ol class="tasks">
         ${milestone("Payment confirmed", itinerary.paid_at)}
         ${milestone("Website details submitted", itinerary.submitted_at)}
@@ -142,6 +167,23 @@ export async function POST(request: NextRequest) {
   const token = request.nextUrl.searchParams.get("key") ?? "";
   if (!orderToken.test(token)) return unavailable();
   const form = await request.formData();
+  if (form.get("action") === "domain") {
+    const hostname = String(form.get("hostname") ?? "").trim().toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
+    const provider = String(form.get("dns-provider") ?? "").trim();
+    const redirect = (result: string) => new Response(null, { status: 303, headers: {
+      Location: `/order/progress?key=${token}&domain=${result}#domain`, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+    } });
+    if (!validCustomHostname(hostname) || !validCustomHostname("www." + hostname) || !provider || provider.length > 120) return redirect("invalid");
+    try {
+      const { data, error } = await db().rpc("yotion_save_order_domain_handoff", {
+        p_token: token, p_hostname: hostname, p_dns_provider: provider, p_invited: form.has("invited"),
+      });
+      if (error) throw error;
+      return data === true ? redirect("saved") : unavailable();
+    } catch {
+      return failed();
+    }
+  }
   const message = String(form.get("message") ?? "").trim();
   if (!message || message.length > 2000) return render("<h1>Check your message</h1><p>Enter a message of 2,000 characters or fewer.</p>", 400);
   try {

@@ -11,7 +11,7 @@ All six gates must pass before launch. Implement only missing launch-critical fu
 | L-01 | Complete V3 customer website | Essential customer website accepted in administrator UAT | Review prepared content, accept appropriate changes, correct remaining example content, assign approved photographs and confirm public contact details. |
 | L-02 | Subscription entitlements | Essential verified — Managed UAT outstanding | Verify Essential and Managed receive their agreed features, particularly AI assistant access. |
 | L-03 | Automated subdomain provisioning | Passed — administrator UAT | Administrator selects and approves available subdomain; Yotion provisions correct routing, verifies HTTPS and correct public website; private previews remain private. |
-| L-04 | Automated custom domain connection | Passed — administrator UAT | Customer owns domain; Yotion provides exact DNS instructions, handles necessary hosting configuration, verifies connection and HTTPS, and serves correct website. Prove end-to-end before launch. |
+| L-04 | Automated custom domain connection | Passed — administrator UAT | Customer owns the domain and invites Yotion to manage DNS. Yotion applies the DNS records, handles hosting configuration, verifies DNS and HTTPS for the main and www addresses, and checks redirects. Prove end-to-end before launch. |
 | L-05 | Live enquiries and customer delivery | Passed — administrator UAT | Verify public website, real enquiry delivery to school, and customer access to delivered address. |
 | L-06 | Final commercial journey | Direct Essential purchase passed — outreach-to-paid outstanding | Direct purchase and demo-to-paid conversion each result in a deliverable website. |
 
@@ -51,3 +51,5 @@ All six gates must pass before launch. Implement only missing launch-critical fu
 - 9 December: Administrator completed the Essential direct purchase for Mersey Mile Driving and received the welcome email. Setup acceptance is still open. The subsequent fixes cover welcome email presentation, confirmation typography, save-and-continue, photograph permissions, media loading states, working hours onboarding, and clearer price and enquiry email validation. Resume the same order to finish setup and continue publication UAT.
 
 - 9 December: Administrator accepted the Mersey Mile Essential journey after setup submission, draft review and publication. The public site loaded, a test enquiry was received, and the AI assistant was absent. Next acceptance run: North Loop Driving, Managed Presence, from outreach demo through paid setup, publication and assistant verification.
+
+- 9 December: approved the paid-order domain handoff. Once published for review, the customer submits the purchased domain and DNS provider and marks the access invitation as sent. Publishing and the Orders queue track the handoff until the custom domain is verified. Administrator UAT is required for the new customer-to-admin handoff.

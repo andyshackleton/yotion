@@ -6,9 +6,9 @@ Baseline: 7 December 2026. Approved by the project owner in the launch-control c
 | --- | --- |
 | DEC-001 | Yotion is a managed online presence service, not a self-service website builder. |
 | DEC-002 | Customers purchase, own and renew their own domains. Yotion does not purchase domains on their behalf. |
-| DEC-003 | Yotion supplies DNS connection instructions and verifies successful connection. Any necessary hosting-side configuration is Yotion's responsibility, not domain registration or purchase. |
+| DEC-003 | Customers submit their purchased domain and DNS provider and invite hello@yotion.co.uk to manage DNS. Yotion changes the website DNS records using delegated access, configures hosting and verifies the connection. |
 | DEC-004 | Automate customer subdomain approval and provisioning through Yotion before launch. |
-| DEC-005 | Automated custom domain connection and verification must be proven before launch. Customers make required DNS changes at their registrar. |
+| DEC-005 | Automated hosting connection and verification must be proven before launch. Publication to the Yotion review address and launch on the customer-owned domain are separate milestones. |
 | DEC-006 | Essential Presence costs £199/year. |
 | DEC-007 | Managed Presence costs £39.99/month. |
 | DEC-008 | Neither subscription has a setup fee. |
