@@ -9,6 +9,7 @@ import {getWebsite} from "../../../../../lib/yotion-website-repository";
 import {NextRequest,NextResponse} from "next/server";
 import {isAdmin} from "../../../../../lib/yotion-admin-auth";
 import {db} from "../../../../../lib/yotion-db";
+import {brandPalette} from "../../../../../lib/yotion-brand-palette";
 import {validateCustomerFacts} from "../../../../../lib/yotion-customer-facts";
 import {BRAND_COLOURS,isWebsiteConfig,legacyHeroFollowUp,starterWebsiteConfig} from "../../../../../lib/yotion-website-config";
 import {customerWorkspaceShell,websiteWorkspaceNavigation} from "../../../../../lib/yotion-admin-workspace";
@@ -29,10 +30,15 @@ export async function GET(request:NextRequest,context:{params:Promise<{id:string
  const briefResult=website.order_reference?await client.rpc("yotion_admin_paid_orders"):null;
  const briefOrder=briefResult?.data?.find((o:{order_reference:string})=>o.order_reference===website.order_reference);
  const brief=briefOrder?.submitted_at&&briefOrder.details&&typeof briefOrder.details==="object"?briefOrder.details:null;
- const briefColour=validateCustomerFacts(brief?.customerFacts)?brief.customerFacts.brandColour?.name:brief?.colour||brief?.branding;
+ const requestedSwatch=validateCustomerFacts(brief?.customerFacts)?brief.customerFacts.brandColour:null;
+ const briefColour=requestedSwatch?.name||brief?.colour||brief?.branding;
+ const savedHex=cfg.branding.customColourHex;
+ const matchingSwatch=brandPalette.find(swatch=>swatch.hex===savedHex?.toLowerCase());
+ const savedLabel=requestedSwatch?.name==="Custom colour"&&requestedSwatch.hex?.toLowerCase()===savedHex?.toLowerCase()
+  ?"Current custom colour":matchingSwatch?.name??"Current custom colour";
  const themeOptions=BRAND_COLOURS.map(colour=>'<option value="'+colour+'"'+(!cfg.branding.customColourHex&&colour===cfg.branding.colour?' selected':'')+'>'+colour[0].toUpperCase()+colour.slice(1)+'</option>').join("");
  const themePicker='<label for="website_colour">Website colour</label><select id="website_colour" name="website_colour">'+
-  (cfg.branding.customColourHex?'<option value="custom" selected>Current custom colour ('+esc(cfg.branding.customColourHex)+')</option>':"")+themeOptions+'</select>'+
+  (cfg.branding.customColourHex?'<option value="custom" selected>'+esc(savedLabel)+' ('+esc(savedHex)+')</option>':"")+themeOptions+'</select>'+
   (briefColour?'<p class="muted">Customer requested: '+esc(briefColour)+'</p>':"");
  const media=(await listMedia(website.id)).filter(m=>m.publication_status==="approved");
  const persistentShared=(await listSharedMedia()).filter(a=>a.publication_status==="approved").map(a=>({url:"/api/shared-media/"+a.id,label:a.label,width:a.width,height:a.height}));
