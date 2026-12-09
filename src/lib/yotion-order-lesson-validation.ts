@@ -1,11 +1,12 @@
-export function orderLessonIssues(values: Record<string, string>): string[] {
+export function orderLessonIssues(values: Record<string, string>): {field:string;message:string}[] {
   const transmission = values.transmission;
-  if (!transmission) return values.lessons?.trim() ? [] : ["Choose the transmission you teach and enter an hourly price."];
+  if (!transmission) return values.lessons?.trim() ? [] : [{field:"transmission",message:"Choose manual, automatic or both."}];
   const modes = transmission === "Both" ? ["Manual", "Automatic"] : [transmission];
   return modes.flatMap(mode => {
-    const price = values[mode.toLowerCase() + "_hourly_price"]?.trim();
-    if (!price) return ["Enter your " + mode.toLowerCase() + " hourly price."];
+    const field = mode.toLowerCase() + "_hourly_price";
+    const price = values[field]?.trim();
+    if (!price) return [{field,message:"Enter your " + mode.toLowerCase() + " hourly price."}];
     return /^\d{1,3}(?:\.\d{1,2})?$/.test(price) && Number(price) > 0 && Number(price) <= 999
-      ? [] : ["Enter a valid " + mode.toLowerCase() + " hourly price between £0.01 and £999."];
+      ? [] : [{field,message:"Enter your " + mode.toLowerCase() + " hourly price as an amount between £0.01 and £999."}];
   });
 }
