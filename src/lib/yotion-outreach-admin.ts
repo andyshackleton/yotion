@@ -118,7 +118,7 @@ export function outreachWorkspace(input: {
       </dl>`
       : '<p class="muted outreach-visits-empty">No visits recorded yet.</p>';
     const questions = input.activity?.questions ?? [];
-    const questionPanel = questions.length ? `<section class="panel outreach-visits"><h2>Questions for Andy</h2>
+    const questionPanel = questions.length ? `<section class="panel outreach-visits"><h2>Questions for Yotion</h2>
       ${questions.map(question => `<article class="outreach-visit" style="margin-top:.75rem">
         <a href="mailto:${esc(encodeURIComponent(question.email))}">${esc(question.email)}</a>
         <small class="muted"> · ${esc(visitDate.format(new Date(question.created_at)))}</small>

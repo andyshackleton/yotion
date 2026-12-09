@@ -47,13 +47,12 @@ export async function POST(request: NextRequest, context: Context) {
   const optOutLink = tokenLink + "?offer=opt-out#yotion-offer";
   const text = `${greeting}
 
-I put together a private demo for ${record.brief.school} so you can see how your online presence could look.
+We put together a private demo for ${record.brief.school} so you can see how your online presence could look.
 
 View your demo: ${tokenLink}
 
-If you have a question, just reply. If you’d prefer no further contact, please let me know.
+If you have a question, just reply. If you’d prefer no further contact, please let us know.
 
-Andy
 Yotion
 
 No further contact: ${optOutLink}`;
@@ -64,10 +63,10 @@ No further contact: ${optOutLink}`;
     <tr><td style="padding:24px;font-size:16px;line-height:1.55">
       <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25">${esc(subject)}</h1>
       <p>${esc(greeting)}</p>
-      <p>I put together a private demo for ${esc(record.brief.school)} so you can see how your online presence could look.</p>
+      <p>We put together a private demo for ${esc(record.brief.school)} so you can see how your online presence could look.</p>
       <p><a href="${esc(tokenLink)}" style="display:inline-block;padding:12px 20px;background:#175e4c;color:#fff;text-decoration:none;border-radius:7px;font-weight:bold">View your demo</a></p>
-      <p>If you have a question, just reply. If you’d prefer no further contact, please let me know.</p>
-      <p style="margin-bottom:0">Andy</p><p><a href="${esc(optOutLink)}">No further contact</a></p>
+      <p>If you have a question, just reply. If you’d prefer no further contact, please let us know.</p>
+      <p style="margin-bottom:0">Yotion</p><p><a href="${esc(optOutLink)}">No further contact</a></p>
     </td></tr></table></td></tr></table></body></html>`;
   const payload = record.invitation_payload ?? { from, to: [email], reply_to: "hello@yotion.co.uk", subject, text, html };
   const fingerprint = createHash("sha256").update(JSON.stringify(payload)).digest("hex");

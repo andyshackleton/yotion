@@ -73,12 +73,56 @@
 .outreach-offer-content p,
 .outreach-offer-content li { font-size: .925rem; line-height: 1.55; }
 .outreach-offer-plans { display: grid; gap: .75rem; margin: 1.25rem 0; }
-.outreach-offer-plans article { padding: 1rem 1.125rem; border: 1px solid var(--offer-line); border-radius: 12px; background: white; }
-.outreach-offer-plans article:last-child { border-color: #98b8a4; background: #f1f7f2; }
-.outreach-offer-plans h3 { margin: 0; font-size: 1.1rem; }
-.outreach-offer-plans p { margin: .4rem 0; }
-.outreach-offer-plans strong { font-size: 1.6rem; }
-.outreach-offer-plans ul { margin: .6rem 0 1rem; padding-inline-start: 1.2rem; }
+.outreach-offer-plans article {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.25rem, 4vw, 1.75rem);
+  border: 1px solid #47635b;
+  border-radius: 18px;
+  background: #213c36;
+  color: #e3ede2;
+}
+.outreach-offer-plans article.outreach-plan-recommended { border: 2px solid #a5c7a9; background: #29483e; }
+.outreach-plan-cadence {
+  margin: 0 0 .85rem;
+  color: #cfe77a;
+  font-size: .6875rem;
+  font-weight: 750;
+  letter-spacing: .085rem;
+  text-transform: uppercase;
+}
+.outreach-plan-badge {
+  align-self: flex-start;
+  margin: 0 0 .85rem;
+  padding: .45rem .875rem;
+  border-radius: 999px;
+  background: #175e4c;
+  color: white;
+  font-size: .75rem;
+  font-weight: 750;
+}
+.outreach-offer-plans h3 { margin: 0 0 .75rem; color: white; font-size: 1.45rem; font-weight: 500; }
+.outreach-offer-plans p { margin: 0 0 .75rem; color: inherit; }
+.outreach-offer-plans p.outreach-plan-price {
+  color: #cfe77a;
+  font-size: clamp(2.5rem, 7vw, 3rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -.07rem;
+}
+.outreach-plan-price small { color: #e3ede2; font-size: .875rem; font-weight: 500; letter-spacing: 0; }
+.outreach-offer-plans ul { list-style: none; margin: .25rem 0 .85rem; padding: 1rem 0 0; border-top: 1px solid #ffffff38; }
+.outreach-offer-plans li { position: relative; margin: 0 0 .625rem; padding-inline-start: 1.45rem; }
+.outreach-offer-plans li::before { content: "✓"; position: absolute; inset-inline-start: 0; color: #cfe77a; font-weight: 800; }
+.outreach-offer .outreach-offer-plans button {
+  width: 100%;
+  min-height: 48px;
+  border: 2px solid #cfe77a;
+  border-radius: 8px;
+  background: #cfe77a;
+  color: #172e2b;
+}
+.outreach-offer .outreach-offer-plans button:hover { background: #e2f39f; }
 .outreach-offer-content a,
 .outreach-offer summary { color: var(--offer-green); }
 .outreach-offer-content > details { border-top: 1px solid var(--offer-line); }
