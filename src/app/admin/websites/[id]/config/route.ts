@@ -84,7 +84,12 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
   config.teachingAreas.schedule=value(f,"teaching_schedule",600);
   if(f.has("schedule_intro")){config.teachingAreas.scheduleIntro=value(f,"schedule_intro",250);config.teachingAreas.scheduleIntroSource=workingHoursSource(config.teachingAreas.workingHours);}
   if(f.has("announcement"))config.announcement=value(f,"announcement",240)||undefined;
-  if(f.has("footer_description"))config.footer={description:value(f,"footer_description",120)};
+  if(f.has("footer_description"))config.footer={...config.footer,description:value(f,"footer_description",120)};
+  if(f.has("footer_credit")){
+   const credit=f.get("footer_credit");
+   if(credit!=="show"&&credit!=="hide")return back(request,id,"invalid");
+   config.footer={description:"",...config.footer,showYotionCredit:credit==="show"};
+  }
   if(f.has("seo_title")&&f.has("seo_description"))config.seo={...config.seo,title:value(f,"seo_title",70),description:value(f,"seo_description",160)};
   config.reviews.heading=value(f,"reviews_heading",180);
   const reviewPermissions=new Set(f.getAll("review_permission").map(String));

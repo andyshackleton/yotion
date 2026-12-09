@@ -10,7 +10,7 @@ export interface WebsiteConfig {
  version: 1;
  announcement?: string;
  seo?: {title?:string;description?:string};
- footer?: {description:string};
+ footer?: {description:string;showYotionCredit?:boolean};
  branding: {schoolName:string;colour:BrandColour;customColourHex?:string;logoUrl?:string;};
  hero: {eyebrow:string;headline:string;customIntro?:boolean;assistantCtaLabel?:string;headlineAccent?:string;description:string;primaryCtaLabel:string;primaryCtaTarget:"#enquire";imageUrl?:string;imageAlt?:string;imageCaption?:string;};
  lessons: {cardLayout?:boolean;heading:string;intro:string;items:Array<{id:string;title:string;description:string;price?:string;priceNote?:string}>;};
@@ -44,7 +44,7 @@ export function isWebsiteConfig(value:unknown):value is WebsiteConfig {
  return v.version===1&&!!v.branding&&typeof v.branding.schoolName==="string"&&BRAND_COLOURS.includes(v.branding.colour)&&!!v.hero&&typeof v.hero.headline==="string"&&!!v.lessons&&Array.isArray(v.lessons.items)&&!!v.instructor&&!!v.teachingAreas&&Array.isArray(v.teachingAreas.areas)&&!!v.reviews&&Array.isArray(v.reviews.items)&&!!v.faq&&Array.isArray(v.faq.items)&&!!v.contact&&typeof v.contact.email==="string"&&!!v.assistant&&
  (v.assistant.displayName===undefined||(typeof v.assistant.displayName==='string'&&v.assistant.displayName.length<=60))&&
  (v.announcement===undefined||(typeof v.announcement==='string'&&v.announcement.length<=240))&&
- (v.footer===undefined||(!!v.footer&&typeof v.footer.description==="string"&&v.footer.description.length<=120))&&
+ (v.footer===undefined||(!!v.footer&&typeof v.footer.description==="string"&&v.footer.description.length<=120&&(v.footer.showYotionCredit===undefined||typeof v.footer.showYotionCredit==="boolean")))&&
  (v.branding.customColourHex===undefined||(typeof v.branding.customColourHex==="string"&&/^#[0-9a-f]{6}$/i.test(v.branding.customColourHex)))&&
  (v.teachingAreas.workingHoursIllustrative===undefined||typeof v.teachingAreas.workingHoursIllustrative==="boolean")&&
  (v.teachingAreas.workingHours==null||isWeeklyWorkingHours(v.teachingAreas.workingHours))&&

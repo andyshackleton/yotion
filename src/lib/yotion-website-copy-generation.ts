@@ -88,7 +88,7 @@ export function applyWebsiteCopy(current:WebsiteConfig,copy:GeneratedWebsiteCopy
  if(c.instructorBiography)next.instructor.biography=c.instructorBiography;
  next.instructor.profileNoteHeading=c.profileNoteHeading||undefined;
  next.instructor.profileNote=c.profileNote||undefined;
- next.footer={description:c.footerDescription};
+ next.footer={...next.footer,description:c.footerDescription};
  if(next.teachingAreas.workingHours&&c.scheduleIntro){
   next.teachingAreas.scheduleIntro=c.scheduleIntro;
   next.teachingAreas.scheduleIntroSource=workingHoursSource(next.teachingAreas.workingHours);

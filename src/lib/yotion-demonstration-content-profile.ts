@@ -47,7 +47,7 @@ export function initialiseDemonstration(input:WebsitePreparationInput):InitialWe
  config.assistant.welcomeMessage="Hi, I’m the "+input.schoolName+" demonstration assistant. Ask about lesson prices, teaching areas or getting started. Example teaching hours are not confirmed availability, and I cannot book lessons.";
  config.contact.heading="Let's see what\ncould work for you.";
  config.contact.description="Share your area, experience and preferred lesson times so your instructor can discuss the next steps with you.";
- config.footer={description:"A clear plan. Your own pace. Your road to independence."};
+ config.footer={...config.footer,description:"A clear plan. Your own pace. Your road to independence."};
  const label=config.hero.eyebrow.toLowerCase();
  config.seo={title:(input.schoolName+" | "+label).slice(0,70),description:("Explore "+label+" with "+input.schoolName+". Find lesson prices, teaching areas and how to enquire.").slice(0,160)};
  return result;
