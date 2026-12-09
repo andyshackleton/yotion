@@ -73,7 +73,7 @@ export async function getOutreach(id: string) {
   const { data, error } = await db().rpc("yotion_admin_get_outreach", { p_id: id });
   if (error) throw error;
   return data as { brief: OutreachBrief; token: string; config: unknown; invitation_email: string | null; invitation_sent_at: string | null;
-    invitation_payload: { from: string; to: string[]; reply_to: string; subject: string; text: string; html?: string } | null;
+    invitation_payload: { from: string; to: string[]; reply_to: string; subject: string; text: string; html?: string; attachments?: { filename: string; content_type: string; content_id: string; content: string }[] } | null;
     first_visited_at: string | null; last_visited_at: string | null } | null;
 }
 

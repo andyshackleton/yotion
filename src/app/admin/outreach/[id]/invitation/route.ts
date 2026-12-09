@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { isAdmin } from "../../../../../lib/yotion-admin-auth";
@@ -8,6 +9,10 @@ import { outreachHtml, outreachWorkspace } from "../../../../../lib/yotion-outre
 import { getOutreach, getOutreachActivity, outreachDemoLink, outreachIdPattern } from "../../../../../lib/yotion-outreach";
 
 export const dynamic = "force-dynamic";
+
+const thumbnailId = "yotion-demo-preview";
+const maxThumbnailBytes = 240_000;
+const inputOptions = { limitInputPixels: 20_000_000 };
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -38,6 +43,33 @@ export async function POST(request: NextRequest, context: Context) {
     outreachHtml(outreachWorkspace({ id, brief: record.brief, tokenLink, invitation: { email, ...invitation } }), status);
   if (email.length > 254 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) {
     return render({ error: "Enter a valid recipient email address." }, 422);
+  }
+
+  let thumbnail: string | undefined;
+  try {
+    if (!record.invitation_payload) {
+      const file = form.get("thumbnail");
+      const reviewed = form.get("reviewed_thumbnail");
+      if (form.get("action") === "review" && file instanceof File && file.size) {
+        if (file.size > 3_000_000) return render({ error: "Choose a cropped screenshot under 3 MB." }, 422);
+        const input = sharp(Buffer.from(await file.arrayBuffer()), inputOptions);
+        const { format } = await input.metadata();
+        if (!format || !["jpeg", "png", "webp"].includes(format)) throw new Error("Unsupported screenshot");
+        thumbnail = (await input.rotate().resize({ width: 720, height: 600, fit: "inside", withoutEnlargement: true })
+          .flatten({ background: "#ffffff" }).jpeg({ quality: 80 }).toBuffer()).toString("base64");
+      } else if (form.get("action") === "send" && typeof reviewed === "string" && reviewed) {
+        if (reviewed.length > maxThumbnailBytes * 4 / 3 || !/^[A-Za-z0-9+/]+={0,2}$/.test(reviewed)) throw new Error("Invalid thumbnail");
+        const bytes = Buffer.from(reviewed, "base64");
+        const { format, width, height } = await sharp(bytes, inputOptions).metadata();
+        if (format !== "jpeg" || !width || !height || width > 720 || height > 600 || bytes.toString("base64") !== reviewed) {
+          throw new Error("Invalid thumbnail");
+        }
+        thumbnail = reviewed;
+      }
+      if (thumbnail && thumbnail.length > maxThumbnailBytes * 4 / 3) throw new Error("Thumbnail too large");
+    }
+  } catch {
+    return render({ error: "Choose a cropped JPG, PNG or WebP screenshot, then review the invitation again." }, 422);
   }
 
   const from = process.env.YOTION_FROM_EMAIL;
@@ -74,14 +106,21 @@ No further contact: ${optOutLink}`;
       <p>${introduction}</p>
       <p>${esc(preview)}</p>
       <p><a href="${esc(tokenLink)}" style="display:inline-block;padding:12px 20px;background:#175e4c;color:#fff;text-decoration:none;border-radius:7px;font-weight:bold">${action}</a></p>
+      ${thumbnail ? `<p><img src="cid:${thumbnailId}" alt="Preview of ${esc(record.brief.school)}" width="480" style="display:block;width:100%;max-width:480px;height:auto;border-radius:8px"></p>` : ""}
       <p>${reassurance}</p>
       <p>${reply}</p>
       <p style="margin-bottom:0">Andy</p>
       <p style="margin:16px 0 0;font-size:13px"><a href="${esc(optOutLink)}" style="color:#365d55">No further contact</a></p>
     </td></tr></table></td></tr></table></body></html>`;
-  const payload = record.invitation_payload ?? { from, to: [email], reply_to: "hello@yotion.co.uk", subject, text, html };
+  const payload = record.invitation_payload ?? {
+    from, to: [email], reply_to: "hello@yotion.co.uk", subject, text, html,
+    ...(thumbnail ? { attachments: [{ filename: "demo-preview.jpg", content_type: "image/jpeg", content_id: thumbnailId, content: thumbnail }] } : {}),
+  };
   const fingerprint = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
-  const review = { subject: payload.subject, text: payload.text, fingerprint };
+  const review = {
+    subject: payload.subject, text: payload.text, fingerprint,
+    thumbnail: payload.attachments?.find(attachment => attachment.content_id === thumbnailId)?.content,
+  };
   if (record.invitation_payload && record.invitation_email?.toLowerCase() !== email.toLowerCase()) {
     return render({ error: "Retry with the original recipient address." }, 409);
   }
