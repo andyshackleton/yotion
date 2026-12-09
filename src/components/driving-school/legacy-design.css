@@ -186,3 +186,15 @@ html[data-theme="navy"]{--palette-05675f:#132f53;--palette-087f78:#193b66;--pale
 .reassurance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:16px;padding-top:25px;padding-bottom:25px}.reassurance>span{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;min-width:0}.reassurance>span svg{width:23px;height:23px;flex:none;color:var(--teal)}@media(max-width:600px){.reassurance{grid-template-columns:1fr;gap:14px}.reassurance>span{justify-content:center}}
 
 .reassurance>span svg{width:24px;height:24px;padding:5px;border-radius:50%;background:color-mix(in srgb,var(--teal) 10%,white);color:var(--teal);stroke-width:2.2}
+
+/* Spacing for the separate pickup coverage and teaching hours cards. */
+#areas-covered > .fine,
+#teaching-schedule > .fine {
+  margin-top: 0.85rem;
+}
+
+@media (max-width: 560px) {
+  #lessons .outcome-grid {
+    row-gap: 2rem;
+  }
+}
