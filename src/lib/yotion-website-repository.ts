@@ -27,14 +27,20 @@ export async function createOrderWebsite(reference:string):Promise<string>{
  if(typeof data!=="string")throw Error("Website creation returned no identity");
  const website=await getWebsite(data);
  if(!website)throw Error("Website unavailable after creation");
- if(website.config==null){
+ const configured=isWebsiteConfig(website.config);
+ if(website.status==="draft"&&(website.config==null||
+   (configured&&website.config.hero.headline==="Your road to feeling confident."))){
   const orders=await db().rpc("yotion_admin_paid_orders");
   if(orders.error||!Array.isArray(orders.data))throw Error("Customer brief unavailable");
   const order=orders.data.find((row:{order_reference:string})=>row.order_reference===reference);
   if(!order||!order.details)throw Error("Customer brief unavailable");
   const {config}=initialiseWebsiteDraft(paidOrderPreparationInput(order.details));
-  if(!await saveWebsite(data,config))throw Error("Draft configuration could not be saved");
- }else if(!isWebsiteConfig(website.config))throw Error("Existing website configuration requires review");
+  const initialised=await db().rpc("yotion_admin_initialise_paid_website",{
+   p_order_reference:reference,p_website_id:data,p_config:config,
+  });
+  if(initialised.error)throw initialised.error;
+  if(!initialised.data&&!configured&&!isWebsiteConfig((await getWebsite(data))?.config))throw Error("Draft configuration could not be saved");
+ }else if(!configured)throw Error("Existing website configuration requires review");
  await importOrderMedia(data);
  return data;
 }

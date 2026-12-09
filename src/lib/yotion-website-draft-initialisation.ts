@@ -10,7 +10,8 @@ export function initialiseWebsiteDraft(input:WebsitePreparationInput):InitialWeb
  if(!input.schoolName.trim())throw Error("School name is required.");
  const reviewItems:string[]=[];
  const preferred=input.branding.preferredColour.toLowerCase();
- const selected=input.branding.colour?.name.toLowerCase()||preferred;
+ const requested=input.branding.colour?.name.trim().toLowerCase()||preferred;
+ const selected=requested==="navy blue"?"navy":requested;
  const colour=BRAND_COLOURS.includes(selected as BrandColour)?selected as BrandColour:"green";
  const email=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.contact.publicEmail)?input.contact.publicEmail:"";
  const config=starterWebsiteConfig({schoolName:input.schoolName,colour,email,transmission:input.lessons.transmission??undefined});
