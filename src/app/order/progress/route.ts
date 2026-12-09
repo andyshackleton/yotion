@@ -16,7 +16,7 @@ function render(body: string, status = 200) {
   a{color:#175e4c;text-underline-offset:3px}.brand{display:inline-flex;align-items:center;gap:.55rem;text-decoration:none;font-size:1.35rem;font-weight:700;color:#172e2b}
   main{padding-block:clamp(2rem,6vw,4rem)}h1{font-size:clamp(2.1rem,6vw,3.45rem);line-height:1.05;letter-spacing:-.045em;margin:0}h2{font-size:1.35rem;margin:0 0 .5rem}
   .reference{color:#465d51;overflow-wrap:anywhere}.overview{background:#203a34;color:white;border-radius:18px;padding:clamp(1.15rem,4vw,1.8rem);margin:1.6rem 0 1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem 2rem;flex-wrap:wrap}
-  .overview h2{margin:0}.overview p{margin:.4rem 0 0;color:#e6eee7}
+  .overview h2{margin:0}.overview p{margin:.4rem 0 0;color:#e6eee7;white-space:pre-wrap}
   .identity{display:flex;gap:1rem;align-items:center;margin-bottom:1.4rem}.overview-icon,.task-icon{display:grid;place-items:center;border-radius:12px;flex:none}
   .identity h1{font-size:clamp(1.95rem,5vw,3rem)}
   .identity p{margin:.2rem 0 0}.identity .eyebrow,.overview .eyebrow{font-size:.85rem;font-weight:700;letter-spacing:.015em}
@@ -97,7 +97,7 @@ export async function GET(request: NextRequest) {
     const taskDetail = (task: typeof tasks[number]) => task.note || task.help;
     const rows = tasks.map(task => `<li class="task${task.task === next?.task ? " is-next" : ""}">
       <div class="task-heading"><span class="task-icon">${customerIcon(task.status === "complete" ? "check" : task.status === "blocked" ? "alert" : icons[task.task])}</span>
-      <div><h3>${task.title}</h3>${task.task !== next?.task && (task.note || task.status === "active") ? `<p class="state-note">${esc(taskDetail(task))}</p>` : ""}</div></div>
+      <div><h3>${task.title}</h3>${task.note || (task.task !== next?.task && task.status === "active") ? `<p class="state-note">${esc(taskDetail(task))}</p>` : ""}</div></div>
       <div class="meta"><span class="badge ${task.status}">${taskStatus[task.status]}</span>
       ${task.due_at ? `<span class="date-chip">${customerIcon("calendar")} Planned for ${plannedDateTime(task.due_at)}</span>` : task.status !== "complete" ? '<span class="date-chip subtle">Date to be confirmed</span>' : ""}
       ${task.updated_at ? `<span>${task.status === "complete" ? "Completed" : "Updated"} · ${orderDateTime(task.updated_at)}</span>` : ""}</div></li>`).join("");
