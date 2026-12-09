@@ -3,7 +3,7 @@ import {NextRequest,NextResponse} from "next/server";
 export function middleware(request:NextRequest){
  const host=(request.headers.get("host")||"").split(":")[0].toLowerCase();
  const url=request.nextUrl.clone();
- if(url.pathname==="/shared-media/driving-school/lesson-example.jpg")return NextResponse.next();
+ if(["/shared-media/driving-school/lesson-example.jpg","/images/hero-street-texture.webp"].includes(url.pathname))return NextResponse.next();
  const canonicalAdmin=adminBaseUrl();
  const canonicalAdminHost=canonicalAdmin.hostname;
  if(url.pathname==="/admin"||url.pathname.startsWith("/admin/")){

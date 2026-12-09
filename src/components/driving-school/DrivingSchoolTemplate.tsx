@@ -1,4 +1,5 @@
 "use client";
+import "./textured-hero.css";
 import {useState,useEffect,type ReactNode} from "react";
 import {schoolFavicon} from "../../lib/yotion-school-favicon";
 import {customSchoolPalette} from "../../lib/yotion-custom-palette";
@@ -14,7 +15,7 @@ import {EnquirySection} from "./EnquirySection";
 import {SchoolFooter} from "./SchoolFooter";
 import {WebsiteAssistant} from "./WebsiteAssistant";
 type Showcase={lessonPriceNote:string;scheduleNote:string;reviewNotice:string;reviewAttributionNote:string;heroPhotoCaption:string;instructorPhotoCaption:string;enquiryNotice:string;footerNotice:string;footerDisclaimer:string};
-export function DrivingSchoolTemplate({config,form,showcase,heroImage,instructorImage,privacyHref,privacyContent,reassurance,footerDescription,texturedHero}:{config:WebsiteConfig;form:ReactNode;showcase?:Showcase;heroImage?:string;instructorImage?:string;privacyHref?:string;privacyContent?:ReactNode;reassurance?:string[];footerDescription?:string;texturedHero?:boolean}){
+export function DrivingSchoolTemplate({config,form,showcase,heroImage,instructorImage,privacyHref,privacyContent,reassurance,footerDescription,texturedHero=true}:{config:WebsiteConfig;form:ReactNode;showcase?:Showcase;heroImage?:string;instructorImage?:string;privacyHref?:string;privacyContent?:ReactNode;reassurance?:string[];footerDescription?:string;texturedHero?:boolean}){
  const [open,setOpen]=useState(false);
  useEffect(()=>{
   const root=document.documentElement;

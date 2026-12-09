@@ -1,0 +1,69 @@
+.sample-hero--textured {
+  position: relative;
+  isolation: isolate;
+}
+
+.sample-hero--textured::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  background: var(--teal);
+  opacity: 0.28;
+  mask-image: linear-gradient(110deg, transparent 24%, rgb(0 0 0 / 12%) 43%, black 83%),
+    url("/images/hero-street-texture.webp");
+  mask-size: cover;
+  mask-position: center right;
+  mask-composite: intersect;
+  pointer-events: none;
+}
+
+.sample-hero--textured .hero-photo-frame {
+  --frame-width: clamp(14px, 2vw, 28px);
+  padding: var(--frame-width);
+  border: 1px solid rgb(255 255 255 / 76%);
+  border-radius: calc(20px + var(--frame-width));
+  background: rgb(255 255 255 / 10%);
+  backdrop-filter: blur(1px);
+  box-shadow: 0 14px 36px rgb(21 43 54 / 13%);
+}
+
+.sample-hero--textured .hero-photo-frame img {
+  border-radius: 20px !important;
+}
+
+.sample-hero--textured .hero-handwritten svg {
+  /* Keep the standard annotation height and draw the pin outside the SVG box. */
+  position: relative;
+  overflow: visible;
+}
+
+.hero-map-pin path {
+  fill: currentColor;
+  stroke: white;
+}
+
+.hero-map-pin circle {
+  fill: white;
+  stroke: none;
+}
+
+.hero-map-pin ellipse {
+  fill: currentColor;
+  opacity: 0.3;
+  stroke: none;
+}
+
+@media (width > 950px) {
+  .sample-hero--textured .hero-photo-frame img {
+    /* Keep the entire framed photo within the standard desktop photo height. */
+    height: calc(430px - 2 * (var(--frame-width) + 1px));
+  }
+}
+
+@media (max-width: 950px) {
+  .sample-hero--textured::before {
+    mask-image: linear-gradient(to bottom, transparent 20%, rgb(0 0 0 / 18%) 44%, black),
+      url("/images/hero-street-texture.webp");
+  }
+}
