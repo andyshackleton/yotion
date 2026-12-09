@@ -64,10 +64,10 @@ export function SetupForm({token,details,initialStep}:Props){
  const activeIssues=currentIssues.filter(issue=>issue.step===briefSections[step].id);
  const placeholders:Record<string,string>={school_intro:"e.g. Friendly automatic lessons for beginners and nervous learners.",instructor_intro:"e.g. Recently qualified, patient and calm. I enjoy helping learners build confidence.",lessons:"e.g. Refresher lessons available",areas:"e.g. Aintree, Maghull and nearby areas",notes:"e.g. Please mention that I welcome nervous beginners.",other_socials:"e.g. Link to your Google Business Profile or TikTok",reviews:"Paste any previously supplied review notes here."};
  const topic=(title:string,description:string,children:React.ReactNode)=>
-  <div className="setup-topic">
+  <section className="setup-topic">
    <div className="setup-topic-heading"><h3>{title}</h3>{description&&<p>{description}</p>}</div>
    {children}
-  </div>;
+  </section>;
  const fields=(section:typeof briefSections[number],keys:string[])=><div className="setup-topic-fields">
   {section.fields.filter(field=>keys.includes(field.key)).map(field=>{
    const {key,label,max,type,multiline,help}=field;
@@ -135,23 +135,42 @@ export function SetupForm({token,details,initialStep}:Props){
    }finally{submitPending.current=false;setSaving(false);}
  }}>
  <input type="hidden" name="photo_permission" value={values.photo_permission??"no"}/><input type="hidden" name="photo_ai_permission" value={values.photo_ai_permission??"no"}/><input type="hidden" name="customerFacts" value={JSON.stringify(facts)}/><input type="hidden" name="step" value={briefSections[step].id}/>
- {briefSections.map((s,i)=><section className="setup-stage" id={"setup-stage-"+s.id} tabIndex={-1} key={s.id} inert={saving} hidden={step!==i}><div className="setup-stage-heading"><h2>{s.title}</h2><p>{s.intro}</p></div>
+ {briefSections.map((s,i)=><section className="setup-stage" id={"setup-stage-"+s.id} tabIndex={-1} key={s.id} inert={saving} hidden={step!==i}><div className="setup-stage-heading"><h2>{s.title}</h2><p>{s.id==="school"?"Start with the name and town or city learners will see on your website.":s.intro}</p></div>
  {step===i&&activeIssues.length>0&&<div className="setup-validation" id="setup-step-errors" tabIndex={-1} role="alert">
   <h3>Check this step</h3><ul>{activeIssues.map((issue,j)=><li key={j}>{issue.field?<button type="button" onClick={()=>goToStep(s.id,issue.field)}>{issue.message}</button>:issue.message}</li>)}</ul>
  </div>}
  {s.id==="school"&&<>
- <div className="setup-topic"><div className="setup-topic-heading"><h3>School details</h3><p>The name and location learners will see on your website.</p></div><div className="setup-topic-fields">
- <SetupField id="setup-school" label="Driving school name" required error={fieldError("school")}>{attributes=><input {...attributes} name="school" maxLength={140} value={values.school??""} onChange={e=>change("school",e.target.value)}/>}</SetupField>
- <SetupField id="setup-postcode" label="Business postcode" hint="We use it to suggest your town or city. It won’t appear on your website.">{attributes=><input {...attributes} value={facts.businessPostcode??""} maxLength={8} autoComplete="postal-code" placeholder="e.g. L9 6ER" onChange={e=>{lookupRevision.current++;setLookupMessage("");patch({businessPostcode:e.target.value});}} onBlur={lookupLocality}/>}</SetupField>
- <SetupField id="setup-location" label="Business town or city" required error={fieldError("location")} hint={lookupMessage?<span role="status">{lookupMessage}</span>:undefined}>{attributes=><input {...attributes} value={facts.location} maxLength={140} placeholder="e.g. Liverpool" onChange={e=>{lookupRevision.current++;setLookupMessage("");patch({location:e.target.value});}}/>}</SetupField>
- </div></div>
- <div className="setup-topic"><div className="setup-topic-heading"><h3>Your learners</h3><p>Select the types of learners and lessons you support.</p></div>{choices("school_characteristics",["Beginners","Nervous learners","Refresher lessons","Intensive lessons","Motorway lessons","Test preparation"])}</div>
- <div className="setup-topic"><div className="setup-topic-heading"><h3>What makes your school different?</h3><p>Tell us in your own words. A few rough notes are fine.</p></div><div className="setup-topic-fields"><SetupField id="setup-school_intro" label="About your school">{attributes=><textarea {...attributes} name="school_intro" maxLength={1500} value={values.school_intro??""} placeholder={placeholders.school_intro} onChange={e=>change("school_intro",e.target.value)}/>}</SetupField></div><p className="setup-writing-note">You don’t need to write polished website copy. We’ll take care of that for you.</p></div>
+ <div className="setup-topic-fields setup-school-basics">
+  <SetupField id="setup-school" label="Driving school name" required error={fieldError("school")}>{attributes=>
+   <input {...attributes} name="school" maxLength={140} value={values.school??""} onChange={e=>change("school",e.target.value)}/>
+  }</SetupField>
+  <fieldset className="setup-location-group" aria-describedby="setup-location-help">
+   <legend>Where your school is based</legend>
+   <p id="setup-location-help" className="setup-field-hint">Enter your town or city, or use your postcode to find it. Your postcode stays private.</p>
+   <div className="setup-location-fields">
+    <SetupField id="setup-postcode" label="Postcode">{attributes=>
+     <input {...attributes} value={facts.businessPostcode??""} maxLength={8} autoComplete="postal-code" placeholder="e.g. L9 6ER" onChange={e=>{lookupRevision.current++;setLookupMessage("");patch({businessPostcode:e.target.value});}} onBlur={lookupLocality}/>
+    }</SetupField>
+    <SetupField id="setup-location" label="Town or city" required error={fieldError("location")}>{attributes=>
+     <input {...attributes} aria-describedby={[attributes["aria-describedby"],lookupMessage?"setup-location-status":null].filter(Boolean).join(" ")||undefined} value={facts.location} maxLength={140} placeholder="e.g. Liverpool" onChange={e=>{lookupRevision.current++;setLookupMessage("");patch({location:e.target.value});}}/>
+    }</SetupField>
+   </div>
+   <p id="setup-location-status" className="setup-location-status" role="status">{lookupMessage}</p>
+  </fieldset>
+ </div>
+ <section className="setup-optional-panel">
+  <h3>Help us describe your school <span className="setup-field-status">(optional)</span></h3>
+  <p>Choose what fits and add any notes you’d like us to use. We’ll write the website copy for you.</p>
+  {choices("school_characteristics",["Beginners","Nervous learners","Refresher lessons","Intensive lessons","Motorway lessons","Test preparation"])}
+  <div className="setup-topic-fields"><SetupField id="setup-school_intro" label="Anything else about your school?">{attributes=>
+   <textarea {...attributes} name="school_intro" maxLength={1500} value={values.school_intro??""} placeholder={placeholders.school_intro} onChange={e=>change("school_intro",e.target.value)}/>
+  }</SetupField></div>
+ </section>
  </>}
  {s.id==="instructor"&&<>
  {topic("Instructor details","Introduce the person learners will meet.",<>{fields(s,["instructor_name","instructor_photo"])}<div className="setup-topic-fields"><SetupField id="setup-instructor_experience" label="Instructor experience">{attributes=><select {...attributes} name="instructor_experience" value={values.instructor_experience??""} onChange={e=>change("instructor_experience",e.target.value)}><option value="">Select experience</option>{["Recently qualified","1–5 years","5–10 years","More than 10 years"].map(v=><option key={v}>{v}</option>)}</select>}</SetupField></div></>)}
  {topic("Your teaching approach","Choose the qualities that describe your lessons.",<>{choices("teaching_style",["Patient","Friendly","Calm","Encouraging","Structured","Flexible"])}{fields(s,["instructor_intro"])}</>)}</>}
- {s.id==="photographs"&&topic("Personalise your website","Add your own photographs or return to this later.",<OrderPhotographs token={token} onBusy={setPhotoBusy} permission={values.photo_permission==="yes"} ai={values.photo_ai_permission==="yes"} onPermission={allowed=>change("photo_permission",allowed?"yes":"no")} onAi={allowed=>change("photo_ai_permission",allowed?"yes":"no")}/>)}
+ {s.id==="photographs"&&<div className="setup-topic"><OrderPhotographs token={token} onBusy={setPhotoBusy} permission={values.photo_permission==="yes"} ai={values.photo_ai_permission==="yes"} onPermission={allowed=>change("photo_permission",allowed?"yes":"no")} onAi={allowed=>change("photo_ai_permission",allowed?"yes":"no")}/></div>}
  {s.id==="teaching"&&<>
  {topic("Lesson types and prices","Choose what you teach, then enter the hourly price for each lesson type.",<><div className="setup-topic-fields">
   <fieldset className="setup-transmission" aria-describedby={fieldError("transmission")?"setup-transmission-error":undefined}>
@@ -177,8 +196,19 @@ export function SetupForm({token,details,initialStep}:Props){
  {topic("Teaching areas","Help learners understand where you offer pickup and lessons.",fields(s,["areas"]))}
  {topic("Your working hours","Optional. Start with Monday, then copy it to the other weekdays if your hours are the same.",<>{(!facts.workingHours||!facts.workingHours.some(day=>day.isWorkingDay))&&<button className="setup-outline" type="button" onClick={startWorkingHours}>Start with Monday, 09:00–17:00</button>}{facts.workingHours&&<WeeklyWorkingHoursPicker value={facts.workingHours} onChange={workingHours=>patch({workingHours})}/>}{fields(s,["availability"])}{values.availability&&<p>Previously supplied hours: {values.availability}</p>}</>)}</>}
  {s.id==="contact"&&<>
- {topic("Enquiry methods","",<><p>Your enquiry form is included. Choose any other ways learners can contact you.</p>{choices("contact_methods",["Phone","WhatsApp"])}<input type="hidden" name="contact_preference" value={values.contact_preference??""}/></>)}
- {topic("Contact details","",<>{fields(s,["public_phone","public_email"])}{(values.contact_methods??"").includes("WhatsApp")&&<div className="setup-topic-fields"><SetupField id="setup-whatsapp_number" label="WhatsApp number" required error={fieldError("whatsapp_number")}>{attributes=><input {...attributes} name="whatsapp_number" type="tel" maxLength={50} value={values.whatsapp_number??""} onChange={e=>change("whatsapp_number",e.target.value)}/>}</SetupField></div>}</>)}
+ {topic("Website enquiries","",fields(s,["public_email"]))}
+ {topic("Other contact methods","Choose any other ways learners can contact you.",<>
+  {choices("contact_methods",["Phone","WhatsApp"])}
+  <input type="hidden" name="contact_preference" value={values.contact_preference??""}/>
+  <div className="setup-related-fields">
+   {fields(s,["public_phone"])}
+   {(values.contact_methods??"").split("|").includes("WhatsApp")&&<div className="setup-topic-fields">
+    <SetupField id="setup-whatsapp_number" label="WhatsApp number" required error={fieldError("whatsapp_number")}>{attributes=>
+     <input {...attributes} name="whatsapp_number" type="tel" maxLength={50} value={values.whatsapp_number??""} onChange={e=>change("whatsapp_number",e.target.value)}/>
+    }</SetupField>
+   </div>}
+  </div>
+ </>)}
  {topic("Social profiles","Optional links to your existing online profiles.",fields(s,["facebook","instagram","other_socials"]))}</>}
  {s.id==="branding"&&<>
  {topic("Brand colour","Choose the look of your online presence.",<BrandColourPicker value={facts.brandColour} onChange={brandColour=>patch({brandColour})}/>)}
@@ -190,6 +220,6 @@ export function SetupForm({token,details,initialStep}:Props){
  <div className="setup-next-note"><h3>What happens next?</h3><p>We’ll review your information, prepare your website and contact you when it is ready for approval.</p></div></>}
 
  </section>)}
- {attempted&&currentIssues.length>0&&<div className="setup-validation" id="setup-validation-summary" tabIndex={-1} role="alert"><h3>Some details need your attention</h3><p>Select a step below to correct its details. Your answers are still here.</p>{briefSections.filter(s=>currentIssues.some(x=>x.step===s.id)).map(s=><div key={s.id}><button type="button" onClick={()=>goToStep(s.id)}>Step {briefSections.indexOf(s)+1} — {s.title} →</button><ul>{currentIssues.filter(x=>x.step===s.id).map((x,j)=><li key={j}>{x.field?<button type="button" onClick={()=>goToStep(s.id,x.field)}>{x.message}</button>:x.message}</li>)}</ul></div>)}</div>}{serverError&&<div className="setup-validation" role="alert">{serverError}</div>}<p className="setup-save-status" role="status">{saving?"Saving your details…":saveStatus}</p><div className="setup-actions">{step>0&&<button type="button" disabled={photoBusy||logoBusy||saving} onClick={()=>goToStep(briefSections[step-1].id)}>Back</button>}{step<briefSections.length-1?<>{activeIssues.length>0&&<button className="setup-save" disabled={photoBusy||logoBusy||saving} name="action" value="save">Save draft</button>}<button className="setup-primary" disabled={photoBusy||logoBusy||saving} name="action" value="continue">{saving?"Saving…":"Save and continue"}</button></>:<><button className="setup-save" disabled={photoBusy||logoBusy||saving} name="action" value="save">Save draft</button><button className="setup-primary" disabled={photoBusy||logoBusy||saving} name="action" value="submit">Submit my website details</button></>}</div>
+ {attempted&&currentIssues.length>0&&<div className="setup-validation" id="setup-validation-summary" tabIndex={-1} role="alert"><h3>Some details need your attention</h3><p>Select a step below to correct its details. Your answers are still here.</p>{briefSections.filter(s=>currentIssues.some(x=>x.step===s.id)).map(s=><div key={s.id}><button type="button" onClick={()=>goToStep(s.id)}>Step {briefSections.indexOf(s)+1} — {s.title} →</button><ul>{currentIssues.filter(x=>x.step===s.id).map((x,j)=><li key={j}>{x.field?<button type="button" onClick={()=>goToStep(s.id,x.field)}>{x.message}</button>:x.message}</li>)}</ul></div>)}</div>}{serverError&&<div className="setup-validation" role="alert">{serverError}</div>}<p className="setup-save-status" role="status">{saving?"Saving your details…":saveStatus}</p><div className="setup-action-area">{step<briefSections.length-1&&<p className="setup-next-step">Next: {briefSections[step+1].title}</p>}<div className="setup-actions">{step>0&&<button type="button" disabled={photoBusy||logoBusy||saving} onClick={()=>goToStep(briefSections[step-1].id)}>Back</button>}{step<briefSections.length-1?<>{activeIssues.length>0&&<button className="setup-save" disabled={photoBusy||logoBusy||saving} name="action" value="save">Save draft</button>}<button className="setup-primary" disabled={photoBusy||logoBusy||saving} name="action" value="continue">{saving?"Saving…":"Save and continue"}</button></>:<><button className="setup-save" disabled={photoBusy||logoBusy||saving} name="action" value="save">Save draft</button><button className="setup-primary" disabled={photoBusy||logoBusy||saving} name="action" value="submit">Submit my website details</button></>}</div></div>
  </form></div></>;
 }
