@@ -26,7 +26,7 @@ export const greenlaneSampleConfig: WebsiteConfig = {
 /** Showcase-only disclosures and display copy outside the tenant configuration. */
 export const greenlaneShowcase = {
  lessonPriceNote:"Illustrative price · Typically booked as a two-hour lesson.",
- scheduleNote:"These are example teaching times, not confirmed available slots. Waiting-list requests are welcome.",
+ scheduleNote:"This is an example of how I’d show my usual teaching times. On a live site, I’d confirm which lesson times are free when you get in touch.",
  reviewNotice:"Example names, testimonials and pass dates demonstrate the layout. They do not represent real learners, results or endorsements.",
  reviewAttributionNote:"Fictional learner, review and pass date",
  heroPhotoCaption:"Alex and his learner car · AI-generated example image",

@@ -1,15 +1,31 @@
-import {isScheduleIntroStale,type WebsiteConfig} from "../../lib/yotion-website-config";
+import type {WebsiteConfig} from "../../lib/yotion-website-config";
 import {isWeeklyWorkingHours} from "../../lib/yotion-customer-facts";
+
 export function WorkingHoursSection({areas,showcaseNote}:{areas:WebsiteConfig["teachingAreas"];showcaseNote?:string}){
  const hours=areas.workingHours;
- const valid=hours!=null&&isWeeklyWorkingHours(hours);
- const stale=isScheduleIntroStale({teachingAreas:areas} as WebsiteConfig);
+ const valid=isWeeklyWorkingHours(hours);
  const groups:{days:string[];start:string|null;end:string|null;active:boolean}[]=[];
- if(valid)for(const d of hours){
- const last=groups[groups.length-1],name=d.day.charAt(0).toUpperCase()+d.day.slice(1);
- if(last&&last.active===d.isWorkingDay&&last.start===d.startTime&&last.end===d.endTime)last.days.push(name);
- else groups.push({days:[name],start:d.startTime,end:d.endTime,active:d.isWorkingDay});
+ if(valid)for(const day of hours){
+  const last=groups.at(-1);
+  const name=day.day.charAt(0).toUpperCase()+day.day.slice(1);
+  if(last&&last.active===day.isWorkingDay&&last.start===day.startTime&&last.end===day.endTime)last.days.push(name);
+  else groups.push({days:[name],start:day.startTime,end:day.endTime,active:day.isWorkingDay});
  }
- const intro=areas.scheduleIntro&&!stale?areas.scheduleIntro:!valid?areas.schedule:undefined;
- return <article className="outcome" id="teaching-schedule"><h3>When we teach</h3>{intro?<p className="sample-info">{intro}</p>:valid?<div className="sample-info">{groups.map(g=><p key={g.days[0]}>{g.days.length===1?g.days[0]:g.days[0]+" – "+g.days[g.days.length-1]}: {g.active?g.start+"–"+g.end:"Not teaching"}</p>)}</div>:<p className="sample-info">Get in touch to discuss suitable lesson times.</p>}<p className="fine">{(areas.workingHoursIllustrative?"Illustrative teaching hours for this demonstration. Actual working hours and lesson availability must be confirmed.":showcaseNote)??("These are typical teaching times, not confirmed available slots."+(areas.waitingListWelcome?" Waiting-list requests are welcome.":""))}</p></article>;
+
+ const teachingGroups=groups.filter(group=>group.active);
+ const legacySchedule=valid?undefined:areas.schedule?.trim();
+ const note=showcaseNote??(areas.workingHoursIllustrative
+  ?"This example shows how I’d display my teaching hours on a live site."
+  :"Send me an enquiry and I’ll let you know which lesson times I have free."+
+   (areas.waitingListWelcome?" If I’m fully booked, you’re welcome to ask about my waiting list.":""));
+
+ return <article className="outcome" id="teaching-schedule">
+  <h3>When I teach</h3>
+  {teachingGroups.length>0
+   ?<div className="sample-info">{teachingGroups.map(({days,start,end})=><p key={days[0]}>
+     {days.length===1?days[0]:days[0]+"–"+days[days.length-1]}: {start}–{end}
+    </p>)}</div>
+   :<p className="sample-info">{legacySchedule||(valid?"I’m not currently listing any teaching days.":"Get in touch and we can talk about times that work for you.")}</p>}
+  {(teachingGroups.length>0||legacySchedule||showcaseNote)&&<p className="fine">{note}</p>}
+ </article>;
 }
