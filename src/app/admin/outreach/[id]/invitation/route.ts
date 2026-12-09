@@ -42,31 +42,42 @@ export async function POST(request: NextRequest, context: Context) {
 
   const from = process.env.YOTION_FROM_EMAIL;
   const apiKey = process.env.RESEND_API_KEY;
-  const subject = "A demo for " + record.brief.school;
+  const subject = "A private preview for " + record.brief.school;
   const greeting = record.brief.instructor ? "Hi " + record.brief.instructor + "," : "Hi,";
+  const introduction = "I’m Andy from Yotion. I help driving instructors build a professional online presence and look after it for them.";
+  const preview = `I put together a private preview for ${record.brief.school}. The idea is to help more local learners discover your school, get a feel for how you teach and feel confident getting in touch. If you like what you see, I can get it set up and keep it up to date for you.`;
+  const reassurance = "It’s only visible to people with the link, and there’s no sign-up to view it.";
+  const reply = "If you have a question or would prefer me not to follow up, just reply.";
+  const action = "View your private preview";
   const optOutLink = tokenLink + "?offer=opt-out#yotion-offer";
   const text = `${greeting}
 
-We put together a private demo for ${record.brief.school} so you can see how your online presence could look.
+${introduction}
 
-View your demo: ${tokenLink}
+${preview}
 
-If you have a question, just reply. If you’d prefer no further contact, please let us know.
+${action}: ${tokenLink}
 
-Yotion
+${reassurance}
+
+${reply}
+
+Andy
 
 No further contact: ${optOutLink}`;
-  const html = `<!doctype html><html lang="en"><body style="margin:0;background:#f0f2f4;color:#172e2b;font-family:Arial,sans-serif">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:24px 12px">
+  const html = `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#f0f2f4;color:#172e2b;font-family:Arial,sans-serif">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:16px 12px">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;border:1px solid #dce6dd;border-radius:12px;background:#fff">
-    <tr><td style="padding:20px 24px;background:#203a34;color:#fff;font-size:20px;font-weight:bold">Yotion</td></tr>
-    <tr><td style="padding:24px;font-size:16px;line-height:1.55">
-      <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25">${esc(subject)}</h1>
-      <p>${esc(greeting)}</p>
-      <p>We put together a private demo for ${esc(record.brief.school)} so you can see how your online presence could look.</p>
-      <p><a href="${esc(tokenLink)}" style="display:inline-block;padding:12px 20px;background:#175e4c;color:#fff;text-decoration:none;border-radius:7px;font-weight:bold">View your demo</a></p>
-      <p>If you have a question, just reply. If you’d prefer no further contact, please let us know.</p>
-      <p style="margin-bottom:0">Yotion</p><p><a href="${esc(optOutLink)}">No further contact</a></p>
+    <tr><td style="padding:12px 20px;background:#203a34;color:#fff;font-size:17px;font-weight:bold">Yotion</td></tr>
+    <tr><td style="padding:20px;font-size:16px;line-height:1.55">
+      <p style="margin-top:0">${esc(greeting)}</p>
+      <p>${introduction}</p>
+      <p>${esc(preview)}</p>
+      <p><a href="${esc(tokenLink)}" style="display:inline-block;padding:12px 20px;background:#175e4c;color:#fff;text-decoration:none;border-radius:7px;font-weight:bold">${action}</a></p>
+      <p>${reassurance}</p>
+      <p>${reply}</p>
+      <p style="margin-bottom:0">Andy</p>
+      <p style="margin:16px 0 0;font-size:13px"><a href="${esc(optOutLink)}" style="color:#365d55">No further contact</a></p>
     </td></tr></table></td></tr></table></body></html>`;
   const payload = record.invitation_payload ?? { from, to: [email], reply_to: "hello@yotion.co.uk", subject, text, html };
   const fingerprint = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
