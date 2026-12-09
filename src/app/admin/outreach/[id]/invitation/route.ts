@@ -9,6 +9,7 @@ import { outreachHtml, outreachWorkspace } from "../../../../../lib/yotion-outre
 import { getOutreach, getOutreachActivity, outreachDemoLink, outreachIdPattern } from "../../../../../lib/yotion-outreach";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const thumbnailId = "yotion-demo-preview";
 const maxThumbnailBytes = 240_000;
@@ -46,6 +47,7 @@ export async function POST(request: NextRequest, context: Context) {
   }
 
   let thumbnail: string | undefined;
+  let thumbnailNotice: string | undefined;
   try {
     if (!record.invitation_payload) {
       const file = form.get("thumbnail");
@@ -57,6 +59,16 @@ export async function POST(request: NextRequest, context: Context) {
         if (!format || !["jpeg", "png", "webp"].includes(format)) throw new Error("Unsupported screenshot");
         thumbnail = (await input.rotate().resize({ width: 720, height: 600, fit: "inside", withoutEnlargement: true })
           .flatten({ background: "#ffffff" }).jpeg({ quality: 80 }).toBuffer()).toString("base64");
+      } else if (form.get("action") === "review") {
+        try {
+          const session = request.cookies.get("yotion_admin")?.value;
+          if (!session) throw new Error("Admin session unavailable");
+          const { captureOutreachThumbnail } = await import("../../../../../lib/yotion-outreach-thumbnail");
+          thumbnail = await captureOutreachThumbnail(id, session);
+        } catch {
+          console.warn("Could not capture the outreach demo thumbnail");
+          thumbnailNotice = "The demo thumbnail couldn’t be generated. Go back to retry or upload a screenshot, or send this invitation without an image.";
+        }
       } else if (form.get("action") === "send" && typeof reviewed === "string" && reviewed) {
         if (reviewed.length > maxThumbnailBytes * 4 / 3 || !/^[A-Za-z0-9+/]+={0,2}$/.test(reviewed)) throw new Error("Invalid thumbnail");
         const bytes = Buffer.from(reviewed, "base64");
@@ -118,7 +130,7 @@ No further contact: ${optOutLink}`;
   };
   const fingerprint = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
   const review = {
-    subject: payload.subject, text: payload.text, fingerprint,
+    subject: payload.subject, text: payload.text, fingerprint, thumbnailNotice,
     thumbnail: payload.attachments?.find(attachment => attachment.content_id === thumbnailId)?.content,
   };
   if (record.invitation_payload && record.invitation_email?.toLowerCase() !== email.toLowerCase()) {

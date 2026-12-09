@@ -69,7 +69,7 @@ type Errors = Partial<Record<keyof OutreachBrief, string>>;
 export function outreachWorkspace(input: {
   activity?: OutreachActivity | null;
   firstVisitedAt?: string | null; lastVisitedAt?: string | null;
-  invitation?: { email?: string; sent?: boolean; review?: { subject: string; text: string; fingerprint: string; thumbnail?: string }; error?: string };
+  invitation?: { email?: string; sent?: boolean; review?: { subject: string; text: string; fingerprint: string; thumbnail?: string; thumbnailNotice?: string }; error?: string };
   id: string; brief: OutreachBrief; editing?: boolean; invitationSent?: boolean; tokenLink?: string; errors?: Errors; failed?: boolean;
 }) {
   const { id, brief, editing, tokenLink, errors = {}, failed, invitation } = input;
@@ -94,15 +94,16 @@ export function outreachWorkspace(input: {
       </label>
       ${review ? `<h3>${esc(review.subject)}</h3>
         <p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(review.text)}</p>
+        ${review.thumbnailNotice ? `<p role="status">${esc(review.thumbnailNotice)}</p>` : ""}
         ${review.thumbnail ? `<img src="data:image/jpeg;base64,${esc(review.thumbnail)}" alt="Demo thumbnail for the invitation" style="display:block;max-width:min(100%,480px);height:auto;border-radius:8px">
         <input type="hidden" name="reviewed_thumbnail" value="${esc(review.thumbnail)}">` : ""}
         <input type="hidden" name="fingerprint" value="${esc(review.fingerprint)}">
         <div class="outreach-actions"><button class="button" name="action" value="send">Send invitation</button>
         <a href="${base}/invitation">Back</a></div>` :
-        `<label class="outreach-field">Demo thumbnail (optional)
+        `<label class="outreach-field">Replace automatic demo thumbnail (optional)
           <input type="file" name="thumbnail" accept="image/jpeg,image/png,image/webp" aria-describedby="thumbnail-help">
         </label>
-        <p class="muted" id="thumbnail-help">Open the <a href="${preview}" target="_blank" rel="noopener noreferrer">demo preview</a>, crop a screenshot to the page header and hero only, then upload it here. Use a JPG, PNG or WebP under 3 MB.</p>
+        <p class="muted" id="thumbnail-help">Yotion captures the demo when you review the invitation. To use a different crop, open the <a href="${preview}" target="_blank" rel="noopener noreferrer">demo preview</a>, crop a screenshot to the page header and hero only, then upload it here. Use a JPG, PNG or WebP under 3 MB.</p>
         <div class="outreach-actions" style="margin-top:1rem"><button class="button" name="action" value="review">Review invitation</button></div>`}
     </form>`;
     return customerWorkspaceShell({
