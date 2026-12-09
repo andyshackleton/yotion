@@ -39,13 +39,34 @@
   padding: var(--frame-width);
   border: 1px solid rgb(255 255 255 / 76%);
   border-radius: calc(20px + var(--frame-width));
-  background: rgb(255 255 255 / 30%);
+  background: rgb(255 255 255 / 10%);
   backdrop-filter: blur(1px);
   box-shadow: 0 14px 36px rgb(21 43 54 / 13%);
 }
 
 .sample-hero--textured .hero-photo-frame img {
   border-radius: 20px !important;
+}
+
+.sample-hero--textured .hero-handwritten svg {
+  height: auto;
+  aspect-ratio: 100 / 96;
+}
+
+.hero-map-pin path {
+  fill: currentColor;
+  stroke: white;
+}
+
+.hero-map-pin circle {
+  fill: white;
+  stroke: none;
+}
+
+.hero-map-pin ellipse {
+  fill: currentColor;
+  opacity: 0.3;
+  stroke: none;
 }
 
 @media (max-width: 950px) {
