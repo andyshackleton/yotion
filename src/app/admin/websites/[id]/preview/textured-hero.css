@@ -51,7 +51,6 @@
 .sample-hero--textured .hero-handwritten svg {
   /* Keep the standard annotation height and draw the pin outside the SVG box. */
   position: relative;
-  top: -22px;
   overflow: visible;
 }
 
