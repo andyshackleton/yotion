@@ -10,7 +10,10 @@ The approved invite-only campaign uses a private demo and a short, personal invi
 - 8 December 2026. Administrator accepted the branded email and confirmed first and most recent visit timestamps in the Outreach workspace.
 - Silent Offer follows visit tracking. The offer presents Essential and Managed Presence, Ask Andy, and an opt-out that suppresses future outreach.
 
-
 ## Silent Offer
 
 The private demo offers both plans, contact with Andy and a confirmed opt-out. The Outreach workspace shows questions and contact preferences. Checkout uses the existing live Stripe payment links and records the paid order against the original draft demo. Publication still requires the normal paid setup and administrator review.
+
+- 9 December 2026. Administrator approved the floating Yotion button and side panel.
+- 9 December 2026. Production smoke tests confirmed both plans redirect to their respective live Stripe checkouts with outreach attribution. A submitted question appeared in Outreach, and the confirmed opt-out changed the queue status to Do not contact. A case-insensitive address match prevented another invitation. The acceptance fixture was removed.
+- End-to-end commercial acceptance remains open. A completed payment must link the order to the original draft, deliver the setup link and allow the normal paid setup to proceed.
