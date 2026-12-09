@@ -8,7 +8,7 @@ export function HeroSection({config,imageUrl,imageAlt,imageCaption,reassurance=[
  const benefits=reassurance.length?reassurance:["Learn at your own pace",mode,config.lessons.items.length&&config.lessons.items.every(item=>item.price?.trim())?"Clear prices before you book":"Discuss prices before booking"];
  const paragraphs=hero.description.split(/\r?\n[ \t]*\r?\n/).filter(Boolean);
  const photo=image&&<img src={image} width={1536} height={1024} alt={imageAlt??"Driving school instructor"} fetchPriority="high"/>;
- return <><section className="sample-hero sample-hero--textured"><div className="wrap hero-grid"><div>
+ return <><section className="sample-hero sample-hero--textured"><div className="wrap hero-grid"><div className="school-hero-copy">
  <div className="eyebrow">{hero.eyebrow}</div><h1>{hero.headline}{hero.headlineAccent&&<><br/><em>{hero.headlineAccent}</em></>}</h1>
  {paragraphs.map((p,i)=><p key={i} className={i===0?"lead":undefined}>{p}</p>)}
  <a className="btn" href={hero.primaryCtaTarget}>{hero.primaryCtaLabel.replace(/\s*→$/,"")} <span className="cta-arrow" aria-hidden="true">→</span></a>

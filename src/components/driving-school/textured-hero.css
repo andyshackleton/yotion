@@ -55,6 +55,12 @@
 }
 
 @media (width > 950px) {
+  .sample-hero--textured .school-hero-copy {
+    /* Keep the eyebrow at the same height across schools, regardless of copy or photo height. */
+    align-self: start;
+    padding-top: 64px;
+  }
+
   .sample-hero--textured .hero-photo-frame img {
     /* Keep the entire framed photo within the standard desktop photo height. */
     height: calc(430px - 2 * (var(--frame-width) + 1px));
