@@ -24,7 +24,7 @@ export function SetupForm({token,details,initialStep}:Props){
  const [saveStatus,setSaveStatus]=useState("");
  const submitPending=useRef(false);
  const [values,setValues]=useState<Record<string,string>>(()=>Object.fromEntries(Object.entries(details).filter((entry):entry is [string,string]=>typeof entry[1]==="string")));
- const choices=(key:string,options:string[])=> <fieldset className="setup-choices"><legend>{key==="school_characteristics"?"Who do you help?":key==="teaching_style"?"How would you describe your teaching style?":"Additional ways learners can contact you (optional)"}</legend>{options.map(option=>{const selected=(values[key]??"").split("|").filter(Boolean);return <label key={option}><input type="checkbox" checked={selected.includes(option)} onChange={e=>change(key,(e.target.checked?[...selected,option]:selected.filter(v=>v!==option)).join("|"))}/>{option}</label>})}<input type="hidden" name={key} value={key==="contact_methods"?["Enquiry form",...(values[key]??"").split("|").filter(v=>v&&v!=="Enquiry form")].join("|"):values[key]??""}/></fieldset>;
+ const choices=(key:string,options:string[])=> <fieldset className="setup-choices"><legend>{key==="school_characteristics"?"Learners and lessons":key==="teaching_style"?"How would you describe your teaching style?":"Additional ways learners can contact you (optional)"}</legend>{options.map(option=>{const selected=(values[key]??"").split("|").filter(Boolean);return <label key={option}><input type="checkbox" checked={selected.includes(option)} onChange={e=>change(key,(e.target.checked?[...selected,option]:selected.filter(v=>v!==option)).join("|"))}/>{option}</label>})}<input type="hidden" name={key} value={key==="contact_methods"?["Enquiry form",...(values[key]??"").split("|").filter(v=>v&&v!=="Enquiry form")].join("|"):values[key]??""}/></fieldset>;
  const change=(key:string,value:string)=>setValues(v=>({...v,[key]:value}));
  const patch=(p:Partial<CustomerFacts>)=>setFacts(f=>({...f,...p}));
  const startWorkingHours=()=>patch({workingHours:workingDays.map(day=>({
@@ -158,12 +158,12 @@ export function SetupForm({token,details,initialStep}:Props){
    <p id="setup-location-status" className="setup-location-status" role="status">{lookupMessage}</p>
   </fieldset>
  </div>
- <section className="setup-optional-panel">
-  <h3>Help us describe your school <span className="setup-field-status">(optional)</span></h3>
-  <p>Choose what fits and add any notes you’d like us to use. We’ll write the website copy for you.</p>
+ <section className="setup-optional-panel setup-school-description" aria-labelledby="setup-school-description-heading">
+  <h3 id="setup-school-description-heading">Tell us about your lessons <span className="setup-field-status">(optional)</span></h3>
+  <p>Select all that apply. We’ll use your choices to write the introduction for your website.</p>
   {choices("school_characteristics",["Beginners","Nervous learners","Refresher lessons","Intensive lessons","Motorway lessons","Test preparation"])}
-  <div className="setup-topic-fields"><SetupField id="setup-school_intro" label="Anything else about your school?">{attributes=>
-   <textarea {...attributes} name="school_intro" maxLength={1500} value={values.school_intro??""} placeholder={placeholders.school_intro} onChange={e=>change("school_intro",e.target.value)}/>
+  <div className="setup-topic-fields"><SetupField id="setup-school_intro" label="Anything you’d like us to mention?">{attributes=>
+   <textarea {...attributes} name="school_intro" maxLength={1500} value={values.school_intro??""} placeholder="For example, I teach at your pace and can collect you from home or work." onChange={e=>change("school_intro",e.target.value)}/>
   }</SetupField></div>
  </section>
  </>}
