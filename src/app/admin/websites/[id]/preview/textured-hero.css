@@ -49,8 +49,10 @@
 }
 
 .sample-hero--textured .hero-handwritten svg {
-  height: auto;
-  aspect-ratio: 100 / 96;
+  /* Keep the standard annotation height and draw the pin outside the SVG box. */
+  position: relative;
+  top: -22px;
+  overflow: visible;
 }
 
 .hero-map-pin path {
@@ -67,6 +69,13 @@
   fill: currentColor;
   opacity: 0.3;
   stroke: none;
+}
+
+@media (width > 950px) {
+  .sample-hero--textured .hero-photo-frame img {
+    /* Keep the entire framed photo within the standard desktop photo height. */
+    height: calc(430px - 2 * (var(--frame-width) + 1px));
+  }
 }
 
 @media (max-width: 950px) {

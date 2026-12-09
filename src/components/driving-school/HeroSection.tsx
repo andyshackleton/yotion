@@ -13,7 +13,7 @@ export function HeroSection({config,imageUrl,imageAlt,imageCaption,reassurance=[
  {paragraphs.map((p,i)=><p key={i} className={i===0?"lead":undefined}>{p}</p>)}
  <a className="btn" href={hero.primaryCtaTarget}>{hero.primaryCtaLabel.replace(/\s*→$/,"")} <span className="cta-arrow" aria-hidden="true">→</span></a>
  <p className="fine">Check availability before making plans. An enquiry doesn't reserve a lesson.</p>
- </div>{image&&<figure className="instructor-hero-photo"><div className="hero-handwritten"><span>Meet {branding.schoolName}<br/><small>{`and ${instructor.name||"your instructor"} behind the wheel!`}</small></span><svg viewBox={textured ? "0 0 100 96" : "0 0 100 70"} aria-hidden="true">
+ </div>{image&&<figure className="instructor-hero-photo"><div className="hero-handwritten"><span>Meet {branding.schoolName}<br/><small>{`and ${instructor.name||"your instructor"} behind the wheel!`}</small></span><svg viewBox="0 0 100 70" aria-hidden="true">
  <path d="M7 12C61-3 87 13 76 53M62 42L75 56L89 43"/>
  {textured&&<g className="hero-map-pin">
   <ellipse cx="75" cy="92" rx="10" ry="3"/>
