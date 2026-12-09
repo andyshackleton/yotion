@@ -1,5 +1,5 @@
 import { validCustomHostname } from "../../../lib/yotion-custom-domain";
-import { readDomainHandoffs, domainHandoffStatus, type DomainHandoff } from "../../../lib/yotion-domain-handoff";
+import { readDomainHandoffs, type DomainHandoff } from "../../../lib/yotion-domain-handoff";
 import { customerIcon, type CustomerIcon } from "../../../lib/yotion-customer-icons";
 import { itinerarySteps, itineraryTasks, orderDateTime, plannedDateTime, readItinerary, taskStatus } from "../../../lib/yotion-order-itinerary";
 import { customerTypography } from "../../../lib/yotion-customer-typography";
@@ -57,6 +57,27 @@ function render(body: string, status = 200) {
   .task-icon svg,.date-chip svg{width:16px;height:16px}.task .meta{gap:.25rem}.task .date-chip{font-weight:500}
   .updates .card{border-radius:10px}.subtle{font-weight:400}
   @media(max-width:690px){.task{grid-template-columns:1fr}.task .meta{margin-left:2.5rem}}
+  .domain-card{scroll-margin-top:1rem;padding:clamp(1rem,4vw,2rem)}
+  .domain-card h2{font-size:clamp(1.5rem,4vw,2rem);line-height:1.2;margin:0 0 .55rem}
+  .domain-card p{margin:.35rem 0;color:#385449}
+  .domain-intro{max-width:43rem}
+  .domain-review{display:flex;align-items:center;justify-content:space-between;gap:.6rem 1rem;flex-wrap:wrap;padding:.8rem 1rem;margin:1rem 0;border:1px solid #cdded2;background:#edf4eb;border-radius:8px}
+  .domain-review p{margin:0}.domain-review a{font-weight:700}
+  .domain-steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+  .domain-step{border:1px solid #dfe7da;border-radius:10px;padding:1rem;min-width:0}
+  .domain-step h3{display:flex;align-items:center;gap:.55rem;font-size:1.1rem;line-height:1.35;margin:0 0 .55rem}
+  .domain-step-number{display:grid;place-items:center;flex:none;width:1.65rem;height:1.65rem;border-radius:50%;background:#203a34;color:white;font-size:.875rem}
+  .domain-field{display:grid;gap:.2rem;margin-top:.8rem}
+  .domain-field input{width:100%;min-height:44px;padding:.55rem .7rem;border:1px solid #697a70;border-radius:7px;background:white;color:#172e2b;font:inherit}
+  .domain-field small{color:#385449;font-size:.875rem}
+  .domain-invite{background:#f3f6ed;padding:.55rem .7rem;border-radius:6px;overflow-wrap:anywhere}
+  .domain-check{display:flex;align-items:flex-start;gap:.55rem;margin-top:1rem}
+  .domain-check input{width:1.1rem;height:1.1rem;margin:.26rem 0 0;flex:none;accent-color:#175e4c}
+  .domain-actions{display:flex;align-items:center;gap:.6rem 1rem;flex-wrap:wrap;margin-top:1rem}
+  .domain-card .domain-feedback{background:#edf4eb;padding:.65rem .8rem;border-radius:6px}
+  .domain-card .domain-feedback[role=alert]{background:#fae4df;color:#7f291f}
+  .domain-help{margin-top:1rem;border-top:1px solid #dfe7da;padding-top:.8rem}
+  @media(max-width:690px){.domain-steps{grid-template-columns:1fr}}
   ${customerTypography}
   </style></head><body><header><div><a class="brand" href="/"><img src="/yotion-icon.svg" width="30" height="30" alt="">Yotion</a><a href="mailto:hello@yotion.co.uk">Need help?</a></div></header><main>${body}</main></body></html>`, {
     status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" },
@@ -73,22 +94,53 @@ async function readOrder(token: string) {
 }
 
 function domainPanel(handoff: DomainHandoff, token: string, result: string | null) {
-  const title = domainHandoffStatus(handoff);
   const review = handoff.review_hostname;
   const live = handoff.live_hostname;
-  return `<section class="card" id="domain"><h2>Your website address</h2>
-    ${review ? `<p>Published to the Yotion address for review${live ? "." : ` · <a href="https://${esc(review)}/">View your website</a>`}</p>` : ""}
-    <p><strong>${title}</strong></p>
-    ${live ? `<p><a href="https://${esc(live)}/">${esc(live)}</a></p>` : `
-      <p>Enter the domain you’ve purchased and the provider that manages its DNS. From that provider’s account, invite <strong>hello@yotion.co.uk</strong> to manage DNS. Yotion will make the changes and verify your website address.</p>
-      ${result === "saved" ? '<p role="status">Domain details saved.</p>' : result === "invalid" ? '<p role="alert">Enter your purchased domain, such as example.co.uk, and your DNS provider.</p>' : ""}
-      ${handoff.invited_at ? "<p>You marked the invitation as sent. Yotion will check access and connect your domain.</p>" : ""}
-      <form method="post" action="/order/progress?key=${token}">
-        <p><label for="hostname">Purchased domain</label><br><input id="hostname" name="hostname" placeholder="example.co.uk" maxlength="253" required value="${esc(handoff.hostname)}"></p>
-        <p><label for="dns-provider">DNS provider</label><br><input id="dns-provider" name="dns-provider" maxlength="120" required value="${esc(handoff.dns_provider)}"></p>
-        <p><label><input type="checkbox" name="invited"> I’ve sent the DNS access invitation</label></p>
-        <button class="customer-button" name="action" value="domain">Save domain details</button>
-      </form>`}
+
+  if (live) return `<section class="card domain-card" id="domain" aria-labelledby="domain-title">
+    <h2 id="domain-title">Your website is live</h2>
+    <p>Share this address with learners when you tell them about your driving school.</p>
+    <p><a href="https://${esc(live)}/">${esc(live)}</a></p>
+  </section>`;
+
+  return `<section class="card domain-card" id="domain" aria-labelledby="domain-title">
+    <h2 id="domain-title">Connect your own website address</h2>
+    <p class="domain-intro">Your website is ready for you to look through. To launch it at the address you’ll share with learners, tell us the address you’ve bought and invite us to connect it for you. You keep ownership of the address.</p>
+    ${review ? `<div class="domain-review"><p><strong>Ready to review on Yotion</strong></p><a href="https://${esc(review)}/">Review your website</a></div>` : ""}
+    ${result === "invalid" ? '<p class="domain-feedback" role="alert">Enter an address like example.co.uk and the name of the company that manages it.</p>' : ""}
+    ${handoff.invited_at
+      ? '<p class="domain-feedback" role="status">You’ve marked the invitation as sent. We’ll check that we can access your settings and connect the address for you.</p>'
+      : result === "saved" ? '<p class="domain-feedback" role="status">Address saved. You can come back to this page after you’ve sent the invitation.</p>' : ""}
+    <form method="post" action="/order/progress?key=${token}">
+      <ol class="domain-steps">
+        <li class="domain-step">
+          <h3><span class="domain-step-number" aria-hidden="true">1</span> Tell us your website address</h3>
+          <div class="domain-field"><label for="hostname">Website address you bought</label>
+            <input id="hostname" name="hostname" placeholder="example.co.uk" maxlength="253" required autocapitalize="none" spellcheck="false" aria-describedby="domain-example" value="${esc(handoff.hostname)}">
+            <small id="domain-example">Enter just the address, for example <strong>example.co.uk</strong>.</small>
+          </div>
+          <div class="domain-field"><label for="dns-provider">Company that manages your address</label>
+            <input id="dns-provider" name="dns-provider" placeholder="e.g. GoDaddy" maxlength="120" required aria-describedby="provider-example" value="${esc(handoff.dns_provider)}">
+            <small id="provider-example">This is usually the company you bought it from. Your purchase email should show the name.</small>
+          </div>
+        </li>
+        <li class="domain-step">
+          <h3><span class="domain-step-number" aria-hidden="true">2</span> Invite Yotion to connect it</h3>
+          <p>Sign in to that company’s website and look for an option such as <strong>Invite a user</strong> or <strong>Delegate access</strong>.</p>
+          <p>Send the invitation to:</p>
+          <p class="domain-invite"><strong>hello@yotion.co.uk</strong></p>
+          <p>Choose permission to manage the address settings. Your provider may call these <strong>DNS settings</strong>. We’ll make and check the changes for you. Keep your password private.</p>
+          <label class="domain-check"><input type="checkbox" name="invited"> I’ve sent Yotion the invitation</label>
+        </li>
+      </ol>
+      <div class="domain-actions">
+        <button class="customer-button" name="action" value="domain">Save website address details</button>
+        <p>You can save your details before sending the invitation.</p>
+      </div>
+    </form>
+    <details class="domain-help"><summary>Need help buying an address or sending the invitation?</summary>
+      <p>If you still need to buy an address, buy it in your own account and return to this page. If you’re unsure which company to use or can’t find its invitation option, <a href="mailto:hello@yotion.co.uk">email Yotion</a> and we’ll help you with the next step.</p>
+    </details>
   </section>`;
 }
 
@@ -136,8 +188,8 @@ export async function GET(request: NextRequest) {
       <p class="eyebrow">Website launch</p><h1>${esc(school || "Your driving school")}</h1>
       <p class="reference">${instructor ? `${esc(instructor)} · ` : ""}${orderPlan(order.plan)}</p></div></div>
       <section class="overview"><div class="overview-content">${next?.status === "blocked" ? `<span class="overview-icon">${customerIcon("alert")}</span>` : ""}
-        <div><p class="eyebrow">${statusLabel}</p><h2>${pendingDomain ? domainHandoffStatus(handoff) : next ? next.title : "Your website has launched"}</h2>
-        <p>${pendingDomain ? "See Your website address for the next step." : next ? esc(taskDetail(next)) : "All launch tasks are complete."}</p></div></div>
+        <div><p class="eyebrow">${statusLabel}</p><h2>${pendingDomain ? handoff.invited_at ? "We’ll connect your website address" : "Connect your own website address" : next ? next.title : "Your website has launched"}</h2>
+        <p>${pendingDomain ? "Your site is ready to review. The steps below show how to launch it on your own address." : next ? esc(taskDetail(next)) : "All launch tasks are complete."}</p></div></div>
         <div class="meter"><strong>${complete} of 5 tasks complete</strong><progress value="${complete}" max="5" aria-label="Launch tasks complete"></progress></div>
       </section>
       ${handoff ? domainPanel(handoff, token, request.nextUrl.searchParams.get("domain")) : ""}
