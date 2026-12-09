@@ -34,14 +34,26 @@ export async function captureOutreachThumbnail(id: string, session: string): Pro
     });
     const response = await page.goto(preview.href, { waitUntil: "networkidle0", timeout: 12000 });
     if (!response?.ok()) throw new Error("Admin demo preview unavailable");
-    const hero = await page.waitForSelector(".sample-hero", { timeout: 5000 });
-    if (!hero) throw new Error("Demo hero is missing");
+    await page.waitForSelector(".sample-hero", { timeout: 5000 });
     await page.waitForFunction(() => {
       const image = document.querySelector<HTMLImageElement>(".sample-hero img");
       return !image || (image.complete && image.naturalWidth > 0);
     }, { timeout: 5000 });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    const screenshot = await hero.screenshot({ type: "jpeg", quality: 88 });
+    const clip = await page.evaluate(() => {
+      const header = document.querySelector(".school-navigation")?.closest("header");
+      const hero = document.querySelector(".sample-hero");
+      if (!header || !hero) throw new Error("Demo header or hero is missing");
+      const heroBounds = hero.getBoundingClientRect();
+      const top = header.getBoundingClientRect().top;
+      return {
+        x: heroBounds.left + window.scrollX,
+        y: top + window.scrollY,
+        width: heroBounds.width,
+        height: heroBounds.bottom - top,
+      };
+    });
+    const screenshot = await page.screenshot({ clip, captureBeyondViewport: true, type: "jpeg", quality: 88 });
     return (await sharp(screenshot)
       .resize({ width: 720, height: 600, fit: "inside", withoutEnlargement: true })
       .jpeg({ quality: 80 }).toBuffer()).toString("base64");
