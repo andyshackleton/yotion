@@ -62,7 +62,7 @@ export function SetupForm({token,details,initialStep}:Props){
  const currentIssues=validate().filter(issue=>attempted||checkedSteps.includes(issue.step));
  const fieldError=(field:string)=>currentIssues.find(issue=>issue.field===field)?.message;
  const activeIssues=currentIssues.filter(issue=>issue.step===briefSections[step].id);
- const placeholders:Record<string,string>={school_intro:"e.g. Friendly automatic lessons for beginners and nervous learners.",instructor_intro:"e.g. Recently qualified, patient and calm. I enjoy helping learners build confidence.",lessons:"e.g. Refresher lessons available",areas:"e.g. Aintree, Maghull and nearby areas",notes:"e.g. Please mention that I welcome nervous beginners.",other_socials:"e.g. Link to your Google Business Profile or TikTok",reviews:"Paste any previously supplied review notes here."};
+ const placeholders:Record<string,string>={lessons:"e.g. Refresher lessons available",areas:"e.g. Aintree, Maghull and nearby areas",notes:"e.g. Please mention that I welcome nervous beginners.",other_socials:"e.g. Link to your Google Business Profile or TikTok",reviews:"Paste any previously supplied review notes here."};
  const topic=(title:string,description:string,children:React.ReactNode)=>
   <section className="setup-topic">
    <div className="setup-topic-heading"><h3>{title}</h3>{description&&<p>{description}</p>}</div>
@@ -158,7 +158,7 @@ export function SetupForm({token,details,initialStep}:Props){
    <p id="setup-location-status" className="setup-location-status" role="status">{lookupMessage}</p>
   </fieldset>
  </div>
- <section className="setup-optional-panel setup-school-description" aria-labelledby="setup-school-description-heading">
+ <section className="setup-optional-panel setup-description-panel" aria-labelledby="setup-school-description-heading">
   <h3 id="setup-school-description-heading">Tell us about your lessons <span className="setup-field-status">(optional)</span></h3>
   <p>Select all that apply. We’ll use your choices to write the introduction for your website.</p>
   {choices("school_characteristics",["Beginners","Nervous learners","Refresher lessons","Intensive lessons","Motorway lessons","Test preparation"])}
@@ -169,7 +169,16 @@ export function SetupForm({token,details,initialStep}:Props){
  </>}
  {s.id==="instructor"&&<>
  {topic("Instructor details","Introduce the person learners will meet.",<>{fields(s,["instructor_name","instructor_photo"])}<div className="setup-topic-fields"><SetupField id="setup-instructor_experience" label="Instructor experience">{attributes=><select {...attributes} name="instructor_experience" value={values.instructor_experience??""} onChange={e=>change("instructor_experience",e.target.value)}><option value="">Select experience</option>{["Recently qualified","1–5 years","5–10 years","More than 10 years"].map(v=><option key={v}>{v}</option>)}</select>}</SetupField></div></>)}
- {topic("Your teaching approach","Choose the qualities that describe your lessons.",<>{choices("teaching_style",["Patient","Friendly","Calm","Encouraging","Structured","Flexible"])}{fields(s,["instructor_intro"])}</>)}</>}
+ <section className="setup-optional-panel setup-description-panel" aria-labelledby="setup-teaching-approach-heading">
+  <h3 id="setup-teaching-approach-heading">Your teaching approach <span className="setup-field-status">(optional)</span></h3>
+  <p>Select all that apply. We’ll use your choices to introduce you to learners.</p>
+  {choices("teaching_style",["Patient","Friendly","Calm","Encouraging","Structured","Flexible"])}
+  <div className="setup-topic-fields"><SetupField id="setup-instructor_intro" label="Anything you’d like learners to know?">{attributes=>
+   <textarea {...attributes} name="instructor_intro" maxLength={1500} value={values.instructor_intro??""}
+    placeholder="For example, I break new skills into small steps and make time to practise the parts you find tricky."
+    onChange={e=>change("instructor_intro",e.target.value)}/>
+  }</SetupField></div>
+ </section></>}
  {s.id==="photographs"&&<div className="setup-topic"><OrderPhotographs token={token} onBusy={setPhotoBusy} permission={values.photo_permission==="yes"} ai={values.photo_ai_permission==="yes"} onPermission={allowed=>change("photo_permission",allowed?"yes":"no")} onAi={allowed=>change("photo_ai_permission",allowed?"yes":"no")}/></div>}
  {s.id==="teaching"&&<>
  {topic("Lesson types and prices","Choose what you teach, then enter the hourly price for each lesson type.",<><div className="setup-topic-fields">

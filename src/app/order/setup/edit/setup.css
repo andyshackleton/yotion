@@ -104,30 +104,30 @@
  .customer-setup .setup-action-area .setup-actions{margin-left:0}
 }
 
-/* School description choices */
-.customer-setup .setup-school-description .setup-choices {
+/* Optional description choices */
+.customer-setup .setup-description-panel .setup-choices {
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));
   gap:8px;
   min-width:0;
   margin:12px 0 18px;
 }
-.customer-setup .setup-stage .setup-school-description .setup-choices label {
+.customer-setup .setup-stage .setup-description-panel .setup-choices label {
   min-height:44px;
   padding:8px 10px;
   border:1px solid #cad8cd;
   border-radius:8px;
   background:#fff;
 }
-.customer-setup .setup-stage .setup-school-description .setup-choices label:hover {border-color:var(--green)}
-.customer-setup .setup-stage .setup-school-description .setup-choices label:has(input:checked) {
+.customer-setup .setup-stage .setup-description-panel .setup-choices label:hover {border-color:var(--green)}
+.customer-setup .setup-stage .setup-description-panel .setup-choices label:has(input:checked) {
   border-color:var(--green);
   background:#e5efe6;
 }
-.customer-setup .setup-school-description .setup-choices input[type=checkbox] {
+.customer-setup .setup-description-panel .setup-choices input[type=checkbox] {
   width:16px;
   height:16px;
   flex:none;
   margin:0;
 }
-.customer-setup .setup-school-description textarea {min-height:88px;resize:vertical}
+.customer-setup .setup-description-panel textarea {min-height:88px;resize:vertical}
