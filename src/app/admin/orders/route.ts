@@ -7,6 +7,7 @@ import { adminIcon } from "../../../lib/yotion-admin-icons";
 import { queueSearch, queueStyles } from "../../../lib/yotion-admin-queue";
 import { adminShell } from "../../../lib/yotion-admin-shell";
 import { itinerarySteps, itineraryTasks, readItinerary, taskOwner, taskStatus } from "../../../lib/yotion-order-itinerary";
+import { validateCustomerFacts } from "../../../lib/yotion-customer-facts";
 import { briefSections } from "../../../lib/yotion-website-brief";
 import { orderMessages, renderOrderMessages } from "../../../lib/yotion-order-messages";
 import { NextRequest, NextResponse } from "next/server";
@@ -58,6 +59,12 @@ const orderWorkspaceStyles = `
  .order-sections .work-section{scroll-margin-top:calc(var(--admin-header-height) + 16px)}
  .order-sections .section-intro{color:var(--muted);font-size:13px;margin:0 0 16px}
  .order-sections .brief-grid dd{white-space:pre-wrap;font-weight:500}
+ .submitted-brief{display:grid;gap:16px;min-width:0}
+ .submitted-brief dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:12px;margin:12px 0 0}
+ .submitted-brief dl>div{min-width:0;padding:12px 14px;background:#f7f9f8;border-radius:8px}
+ .submitted-brief dl>.brief-long{grid-column:1/-1}
+ .submitted-brief dt{color:var(--muted);font-size:12px;font-weight:600}
+ .submitted-brief dd{margin:4px 0 0;max-width:72ch;white-space:pre-wrap;overflow-wrap:anywhere}
  .order-sections .task-list{display:grid;gap:10px}
  .order-sections .task-list details{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
  .order-sections .task-list summary{cursor:pointer;font-size:14px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
@@ -115,11 +122,24 @@ export async function GET(request: NextRequest) {
     const adminSubmissionSent=Boolean(adminEmail?.admin_submission_sent_at);
     const adminStatusUnknown=Boolean(adminEmailError);
     const details = (order.details ?? {}) as Record<string, unknown>;
+    const facts = validateCustomerFacts(details.customerFacts) ? details.customerFacts : null;
+    const briefLabels: Record<string,string> = {
+      school_intro:"About the school",instructor_name:"Instructor name",contact_preference:"Contact preferences",
+      branding:"Branding notes",reviews:"Submitted reviews",notes:"Additional notes",
+    };
     const summary = briefSections.map(section => {
-      const items = section.fields.filter(field => details[field.key]).map(field => [field.label,details[field.key]]);
-      const domain = section.id === "branding" && details.domain_status
-        ? [["Domain plans",domainLabels[String(details.domain_status)] ?? details.domain_status]] : [];
-      return items.length || domain.length ? `<section class="panel"><h2>${esc(section.title)}</h2>${overviewFacts([...items,...domain])}</section>` : "";
+      const items = section.fields.filter(field => details[field.key]).map(field => ({
+        label:briefLabels[field.key]??field.label,value:details[field.key],wide:field.multiline,
+      }));
+      if(section.id==="branding"){
+        if(facts?.brandColour)items.unshift({label:"Requested colour",value:facts.brandColour.name+(facts.brandColour.hex?" ("+facts.brandColour.hex+")":""),wide:false});
+        if(details.domain_status)items.push({label:"Domain plans",value:domainLabels[String(details.domain_status)]??details.domain_status,wide:false});
+      }
+      if(section.id==="teaching"&&facts?.workingHours){
+        const hours=facts.workingHours.filter(day=>day.isWorkingDay).map(day=>day.day[0].toUpperCase()+day.day.slice(1)+": "+day.startTime+"–"+day.endTime);
+        items.push({label:"Weekly teaching hours",value:hours.join("\n")||"No teaching days selected",wide:true});
+      }
+      return items.length ? `<section class="panel"><h3>${esc(section.title)}</h3><dl>${items.map(item=>`<div${item.wide?' class="brief-long"':""}><dt>${esc(item.label)}</dt><dd>${esc(item.value)}</dd></div>`).join("")}</dl></section>` : "";
     }).join("");
     const itinerary = submitted ? await readItinerary(null, String(order.order_reference)) : null;
     const tasks = itinerary ? itineraryTasks(itinerary.tasks, order.progress_status) : [];
@@ -207,7 +227,7 @@ export async function GET(request: NextRequest) {
         ${overviewMetrics([{icon:"brief",label:"Website status",value:website?.status==="published"?(converted?"Demo visible — launch not confirmed":"Published"):website?"Draft":"Pending",detail:website?.config?"Configuration initialised":"Configuration pending"},{icon:"check",label:"Readiness",value:Math.round(milestones.filter(t=>t.done).length/milestones.length*100)+"%",detail:milestones.filter(t=>t.done).length+" of "+milestones.length+" milestones"},{icon:"clock",label:"Order age",value:ageLabel(selected.placedAt),detail:"Placed "+selected.when}])}
         ${overviewNextAction(next?next.title:selected.submitted?(website?"Launch tasks complete":"Create website draft"):"Awaiting website details",next?.note||(!selected.submitted?"The customer needs to complete their website setup form before website preparation can begin.":website?"Review website content and launch readiness.":"Create a private website draft using the supplied customer details."),next?`<a class="button" href="${esc(workspaceUrl(selected.reference,"tasks","#task-"+next.task))}">Open task ${adminIcon("chevron")}</a>`:selected.submitted&&!website?`<a class="button" href="${esc(workspaceUrl(selected.reference,"website"))}">Manage website draft</a>`:`<a class="button" href="${esc(workspaceUrl(selected.reference,selected.submitted?"tasks":"brief"))}">${selected.submitted?"Review launch tasks":"View customer brief"}</a>`)}
         <div class="grid"><div class="overview-main"><section class="panel"><h2>Order at a glance</h2>${overviewFacts([["Plan",selected.plan],["Paid",selected.amount],["Placed",selected.when],["Email",selected.contactEmail],["Teaching area",selected.location],["Reference",selected.reference]])}</section><section class="panel"><h2>Customer brief</h2><p class="muted">${selected.submitted?"Website details received. Review the supplied information before preparing the website.":"Awaiting submission of website details."}</p><a href="${esc(workspaceUrl(selected.reference,"brief"))}">View customer brief</a></section></div><aside class="overview-main">${overviewReadiness("Website readiness",milestones.map((t,i)=>({...t,url:workspaceUrl(selected.reference,i===0?"overview":i===1?"brief":"website")})),`<p><a href="${esc(workspaceUrl(selected.reference,"tasks"))}">Review launch tasks</a></p>`)}</aside></div></div>`,
-      brief: `${conversionPanel}<section class="panel work-section"><h2>Customer brief</h2><p class="section-intro">${selected.submitted?"Review the information supplied by the customer.":"The customer has not yet submitted their website details."}</p></section>${selected.summary || "<section class=panel><p class=muted>Website details will appear here once supplied by the customer.</p></section>"}`,
+      brief: `${conversionPanel}<section class="panel work-section"><h2>Customer brief</h2><p class="section-intro">${selected.submitted?"Review the information supplied by the customer.":"The customer has not yet submitted their website details."}</p></section>${selected.summary ? `<div class="submitted-brief">${selected.summary}</div>` : "<section class=panel><p class=muted>Website details will appear here once supplied by the customer.</p></section>"}`,
       tasks: `<section class="panel work-section"><h2>Launch tasks</h2>${selected.controls || "<p class=muted>Launch tasks are available after the customer submits their website details.</p>"}</section>`,
       messages: `<section class="panel work-section"><h2>Messages</h2>${selected.reply ? messages + selected.reply : "<p class=muted>Messaging opens after the customer submits their website details.</p>"}</section>`,
       email: `<section class="panel work-section"><h2>Email delivery</h2><dl class="meta">

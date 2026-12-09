@@ -1,4 +1,4 @@
-import type {WebsiteConfig} from "../../lib/yotion-website-config";
+import {workingHoursSource,type WebsiteConfig} from "../../lib/yotion-website-config";
 import {isWeeklyWorkingHours} from "../../lib/yotion-customer-facts";
 
 export function WorkingHoursSection({areas,showcaseNote}:{areas:WebsiteConfig["teachingAreas"];showcaseNote?:string}){
@@ -13,7 +13,10 @@ export function WorkingHoursSection({areas,showcaseNote}:{areas:WebsiteConfig["t
  }
 
  const teachingGroups=groups.filter(group=>group.active);
- const legacySchedule=valid?undefined:areas.schedule?.trim();
+ const schedule=areas.schedule?.trim();
+ const displaySchedule=valid&&/^example teaching hours:/i.test(schedule||"")?undefined:schedule;
+ const intro=areas.scheduleIntro?.trim();
+ const displayIntro=(!areas.scheduleIntroSource||areas.scheduleIntroSource===workingHoursSource(hours))?intro:undefined;
  const note=showcaseNote??(areas.workingHoursIllustrative
   ?"This example shows how I’d display my teaching hours on a live site."
   :"Send me an enquiry and I’ll let you know which lesson times I have free."+
@@ -21,11 +24,12 @@ export function WorkingHoursSection({areas,showcaseNote}:{areas:WebsiteConfig["t
 
  return <article className="outcome" id="teaching-schedule">
   <h3>When I teach</h3>
-  {teachingGroups.length>0
+  {displaySchedule?<p className="sample-info">{displaySchedule}</p>:teachingGroups.length>0
    ?<div className="sample-info">{teachingGroups.map(({days,start,end})=><p key={days[0]}>
      {days.length===1?days[0]:days[0]+"–"+days[days.length-1]}: {start}–{end}
     </p>)}</div>
-   :<p className="sample-info">{legacySchedule||(valid?"I’m not currently listing any teaching days.":"Get in touch and we can talk about times that work for you.")}</p>}
-  {(teachingGroups.length>0||legacySchedule||showcaseNote)&&<p className="fine">{note}</p>}
+   :<p className="sample-info">{valid?"I’m not currently listing any teaching days.":"Get in touch and we can talk about times that work for you."}</p>}
+  {displayIntro&&<p className="fine">{displayIntro}</p>}
+  {(teachingGroups.length>0||displaySchedule||showcaseNote)&&(!displayIntro||showcaseNote||areas.workingHoursIllustrative)&&<p className="fine">{note}</p>}
  </article>;
 }

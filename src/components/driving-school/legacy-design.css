@@ -198,3 +198,23 @@ html[data-theme="navy"]{--palette-05675f:#132f53;--palette-087f78:#193b66;--pale
     row-gap: 2rem;
   }
 }
+
+@media (max-width: 600px) {
+  .reassurance {
+    grid-template-columns: minmax(0, max-content);
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .reassurance > span {
+    justify-content: flex-start;
+    text-align: start;
+  }
+
+  .reassurance > span svg {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    background: transparent;
+  }
+}

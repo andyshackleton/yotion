@@ -11,6 +11,10 @@ export function isIllustrativeReview(r:Review):boolean{
 }
 export function customerContent(config:WebsiteConfig,allowExamples=false):WebsiteConfig{
  const next=structuredClone(config),sample=greenlaneSampleConfig.instructor;
+ if(next.teachingAreas.scheduleIntro?.trim()==="These example areas and hours demonstrate how a school can present its coverage and teaching week."){
+  delete next.teachingAreas.scheduleIntro;
+  delete next.teachingAreas.scheduleIntroSource;
+ }
  if(next.instructor.biography===sample.biography)next.instructor.biography="Get in touch to discuss your driving experience and what you would like to achieve.";
  if(next.instructor.profileNote===sample.profileNote||next.instructor.profileNoteHeading===sample.profileNoteHeading){delete next.instructor.profileNote;delete next.instructor.profileNoteHeading;}
  if(next.instructor.heading===sample.heading&&next.instructor.name!==sample.name)next.instructor.heading="Meet your instructor.";

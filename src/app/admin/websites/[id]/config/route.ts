@@ -12,7 +12,7 @@ import {isSameOriginPost} from "../../../../../lib/yotion-admin-csrf";
 import {NextRequest,NextResponse} from "next/server";
 import {isAdmin} from "../../../../../lib/yotion-admin-auth";
 import {db} from "../../../../../lib/yotion-db";
-import {type WebsiteConfig,starterWebsiteConfig,isWebsiteConfig,socialProfileUrl,workingHoursSource} from "../../../../../lib/yotion-website-config";
+import {BRAND_COLOURS,type WebsiteConfig,starterWebsiteConfig,isWebsiteConfig,socialProfileUrl,workingHoursSource} from "../../../../../lib/yotion-website-config";
 export const dynamic="force-dynamic";
 function back(request: NextRequest, id: string, result: string) {
  const mode = request.nextUrl.searchParams.get("return");
@@ -40,6 +40,14 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    config.hero.customIntro=true;
    config.hero.assistantCtaLabel=value(f,"assistant_cta",140);
    config.lessons.cardLayout=true;
+  }
+  if(f.has("website_colour")){
+   const selected=value(f,"website_colour",20);
+   const colour=BRAND_COLOURS.find(option=>option===selected);
+   if(colour){
+    config.branding.colour=colour;
+    delete config.branding.customColourHex;
+   }else if(selected!=="custom"||!original.branding.customColourHex)return back(request,id,"invalid");
   }
   config.hero.eyebrow=value(f,"eyebrow",100);
   config.hero.headline=value(f,"headline",180);
