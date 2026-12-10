@@ -1,3 +1,4 @@
+import { db } from "../../../../lib/yotion-db";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { isAdmin } from "../../../../lib/yotion-admin-auth";
@@ -54,6 +55,7 @@ function prospectCard(row: SavedProspect) {
     ${contacts ? `<dl class="prospect-facts">${contacts}</dl>` : ""}
     ${sources.length ? `<div class="prospect-sources">${sources.join("")}</div>` : ""}
     <small>Last found ${esc(dateFormat.format(new Date(row.last_found_at)))}</small>
+    <p><a class="queue-link" href="${path}?business=${esc(row.id)}">Open business workspace</a></p>
     <form method="post"><input type="hidden" name="id" value="${esc(row.id)}"><button class="queue-link" name="action" value="prepare">Prepare demo</button></form></div></details>
   </li>`;
 }
@@ -138,8 +140,39 @@ function render({ discover = false, area = "Liverpool", limit = 10, query = "", 
   }), status);
 }
 
+type BusinessDetails = {
+ profiles: {kind:string;url:string}[];
+ contacts: {kind:string;destination:string;source_url?:string}[];
+ addresses: {raw_address:string;suitability:string;delivery_status:string;source_url?:string}[];
+ sources: string[];
+ history: {outreach_id:string;created_at:string;invitation_sent_at?:string;first_visited_at?:string;opted_out_at?:string}[];
+ duplicates: {business_id:string;possible_duplicate_id:string;matching_signals:string[]}[];
+};
+async function businessWorkspace(id:string) {
+ const [row] = await loadProspects("",1,id);
+ if (!row) return new NextResponse("Business not found",{status:404});
+ const result=await db().rpc("yotion_admin_business_details",{p_id:id});
+ if(result.error || !result.data) throw new Error("Business details unavailable");
+ const d=result.data as BusinessDetails;
+ const section=(heading:string,items:string[],empty:string)=>`<section class="queue-panel business-section"><h2>${esc(heading)}</h2>${items.length?`<ul>${items.map(item=>`<li>${item}</li>`).join("")}</ul>`:`<p>${esc(empty)}</p>`}</section>`;
+ return outreachHtml(adminShell({title:row.school,section:"outreach",styles:queueStyles+`
+ .business-workspace{max-width:66rem;margin:auto}.business-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem}.business-section{padding:1.25rem;overflow-wrap:anywhere}.business-section h2{font-size:1.1rem;margin:0 0 .75rem}.business-section li{margin:.6rem 0}.business-section ul{padding-left:1.2rem}.business-section p{color:var(--yotion-muted)}`,
+ body:`<main class="business-workspace"><a href="${path}">Back to business directory</a><h1 class="admin-heading">${esc(row.school)}</h1><p>${esc(row.locality)} · ${esc(websiteStatus[row.details.websiteStatus]??websiteStatus.unknown)}</p><p>Discovered information is not confirmation of marketing eligibility.</p><div class="business-grid">
+ ${section("Digital presence",d.profiles.map(p=>externalLink(p.url,p.kind+" · "+p.url)),"No profiles recorded.")}
+ ${section("Contact channels",d.contacts.map(p=>esc(p.kind+": "+p.destination)+" "+externalLink(p.source_url,"Source")),"No contact channels recorded.")}
+ ${section("Correspondence addresses",d.addresses.map(a=>esc(a.raw_address)+" · "+esc(a.suitability)+" · "+esc(a.delivery_status)+" "+externalLink(a.source_url,"Source")),"No correspondence address recorded.")}
+ ${section("Research evidence",d.sources.map(s=>externalLink(s,s)),"No sources recorded.")}
+ ${section("Outreach history",d.history.map(h=>esc(h.opted_out_at?"Opted out":h.invitation_sent_at?"Invitation sent": "Demo prepared")+" · "+esc(dateFormat.format(new Date(h.invitation_sent_at??h.created_at)))),"No linked outreach records. Historical matching is incomplete; this does not establish that the business has never been contacted.")}
+ ${section("Possible duplicates",d.duplicates.map(p=>`<a href="${path}?business=${esc(p.business_id===id?p.possible_duplicate_id:p.business_id)}">Review matching business</a> · ${esc(p.matching_signals.join(", "))}`),"No matching candidates detected.")}
+ </div></main>`}));
+}
 export async function GET(request: NextRequest) {
   if (!await isAdmin()) return NextResponse.redirect(new URL("/admin/login", request.url));
+  const business=request.nextUrl.searchParams.get("business");
+  if(business!==null){
+    if(!outreachIdPattern.test(business)) return new NextResponse("Business not found",{status:404});
+    try{return await businessWorkspace(business);}catch{return render({error:"The business workspace could not be loaded. Try again.",status:503});}
+  }
   if (request.nextUrl.searchParams.get("view") === "discover") return render({ discover: true });
   const query = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 80);
   const requestedPage = Number(request.nextUrl.searchParams.get("page"));
