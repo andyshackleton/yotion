@@ -83,4 +83,8 @@ export function isScheduleIntroStale(config:WebsiteConfig):boolean {
  return !!area.scheduleIntro && area.scheduleIntroSource!==workingHoursSource(area.workingHours);
 }
 
-export function assistantDisplayName(config:WebsiteConfig):string{return config.assistant.displayName?.trim()||`Ask ${config.branding.schoolName.trim().split(/\s+/)[0]||'us'}`;}
+export function savedAssistantLabel(config:WebsiteConfig):string{
+ const legacy=config.hero.assistantCtaLabel?.trim();
+ return config.assistant.displayName?.trim() || (legacy && legacy.length<=60 && !legacy.startsWith("Not sure where to start?") ? legacy : "");
+}
+export function assistantDisplayName(config:WebsiteConfig):string{return savedAssistantLabel(config)||`Ask ${config.branding.schoolName.trim().split(/\s+/)[0]||'us'}`;}

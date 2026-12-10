@@ -38,7 +38,10 @@ export async function POST(request:NextRequest,context:{params:Promise<{id:strin
    if(!displayName)return back(request,id,"invalid");
    config.branding.schoolName=displayName;
    config.hero.customIntro=true;
-   config.hero.assistantCtaLabel=value(f,"assistant_cta",140);
+   if(f.has("assistant_display_name") || f.has("assistant_cta")){
+    config.assistant.displayName=value(f,f.has("assistant_display_name")?"assistant_display_name":"assistant_cta",60)||undefined;
+    delete config.hero.assistantCtaLabel;
+   }
    config.lessons.cardLayout=true;
   }
   if(f.has("website_colour")){
