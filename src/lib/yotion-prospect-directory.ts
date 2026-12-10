@@ -12,6 +12,10 @@ export type Prospect = {
   websiteStatus: "no-site-found" | "unknown" | "has-website";
   website?: string;
   profile?: string;
+  profiles?: string[];
+  phoneSource?: string;
+  addressSource?: string;
+  pricingSource?: string;
   phone?: string;
   email?: string;
   emailSource?: string;
