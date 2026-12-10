@@ -49,19 +49,17 @@ function prospectCard(row: SavedProspect) {
       (!company || source !== companyRegisterUrl(company)))
       .map((source, index) => externalLink(source, `Source ${index + 1}`))].filter(Boolean);
   return `<li class="queue-panel prospect-card">
-    <div class="prospect-card-heading"><div><h3>${esc(row.school)}</h3><p>${esc(row.locality)} · ${esc(websiteStatus[details.websiteStatus] ?? websiteStatus.unknown)}</p></div>
-      <form method="post"><input type="hidden" name="id" value="${esc(row.id)}">
-        <button class="queue-link" name="action" value="prepare">Prepare demo</button>
-      </form></div>
+    <details><summary><span><strong>${esc(row.school)}</strong><small>${esc(row.locality)}</small></span><span class="presence">${esc(websiteStatus[details.websiteStatus] ?? websiteStatus.unknown)}</span><span class="review-label">Review prospect</span></summary><div class="evidence">
     ${details.summary ? `<p>${esc(details.summary)}</p>` : ""}
     ${contacts ? `<dl class="prospect-facts">${contacts}</dl>` : ""}
     ${sources.length ? `<div class="prospect-sources">${sources.join("")}</div>` : ""}
     <small>Last found ${esc(dateFormat.format(new Date(row.last_found_at)))}</small>
+    <form method="post"><input type="hidden" name="id" value="${esc(row.id)}"><button class="queue-link" name="action" value="prepare">Prepare demo</button></form></div></details>
   </li>`;
 }
 
-function render({ area = "Liverpool", limit = 10, query = "", page = 1, rows = [], notice = "", error = "", status = 200 }: {
-  area?: string; limit?: number; query?: string; page?: number; rows?: SavedProspect[];
+function render({ discover = false, area = "Liverpool", limit = 10, query = "", page = 1, rows = [], notice = "", error = "", status = 200 }: {
+  discover?: boolean; area?: string; limit?: number; query?: string; page?: number; rows?: SavedProspect[];
   notice?: string; error?: string; status?: number;
 }) {
   const pageLink = (target: number) => `${path}?${new URLSearchParams({ q: query, page: String(target) })}`;
@@ -84,21 +82,32 @@ function render({ area = "Liverpool", limit = 10, query = "", page = 1, rows = [
       .prospect-card>small{display:block;margin-top:.65rem;color:var(--yotion-muted)}
       .prospect-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem 1rem}
       .prospect-facts dt{font-weight:600}.prospect-facts dd{margin:0;overflow-wrap:anywhere}
+      .prospect-search{margin:auto}.workflow{display:flex;gap:1.5rem;border-bottom:1px solid var(--yotion-line);margin:1.5rem 0}
+      .workflow a{padding:.7rem 0;text-decoration:none;color:inherit}.workflow [aria-current=page]{font-weight:700;border-bottom:3px solid #216852}
+      .prospect-search h2{margin:1rem 0 .25rem}.prospect-list-heading .prospect-form{padding:.5rem 0}
+      .prospect-results{gap:0;border:1px solid var(--yotion-line);border-radius:12px;overflow:hidden}
+      .prospect-results .prospect-card{border:0;border-radius:0;padding:0;box-shadow:none}.prospect-card+.prospect-card{border-top:1px solid var(--yotion-line)}
+      .prospect-card summary{display:grid;grid-template-columns:minmax(10rem,1fr) minmax(10rem,.65fr) auto;align-items:center;gap:1rem;padding:1rem;cursor:pointer}
+      .prospect-card summary small{display:block;color:var(--yotion-muted)}.review-label,.prospect-sources a{color:#195c49;font-weight:600}
+      .evidence{border-top:1px solid var(--yotion-line);padding:1rem;background:#fafcfb}.evidence form{margin-top:1rem}
+      @media(max-width:650px){.prospect-card summary{grid-template-columns:1fr auto}.presence{grid-row:2}.review-label{grid-column:2;grid-row:1/3}.prospect-form label,.prospect-form input{min-width:0;max-width:100%}}
     `,
     body: `<section class="prospect-search">
       <a href="/admin/outreach">Back to Outreach</a>
       <header><h1 class="admin-heading">Prospect Finder</h1>
-        <p>Find local driving schools and instructors, including those with their own website or a social profile.</p></header>
+      </header><nav class="workflow" aria-label="Prospect workflows"><a href="${path}" ${discover ? "" : 'aria-current="page"'}>Review directory</a><a href="${path}?view=discover" ${discover ? 'aria-current="page"' : ""}>Find schools</a></nav>
+      ${notice ? `<p role="status">${esc(notice)}</p>` : ""}
+      ${error ? `<p role="alert">${esc(error)}</p>` : ""}
+      ${discover ? `<h2>Add schools to the directory</h2><p>Search an area or enter a name you saw on a learner car. Matches are saved for review.</p>
       <form method="post" class="queue-panel prospect-form">
         <label>Town, city or postcode area<input name="area" value="${esc(area)}" required maxlength="80"></label>
         <label>School or instructor seen on the road (optional)<input name="sighting" maxlength="120" placeholder="e.g. Bleu"></label>
         <label>Maximum results<input name="limit" type="number" min="1" max="15" value="${limit}" required></label>
         <button class="queue-link" type="submit">Find and save prospects</button>
       </form>
-      ${notice ? `<p role="status">${esc(notice)}</p>` : ""}
-      ${error ? `<p class="queue-notice" role="alert">${esc(error)}</p>` : ""}
+      ` : `
       <div class="prospect-list-heading">
-        <h2>Saved prospects</h2>
+        <div><h2>Review prospects</h2><p>Open a school to check its website, business details and sources.</p></div>
         <form method="get" action="${path}" class="prospect-form">
           <label>Search saved prospects<input name="q" value="${esc(query)}" maxlength="80" placeholder="School or area"></label>
           <button class="queue-link" type="submit">Search directory</button>
@@ -110,10 +119,11 @@ function render({ area = "Liverpool", limit = 10, query = "", page = 1, rows = [
       <nav class="prospect-pages" aria-label="Directory pages">
         ${page > 1 ? `<a href="${esc(pageLink(page - 1))}">Previous page</a>` : ""}
         ${rows.length > 50 ? `<a href="${esc(pageLink(page + 1))}">Next page</a>` : ""}
-      </nav>
+      </nav>`}
     </section>
     <script>
-      const form = document.querySelector(".prospect-form");
+      const form = document.querySelector(".prospect-form[method=post]");
+      if (form) {
       const button = form.querySelector("button");
       form.addEventListener("submit", () => {
         button.disabled = true;
@@ -123,12 +133,14 @@ function render({ area = "Liverpool", limit = 10, query = "", page = 1, rows = [
         button.disabled = false;
         button.textContent = "Find and save prospects";
       });
+      }
     </script>`,
   }), status);
 }
 
 export async function GET(request: NextRequest) {
   if (!await isAdmin()) return NextResponse.redirect(new URL("/admin/login", request.url));
+  if (request.nextUrl.searchParams.get("view") === "discover") return render({ discover: true });
   const query = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 80);
   const requestedPage = Number(request.nextUrl.searchParams.get("page"));
   const page = Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= 10_000 ? requestedPage : 1;
@@ -172,7 +184,7 @@ export async function POST(request: NextRequest) {
   const limit = Number(form.get("limit"));
   if (!/^[\p{L}\p{N}][\p{L}\p{N} .,'’()\-]{0,79}$/u.test(area) ||
       !Number.isInteger(limit) || limit < 1 || limit > 15) {
-    return render({ area: area.slice(0, 80), error: "Enter a UK area and a result limit from 1 to 15.", status: 422 });
+    return render({ discover: true, area: area.slice(0, 80), error: "Enter a UK area and a result limit from 1 to 15.", status: 422 });
   }
   try {
     const existing = await loadProspects(area, 1);
@@ -186,6 +198,6 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Yotion Prospect Finder failed", error);
     const rows = await loadProspects("", 1).catch(() => []);
-    return render({ area, limit, rows, error: "The search could not be completed. Try again.", status: 503 });
+    return render({ discover: true, area, limit, rows, error: "The search could not be completed. Try again.", status: 503 });
   }
 }
