@@ -7,7 +7,7 @@ export function WebsiteAssistant({config,open,onClose}:{config:WebsiteConfig;ope
  const [question,setQuestion]=useState("");
  const [messages,setMessages]=useState<{question:string;answer:string}[]>([]);
  useEffect(()=>{const d=dialog.current;if(open&&!d?.open)d?.showModal();else if(!open&&d?.open)d.close()},[open]);
- const name=config.branding.schoolName.split(" ")[0];
+ const name=config.branding.schoolName.trim();
  const displayName=assistantDisplayName(config);
  const suggestions=["How much are lessons?","Where do you teach?","I am a nervous beginner","When can I learn?"];
  const ask=(raw:string)=>{
