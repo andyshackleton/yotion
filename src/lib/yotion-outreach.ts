@@ -19,6 +19,7 @@ export type OutreachBrief = {
   automaticPrice: string;
   showPrices: boolean;
   emailEvidence?: EmailEvidence;
+  businessId?: string;
 };
 export const emptyOutreachBrief: OutreachBrief = {
   school: "", instructor: "", colour: "green", transmission: "manual",
@@ -31,6 +32,7 @@ export function readOutreachBrief(form: FormData) {
   const transmission = transmissions.find(option => option === field("transmission"));
   const showPrices = form.get("showPrices") === "1";
   const brief: OutreachBrief = {
+    businessId: outreachIdPattern.test(field("businessId")) ? field("businessId") : undefined,
     school: field("school"), instructor: field("instructor"), colour: colour ?? "green",
     transmission: transmission ?? "manual", showPrices,
     manualPrice: showPrices && transmission !== "automatic" ? field("manualPrice") : "",
