@@ -157,21 +157,21 @@ async function businessWorkspace(id:string) {
  const section=(heading:string,items:string[],empty:string)=>`<section class="queue-panel business-section"><h2>${esc(heading)}</h2>${items.length?`<ul>${items.map(item=>`<li>${item}</li>`).join("")}</ul>`:`<p>${esc(empty)}</p>`}</section>`;
  return outreachHtml(adminShell({title:row.school,section:"outreach",styles:queueStyles+`
  .business-workspace{max-width:66rem;margin:auto}.business-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem}.business-section{padding:1.25rem;overflow-wrap:anywhere}.business-section h2{font-size:1.1rem;margin:0 0 .75rem}.business-section li{margin:.6rem 0}.business-section ul{padding-left:1.2rem}.business-section p{color:var(--yotion-muted)}`,
- body:`<main class="business-workspace"><a href="${path}">Back to business directory</a><h1 class="admin-heading">${esc(row.school)}</h1><p>${esc(row.locality)} · ${esc(websiteStatus[row.details.websiteStatus]??websiteStatus.unknown)}</p><p>Discovered information is not confirmation of marketing eligibility.</p><div class="business-grid">
+ body:`<section class="business-workspace"><a href="${path}">Back to business directory</a><h1 class="admin-heading">${esc(row.school)}</h1><p>${esc(row.locality)} · ${esc(websiteStatus[row.details.websiteStatus]??websiteStatus.unknown)}</p><p>Discovered information is not confirmation of marketing eligibility.</p><div class="business-grid">
  ${section("Digital presence",d.profiles.map(p=>externalLink(p.url,p.kind+" · "+p.url)),"No profiles recorded.")}
  ${section("Contact channels",d.contacts.map(p=>esc(p.kind+": "+p.destination)+" "+externalLink(p.source_url,"Source")),"No contact channels recorded.")}
  ${section("Correspondence addresses",d.addresses.map(a=>esc(a.raw_address)+" · "+esc(a.suitability)+" · "+esc(a.delivery_status)+" "+externalLink(a.source_url,"Source")),"No correspondence address recorded.")}
  ${section("Research evidence",d.sources.map(s=>externalLink(s,s)),"No sources recorded.")}
  ${section("Outreach history",d.history.map(h=>esc(h.opted_out_at?"Opted out":h.invitation_sent_at?"Invitation sent": "Demo prepared")+" · "+esc(dateFormat.format(new Date(h.invitation_sent_at??h.created_at)))),"No linked outreach records. Historical matching is incomplete; this does not establish that the business has never been contacted.")}
  ${section("Possible duplicates",d.duplicates.map(p=>`<a href="${path}?business=${esc(p.business_id===id?p.possible_duplicate_id:p.business_id)}">Review matching business</a> · ${esc(p.matching_signals.join(", "))}`),"No matching candidates detected.")}
- </div></main>`}));
+ </div></section>`}));
 }
 export async function GET(request: NextRequest) {
   if (!await isAdmin()) return NextResponse.redirect(new URL("/admin/login", request.url));
   const business=request.nextUrl.searchParams.get("business");
   if(business!==null){
     if(!outreachIdPattern.test(business)) return new NextResponse("Business not found",{status:404});
-    try{return await businessWorkspace(business);}catch{return render({error:"The business workspace could not be loaded. Try again.",status:503});}
+    try{return await businessWorkspace(business);}catch(error){console.error("Business workspace load failed",error instanceof Error?error.message:"Unknown error");return render({error:"The business workspace could not be loaded. Try again.",status:503});}
   }
   if (request.nextUrl.searchParams.get("view") === "discover") return render({ discover: true });
   const query = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 80);
