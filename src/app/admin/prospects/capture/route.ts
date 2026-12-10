@@ -10,7 +10,14 @@ const path="/admin/prospects/capture";
 const fields=[["school","Business name",120],["locality","Town or city",80],["source","Public business source URL",1000],["website","Business website",1000],["profile","Public business profile",1000],["phone","Published business telephone",35],["email","Published business email",254],["address","Published business correspondence address",220]] as const;
 type Values=Record<string,string>;
 function render(values:Values={},error="",status=200){
- return outreachHtml(adminShell({title:"Capture business",section:"prospects",styles:`
+ return outreachHtml(adminShell({title:"Capture business",section:"prospects",script:`
+ const draft=new URLSearchParams(location.hash.slice(1));
+ for(const [name,max] of [["school",120],["locality",80]]){
+ const input=document.querySelector('input[name="'+name+'"]');
+ if(input&&!input.value&&draft.has(name))input.value=(draft.get(name)||"").slice(0,max);
+ }
+ if(location.hash)history.replaceState(null,"",location.pathname+location.search);
+ `,styles:`
  .capture{max-width:44rem;margin:auto}.capture form{background:white;border:1px solid var(--yotion-line);border-radius:12px;padding:1.25rem;display:grid;gap:1rem}.capture label{display:grid;gap:.3rem;font-weight:600}.capture input:not([type=checkbox]){padding:.65rem;width:100%;min-height:42px}.capture button{justify-self:start;padding:.6rem 1rem}.capture .confirmation{display:flex;align-items:start;gap:.6rem}
  `,body:`<section class="capture"><a href="/admin/prospects">Back to Prospects</a><h1>Capture business</h1><p>Review information from a permitted public business source. Do not include private addresses or personal profiles.</p>${error?`<p role="alert">${esc(error)}</p>`:""}<form method="post" action="${path}">${fields.map(([name,label,max])=>`<label>${label}<input name="${name}" maxlength="${max}" value="${esc(values[name]??"")}" ${["school","locality","source"].includes(name)?"required":""} ${["source","website","profile"].includes(name)?'type="url"':name==="email"?'type="email"':""}></label>`).join("")}<label class="confirmation"><input type="checkbox" name="confirmed" value="1" required> I checked that the information is published for business use and may be retained from this source.</label><button class="button" type="submit">Save business</button></form></section>`}),status);
 }
