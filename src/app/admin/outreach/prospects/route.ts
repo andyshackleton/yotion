@@ -88,9 +88,10 @@ function render({ area = "Liverpool", limit = 10, query = "", page = 1, rows = [
     body: `<section class="prospect-search">
       <a href="/admin/outreach">Back to Outreach</a>
       <header><h1 class="admin-heading">Prospect Finder</h1>
-        <p>Discover and save independent driving schools and instructors, focusing on those with no standalone website found. Search results are saved here for review.</p></header>
+        <p>Find local driving schools and instructors, including those with their own website or a social profile.</p></header>
       <form method="post" class="queue-panel prospect-form">
         <label>Town, city or postcode area<input name="area" value="${esc(area)}" required maxlength="80"></label>
+        <label>School or instructor seen on the road (optional)<input name="sighting" maxlength="120" placeholder="e.g. Bleu"></label>
         <label>Maximum results<input name="limit" type="number" min="1" max="15" value="${limit}" required></label>
         <button class="queue-link" type="submit">Find and save prospects</button>
       </form>
@@ -175,7 +176,8 @@ export async function POST(request: NextRequest) {
   }
   try {
     const existing = await loadProspects(area, 1);
-    const found = await findProspects(area, existing.map(row => row.school), limit);
+    const sighting = (form.get("sighting") ?? "").trim().slice(0, 120);
+    const found = await findProspects(area, sighting ? [] : existing.map(row => row.school), limit, sighting);
     const saved = found.length ? await saveProspects(await Promise.all(found.map(verifyProspectCompany))) : 0;
     const url = new URL(path, request.url);
     url.searchParams.set("q", area);
