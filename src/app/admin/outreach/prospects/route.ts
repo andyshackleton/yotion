@@ -200,12 +200,16 @@ export async function POST(request: NextRequest) {
     try {
       const [row] = await loadProspects("", 1, id);
       if (!row) return new NextResponse("Prospect not found", { status: 404 });
+      const history = await db().rpc("yotion_admin_business_details",{p_id:id});
+      if(history.error || !history.data) throw new Error("Business history unavailable");
+      const existing = (history.data as BusinessDetails).history[0];
+      if(existing) return NextResponse.redirect(new URL("/admin/outreach/"+existing.outreach_id,request.url),303);
       const evidence = readEmailEvidence(key => key === "companyNumber" ? row.company_number ?? row.details.companyNumber : row.details[key]);
       if (await isOutreachSuppressed(row.school, evidence)) {
         return render({ rows: [row], error: "This business is on the do-not-contact list.", status: 409 });
       }
       return outreachHtml(outreachWorkspace({ id: randomUUID(), brief: {
-        ...emptyOutreachBrief, school: row.school, transmission: row.details.transmission ?? emptyOutreachBrief.transmission,
+        ...emptyOutreachBrief, businessId: row.id, school: row.school, transmission: row.details.transmission ?? emptyOutreachBrief.transmission,
         emailEvidence: prospectEmailEvidence(row),
       } }));
     } catch {
