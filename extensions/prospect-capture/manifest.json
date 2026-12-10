@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Yotion Prospect Capture",
+  "version": "0.1.0",
+  "description": "Open a reviewed business capture in Yotion.",
+  "permissions": [
+    "activeTab"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Capture prospect"
+  }
+}
