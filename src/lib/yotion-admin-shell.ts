@@ -1,13 +1,14 @@
 import { adminIcon } from "./yotion-admin-icons";
 import { escapeOrderHtml as escapeHtml } from "./yotion-order-progress";
 
-type AdminSection = "orders" | "demos" | "outreach" | "shared-media";
+type AdminSection = "orders" | "demos" | "outreach" | "prospects" | "shared-media";
 
 const navigation = [
   { section: "orders", label: "Paid orders", href: "/admin/orders",
     icon: "bag" },
   { section: "demos", label: "Demo requests", href: "/admin/demo-requests",
     icon: "monitor" },
+  { section: "prospects", label: "Prospects", href: "/admin/prospects", icon: "book" },
   { section: "outreach", label: "Outreach", href: "/admin/outreach", icon: "send" },
   { section: "shared-media", label: "Shared media", href: "/admin/shared-media", icon: "images" },
 ] as const;
