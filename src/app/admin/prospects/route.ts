@@ -97,7 +97,7 @@ function render({ discover = false, area = "Liverpool", limit = 10, query = "", 
     `,
     body: `<section class="prospect-search">
 
-      <header><h1 class="admin-heading">Prospect Finder</h1>
+      <header><h1 class="admin-heading">Prospects</h1><a class="queue-link" href="/admin/prospects/capture">Add business</a>
       </header><nav class="workflow" aria-label="Prospect workflows"><a href="${path}" ${discover ? "" : 'aria-current="page"'}>Review directory</a><a href="${path}?view=discover" ${discover ? 'aria-current="page"' : ""}>Find schools</a></nav>
       ${notice ? `<p role="status">${esc(notice)}</p>` : ""}
       ${error ? `<p role="alert">${esc(error)}</p>` : ""}
