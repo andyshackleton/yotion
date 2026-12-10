@@ -187,6 +187,7 @@ export function outreachWorkspace(input: {
   };
   const body = `<form class="outreach-form" method="post" action="/admin/outreach">
     <input type="hidden" name="id" value="${id}">
+    ${brief.businessId ? `<input type="hidden" name="businessId" value="${esc(brief.businessId)}">` : ""}
     ${Object.entries(brief.emailEvidence ?? {}).map(([key, value]) => `<input type="hidden" name="${key}" value="${esc(value)}">`).join("")}
     ${editing ? '<input type="hidden" name="edit" value="1">' : ""}
     ${failed ? '<p class="outreach-error" role="alert">The demo could not be saved. Your details are still here. Please try again.</p>' :
