@@ -8,12 +8,30 @@ import { db } from "../../../../../lib/yotion-db";
 import { outreachHtml, outreachWorkspace } from "../../../../../lib/yotion-outreach-admin";
 import { getOutreach, getOutreachActivity, outreachDemoLink, outreachIdPattern } from "../../../../../lib/yotion-outreach";
 
+import {
+  checkCompany, emailNeedsVerification, emailSuppressed, hasBusinessDomain, isOutreachSuppressed,
+  prospectEmailStatus, readEmailEvidence, validOutreachEmail, type EmailVerification, type OutreachEmailStatus,
+} from "../../../../../lib/yotion-outreach-email";
+
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const thumbnailId = "yotion-demo-preview";
 const maxThumbnailBytes = 240_000;
 const inputOptions = { limitInputPixels: 20_000_000 };
+
+const checksUnavailable: OutreachEmailStatus = {
+  label: "Checks unavailable", detail: "Verification could not be completed. Try again before sending.",
+};
+const readyStatus: OutreachEmailStatus = {
+  label: "Checks passed", detail: "Active company, business inbox confirmed and no match on the do-not-contact list.",
+};
+
+async function savedVerification(id: string): Promise<EmailVerification | null> {
+  const result = await db().rpc("yotion_admin_outreach_email_verification", { p_id: id });
+  if (result.error) throw new Error("Email verification unavailable");
+  return result.data;
+}
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -22,9 +40,23 @@ export async function GET(request: NextRequest, context: Context) {
   const { id } = await context.params;
   const record = outreachIdPattern.test(id) ? await getOutreach(id) : null;
   if (!record) return new NextResponse("Outreach record not found", { status: 404 });
+  const activity = await getOutreachActivity(id);
+  let emailStatus = emailNeedsVerification;
+  let verification: EmailVerification | null = null;
+  try {
+    verification = await savedVerification(id);
+    const evidence = verification ?? readEmailEvidence(key => record.brief.emailEvidence?.[key]);
+    if (await isOutreachSuppressed(record.brief.school, evidence, id)) emailStatus = emailSuppressed;
+    else if (verification) emailStatus = { label: "Business inbox confirmed", detail: "Yotion rechecks Companies House and do-not-contact before sending." };
+    else if (!record.invitation_sent_at && evidence.companyNumber) emailStatus = await prospectEmailStatus(record.brief.school, evidence);
+  } catch {
+    emailStatus = checksUnavailable;
+  }
+  const evidence = verification ?? record.brief.emailEvidence;
   return outreachHtml(outreachWorkspace({
-    id, brief: record.brief, tokenLink: outreachDemoLink(record.token), activity: await getOutreachActivity(id),
-    invitation: { email: record.invitation_email ?? "", sent: Boolean(record.invitation_sent_at) },
+    id, brief: record.brief, tokenLink: outreachDemoLink(record.token), activity,
+    invitation: { email: record.invitation_email ?? evidence?.email ?? "", evidence, emailStatus,
+      companyName: verification?.companyName, sent: Boolean(record.invitation_sent_at) },
   }));
 }
 
@@ -35,15 +67,66 @@ export async function POST(request: NextRequest, context: Context) {
   const record = outreachIdPattern.test(id) ? await getOutreach(id) : null;
   if (!record) return new NextResponse("Outreach record not found", { status: 404 });
   const destination = new URL("/admin/outreach/" + id + "/invitation", request.url);
-  if (record.invitation_sent_at) return NextResponse.redirect(destination, 303);
-
   const form = await request.formData();
-  const email = String(form.get("email") ?? "").trim();
+  if (form.get("action") === "suppress") {
+    const result = await db().rpc("yotion_admin_suppress_outreach", { p_id: id });
+    if (result.error || !result.data) return new NextResponse("Could not record the do-not-contact request.", { status: 503 });
+    return NextResponse.redirect(destination, 303);
+  }
+  if (record.invitation_sent_at) return NextResponse.redirect(destination, 303);
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const actionValue = form.get("action");
+  if (actionValue !== "review" && actionValue !== "send") return new NextResponse("Invalid action", { status: 400 });
   const tokenLink = outreachDemoLink(record.token);
+  let evidence = readEmailEvidence(key => form.get(key));
+  let emailStatus = emailNeedsVerification;
+  let verification: EmailVerification | null = null;
   const render = (invitation: NonNullable<Parameters<typeof outreachWorkspace>[0]["invitation"]>, status = 200) =>
-    outreachHtml(outreachWorkspace({ id, brief: record.brief, tokenLink, invitation: { email, ...invitation } }), status);
-  if (email.length > 254 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) {
-    return render({ error: "Enter a valid recipient email address." }, 422);
+    outreachHtml(outreachWorkspace({ id, brief: record.brief, tokenLink, invitation: {
+      email, evidence, emailStatus, companyName: verification?.companyName, ...invitation,
+    } }), status);
+  if (!validOutreachEmail(email)) return render({ error: "Enter a valid business email address." }, 422);
+
+  try {
+    if (record.invitation_payload && record.invitation_email?.toLowerCase() !== email) {
+      return render({ error: "Retry with the original recipient address." }, 409);
+    }
+    if (actionValue === "send") {
+      verification = await savedVerification(id);
+      if (!verification || verification.email !== email) {
+        return render({ error: "Verify this exact recipient and review the invitation before sending." }, 409);
+      }
+      evidence = verification;
+    }
+    if (await isOutreachSuppressed(record.brief.school, evidence, id)) {
+      emailStatus = emailSuppressed;
+      return render({}, 409);
+    }
+    if (!evidence.companyNumber || !hasBusinessDomain(evidence) ||
+        (actionValue === "review" && form.get("confirmBusinessEmail") !== "yes")) {
+      return render({ error: "Enter a Companies House number and evidence from the business’s own email domain, then confirm the exact inbox and company match." }, 422);
+    }
+    const company = await checkCompany(evidence.companyNumber);
+    if (company.kind === "unavailable") {
+      emailStatus = checksUnavailable;
+      return render({ error: "Companies House could not be checked." }, 503);
+    }
+    if (company.kind !== "active") {
+      return render({ error: "Companies House did not confirm an active eligible company for this number." }, 422);
+    }
+    if (actionValue === "send" && company.name !== verification?.companyName) {
+      return render({ error: "The registered company name changed. Check the evidence and review the invitation again." }, 409);
+    }
+    if (actionValue === "review") {
+      verification = { ...evidence, companyName: company.name, school: record.brief.school };
+      const saved = await db().rpc("yotion_admin_verify_outreach_email", { p_id: id, p_evidence: verification });
+      if (saved.error) throw new Error("Could not record verification");
+      if (!saved.data) return render({ error: "Verification was not saved. Reload the invitation and check the latest status." }, 409);
+    }
+    emailStatus = readyStatus;
+  } catch {
+    emailStatus = checksUnavailable;
+    return render({}, 503);
   }
 
   let thumbnail: string | undefined;
@@ -128,22 +211,24 @@ No further contact: ${optOutLink}`;
     from, to: [email], reply_to: "hello@yotion.co.uk", subject, text, html,
     ...(thumbnail ? { attachments: [{ filename: "demo-preview.jpg", content_type: "image/jpeg", content_id: thumbnailId, content: thumbnail }] } : {}),
   };
-  const fingerprint = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  const fingerprint = createHash("sha256").update(JSON.stringify([
+    payload, evidence.email, evidence.companyNumber, evidence.emailSource, evidence.companySource, verification?.companyName,
+  ])).digest("hex");
   const review = {
     subject: payload.subject, text: payload.text, fingerprint, thumbnailNotice,
     thumbnail: payload.attachments?.find(attachment => attachment.content_id === thumbnailId)?.content,
   };
-  if (record.invitation_payload && record.invitation_email?.toLowerCase() !== email.toLowerCase()) {
-    return render({ error: "Retry with the original recipient address." }, 409);
-  }
   if (form.get("action") === "review") return render({ review });
   if (form.get("action") !== "send" || form.get("fingerprint") !== fingerprint) {
-    return render({ review, error: "Review the current invitation before sending." }, 409);
+    return render({ error: "Review the current invitation before sending." }, 409);
   }
   if (!apiKey || !from) return render({ review, error: "Email sending is unavailable." }, 503);
 
   const { data: claimed, error: claimError } = await db().rpc("yotion_admin_claim_outreach_invitation", {
-    p_id: id, p_payload: payload,
+    p_id: id, p_payload: payload, p_evidence: {
+      email: evidence.email, companyNumber: evidence.companyNumber, emailSource: evidence.emailSource,
+      companySource: evidence.companySource, companyName: verification?.companyName, school: record.brief.school,
+    },
   });
   if (claimError) return render({ review, error: "The invitation could not be prepared for sending. Try again." }, 503);
   if (!claimed) return render({ error: "This invitation cannot be sent. Check whether the recipient has opted out or the demo already has an invitation." }, 409);

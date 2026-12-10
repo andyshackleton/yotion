@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { isAdmin } from "../../../../lib/yotion-admin-auth";
 import { isSameOriginPost } from "../../../../lib/yotion-admin-csrf";
@@ -5,13 +6,18 @@ import { adminShell } from "../../../../lib/yotion-admin-shell";
 import { queueStyles } from "../../../../lib/yotion-admin-queue";
 import { db } from "../../../../lib/yotion-db";
 import { escapeOrderHtml as esc } from "../../../../lib/yotion-order-progress";
-import { outreachHtml } from "../../../../lib/yotion-outreach-admin";
+import { outreachHtml, outreachWorkspace } from "../../../../lib/yotion-outreach-admin";
 import { findProspects, type Prospect } from "../../../../lib/yotion-prospect-finder";
 
-export const dynamic = "force-dynamic";
-export const maxDuration = 75;
+import { emptyOutreachBrief } from "../../../../lib/yotion-outreach";
+import { companyRegisterUrl, prospectEmailStatus, readEmailEvidence, type OutreachEmailStatus } from "../../../../lib/yotion-outreach-email";
 
-function render(area = "", limit = 5, results?: Prospect[], error = "", status = 200) {
+export const dynamic = "force-dynamic";
+export const maxDuration = 90;
+
+type Result = Prospect & { emailStatus: OutreachEmailStatus };
+
+function render(area = "", limit = 5, results?: Result[], error = "", status = 200) {
   return outreachHtml(adminShell({
     title: "Prospect Finder",
     section: "outreach",
@@ -38,8 +44,15 @@ function render(area = "", limit = 5, results?: Prospect[], error = "", status =
       ${error ? `<p class="queue-notice" role="alert">${esc(error)}</p>` : ""}
       ${results ? `<h2>Results for ${esc(area)}</h2>${results.length ? `<ul class="prospect-results">${results.map(result => `<li class="queue-panel prospect-card">
         <div><h3>${esc(result.school)}</h3><p>${esc(result.summary)}</p>
-        <a href="${esc(result.source)}" target="_blank" rel="noopener noreferrer">Check source</a></div>
-        <a class="queue-link" href="/admin/outreach/new?school=${encodeURIComponent(result.school)}">Prepare demo</a>
+        <p><strong>${esc(result.emailStatus.label)}</strong> · ${esc(result.emailStatus.detail)}</p>
+        ${result.emailEvidence.email ? `<p>${esc(result.emailEvidence.email)}</p>` : ""}
+        <a href="${esc(result.source)}" target="_blank" rel="noopener noreferrer">Check source</a>
+        ${result.emailEvidence.companyNumber ? ` · <a href="${companyRegisterUrl(result.emailEvidence.companyNumber)}" target="_blank" rel="noopener noreferrer">Companies House</a>` : ""}</div>
+        ${result.emailStatus.blocked ? "" : `<form method="post">
+          <input type="hidden" name="school" value="${esc(result.school)}">
+          ${Object.entries(result.emailEvidence).map(([key, value]) => `<input type="hidden" name="${key}" value="${esc(value)}">`).join("")}
+          <button class="queue-link" name="action" value="prepare">Prepare demo</button>
+        </form>`}
       </li>`).join("")}</ul>` : "<p>No new prospects with a matching public source were found. Try a nearby area.</p>"}` : ""}
     </section>
     <script>
@@ -68,6 +81,12 @@ export async function POST(request: NextRequest) {
   if (!isSameOriginPost(request)) return new NextResponse("Forbidden", { status: 403 });
 
   const form = new URLSearchParams(await request.text());
+  if (form.get("action") === "prepare") {
+    const school = (form.get("school") ?? "").trim().slice(0, 120);
+    if (!school) return render("", 5, undefined, "Choose a prospect first.", 422);
+    const emailEvidence = readEmailEvidence(key => form.get(key));
+    return outreachHtml(outreachWorkspace({ id: randomUUID(), brief: { ...emptyOutreachBrief, school, emailEvidence } }));
+  }
   const area = (form.get("area") ?? "").trim();
   const limit = Number(form.get("limit"));
   if (!/^[\p{L}\p{N}][\p{L}\p{N} .,'’()\-]{0,79}$/u.test(area) ||
@@ -77,8 +96,14 @@ export async function POST(request: NextRequest) {
   try {
     const queue = await db().rpc("yotion_admin_outreach_offer_queue");
     if (queue.error) throw new Error("Outreach queue lookup failed");
-    const existing = ((queue.data ?? []) as { school_name: string }[]).map(row => row.school_name);
-    return render(area, limit, await findProspects(area, existing, limit));
+    const existing = ((queue.data ?? []) as { school_name: string; status: string }[]).filter(row => row.status !== "Do not contact").map(row => row.school_name);
+    const found = await findProspects(area, existing, limit);
+    const results = await Promise.all(found.map(async result => {
+      const emailStatus = await prospectEmailStatus(result.school, result.emailEvidence)
+        .catch(() => ({ label: "Check unavailable", detail: "The do-not-contact list could not be checked." }));
+      return { ...result, emailStatus };
+    }));
+    return render(area, limit, results);
   } catch (error) {
     console.error("Yotion Prospect Finder failed", error);
     return render(area, limit, undefined, "The search could not be completed. Try again in a moment.", 503);

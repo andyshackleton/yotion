@@ -5,6 +5,7 @@ import { initialiseDemonstration } from "./yotion-demonstration-content-profile"
 import { sharedDrivingSchoolImages } from "./yotion-shared-school-media";
 import { BRAND_COLOURS, type BrandColour, type WebsiteConfig } from "./yotion-website-config";
 import { paidOrderPreparationInput } from "./yotion-website-preparation-input";
+import { readEmailEvidence, type EmailEvidence } from "./yotion-outreach-email";
 import { standardWebsiteFaq, FAQ_HEADING } from "./yotion-website-faq";
 
 export const outreachIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -17,6 +18,7 @@ export type OutreachBrief = {
   manualPrice: string;
   automaticPrice: string;
   showPrices: boolean;
+  emailEvidence?: EmailEvidence;
 };
 export const emptyOutreachBrief: OutreachBrief = {
   school: "", instructor: "", colour: "green", transmission: "manual",
@@ -32,6 +34,7 @@ export function readOutreachBrief(form: FormData) {
     school: field("school"), instructor: field("instructor"), colour: colour ?? "green",
     transmission: transmission ?? "manual", showPrices,
     manualPrice: showPrices && transmission !== "automatic" ? field("manualPrice") : "",
+    emailEvidence: readEmailEvidence(key => form.get(key)),
     automaticPrice: showPrices && transmission !== "manual" ? field("automaticPrice") : "",
   };
   const errors: Partial<Record<keyof OutreachBrief, string>> = {};

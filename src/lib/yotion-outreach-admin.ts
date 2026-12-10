@@ -1,3 +1,4 @@
+import { companyRegisterUrl, type EmailEvidence, type OutreachEmailStatus } from "./yotion-outreach-email";
 import { NextResponse } from "next/server";
 import { customerWorkspaceShell } from "./yotion-admin-workspace";
 import { escapeOrderHtml as esc } from "./yotion-order-progress";
@@ -19,6 +20,7 @@ const workspaceStyles = `
   .outreach-field{display:grid;gap:.35rem;align-content:start;font-weight:600}
   .outreach-field small{color:var(--muted);font-weight:400}.outreach-field .outreach-error{color:#9e2525}
   .outreach-field :is(input,select){min-width:0;width:100%;min-height:44px;padding:8px 10px;font:inherit;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}
+  .outreach-field input[type=checkbox]{width:auto;min-height:0;margin-right:.35rem}
   .outreach-field [aria-invalid=true]{border-color:#a72c2c}.outreach-error{color:#9e2525}
   .outreach-swatches{display:flex;flex-wrap:wrap;gap:.5rem}
   .outreach-swatches label,.outreach-options label{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--line);border-radius:8px;padding:.55rem .7rem;cursor:pointer}
@@ -69,7 +71,7 @@ type Errors = Partial<Record<keyof OutreachBrief, string>>;
 export function outreachWorkspace(input: {
   activity?: OutreachActivity | null;
   firstVisitedAt?: string | null; lastVisitedAt?: string | null;
-  invitation?: { email?: string; sent?: boolean; review?: { subject: string; text: string; fingerprint: string; thumbnail?: string; thumbnailNotice?: string }; error?: string };
+  invitation?: { email?: string; evidence?: EmailEvidence; emailStatus?: OutreachEmailStatus; companyName?: string; sent?: boolean; review?: { subject: string; text: string; fingerprint: string; thumbnail?: string; thumbnailNotice?: string }; error?: string };
   id: string; brief: OutreachBrief; editing?: boolean; invitationSent?: boolean; tokenLink?: string; errors?: Errors; failed?: boolean;
 }) {
   const { id, brief, editing, tokenLink, errors = {}, failed, invitation } = input;
@@ -87,7 +89,21 @@ export function outreachWorkspace(input: {
   };
 
   if (invitation) {
-    const { email = "", sent, review, error } = invitation;
+    const { email = "", sent, review, error, evidence, emailStatus, companyName } = invitation;
+    const evidenceFields = `<div class="outreach-fields">
+      <label class="outreach-field">Companies House number
+        <input name="companyNumber" maxlength="8" required value="${esc(evidence?.companyNumber ?? "")}">
+      </label>
+      <label class="outreach-field">Page showing the business email
+        <input name="emailSource" type="url" maxlength="1000" required value="${esc(evidence?.emailSource ?? "")}">
+      </label>
+      <label class="outreach-field">Page linking the school to the registered company
+        <input name="companySource" type="url" maxlength="1000" required value="${esc(evidence?.companySource ?? "")}">
+      </label>
+    </div>
+    <p class="muted">Use pages on the business’s own website. They can be the same page.</p>
+    <label class="outreach-field"><span><input type="checkbox" name="confirmBusinessEmail" value="yes" required>
+      I checked that the school’s website links it to this registered company and publishes this exact address as a shared business inbox.</span></label>`;
     const form = `<form class="outreach-form" method="post" enctype="multipart/form-data" action="${base}/invitation">
       <label class="outreach-field">Recipient email
         <input type="email" name="email" value="${esc(email)}" required maxlength="254"${review ? " readonly" : ""}>
@@ -100,7 +116,7 @@ export function outreachWorkspace(input: {
         <input type="hidden" name="fingerprint" value="${esc(review.fingerprint)}">
         <div class="outreach-actions"><button class="button" name="action" value="send">Send invitation</button>
         <a href="${base}/invitation">Back</a></div>` :
-        `<label class="outreach-field">Replace automatic demo thumbnail (optional)
+        `${evidenceFields}<label class="outreach-field" style="margin-top:1rem">Replace automatic demo thumbnail (optional)
           <input type="file" name="thumbnail" accept="image/jpeg,image/png,image/webp" aria-describedby="thumbnail-help">
         </label>
         <p class="muted" id="thumbnail-help">Yotion captures the demo when you review the invitation. To use a different crop, open the <a href="${preview}" target="_blank" rel="noopener noreferrer">demo preview</a>, crop a screenshot to the page header and hero only, then upload it here. Use a JPG, PNG or WebP under 3 MB.</p>
@@ -110,8 +126,15 @@ export function outreachWorkspace(input: {
       id, school: brief.school, active: "email", status,
       navigation: { ...nav, items: [...nav.items] }, styles: workspaceStyles,
       body: `<section class="panel"><h2>Invitation</h2>
+        ${emailStatus ? `<p role="status"><strong>${esc(emailStatus.label)}</strong> · ${esc(emailStatus.detail)}</p>` : ""}
+        ${evidence?.companyNumber ? `<p><a href="${companyRegisterUrl(evidence.companyNumber)}" target="_blank" rel="noopener noreferrer">${esc(companyName || "Companies House profile")}</a>
+          ${evidence.emailSource ? ` · <a href="${esc(evidence.emailSource)}" target="_blank" rel="noopener noreferrer">Email evidence</a>` : ""}
+          ${evidence.companySource ? ` · <a href="${esc(evidence.companySource)}" target="_blank" rel="noopener noreferrer">Company evidence</a>` : ""}</p>` : ""}
         ${error ? `<p class="outreach-error" role="alert">${esc(error)}</p>` : ""}
-        ${input.activity?.opted_out ? '<p role="status">This record has opted out of further outreach.</p>' : sent ? `<p role="status">Invitation sent to ${esc(email)}.</p>` : form}
+        ${input.activity?.opted_out ? '<p role="status">This record has opted out of further outreach.</p>' : sent ? `<p role="status">Invitation sent to ${esc(email)}.</p>` : emailStatus?.blocked ? "" : form}
+        ${!emailStatus?.blocked && !input.activity?.opted_out && !review ? `<form method="post" action="${base}/invitation" style="margin-top:1rem">
+          <button class="outline-button" name="action" value="suppress">Mark as do not contact</button>
+        </form>` : ""}
       </section>`,
     });
   }
@@ -164,6 +187,7 @@ export function outreachWorkspace(input: {
   };
   const body = `<form class="outreach-form" method="post" action="/admin/outreach">
     <input type="hidden" name="id" value="${id}">
+    ${Object.entries(brief.emailEvidence ?? {}).map(([key, value]) => `<input type="hidden" name="${key}" value="${esc(value)}">`).join("")}
     ${editing ? '<input type="hidden" name="edit" value="1">' : ""}
     ${failed ? '<p class="outreach-error" role="alert">The demo could not be saved. Your details are still here. Please try again.</p>' :
       Object.keys(errors).length ? '<p class="outreach-error" role="alert">Check the highlighted fields and try again.</p>' : ""}
