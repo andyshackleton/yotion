@@ -39,7 +39,8 @@ export async function GET(request: NextRequest) {
     <header class="queue-header">
       <div><h1 class="admin-heading" id="outreach-title">Outreach</h1>
       <p>Prepare private demos and track invitations and replies.</p></div>
-      <a class="queue-link outreach-primary" href="/admin/outreach/new">${adminIcon("send")} New outreach</a>
+      <div class="outreach-header-actions"><a class="queue-link" href="/admin/outreach/prospects">Prospect Finder</a>
+      <a class="queue-link outreach-primary" href="/admin/outreach/new">${adminIcon("send")} New outreach</a></div>
     </header>
     ${error ? '<p class="queue-notice" role="alert">Outreach could not be loaded. Refresh to try again.</p>' : `
       <div class="queue-panel">
@@ -62,6 +63,7 @@ export async function GET(request: NextRequest) {
     title: "Outreach", section: "outreach", body,
     styles: `${queueStyles}${queueOverviewStyles}
       .outreach-queue .queue-header{align-items:center}
+      .outreach-header-actions{display:flex;flex-wrap:wrap;gap:.5rem}
       .outreach-queue .admin-heading{font-size:clamp(1.75rem,3vw,2.25rem);font-weight:700}
       .outreach-queue .outreach-primary{gap:.45rem;background:var(--yotion-green);color:white;font-weight:600}
       .outreach-queue .outreach-primary:hover{background:var(--yotion-ink)}

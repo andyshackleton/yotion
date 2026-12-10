@@ -15,8 +15,11 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
   if(form.get("confirm")!=="yes"||typeof fingerprint!=="string"||!/^[a-f0-9]{64}$/.test(fingerprint))return back("invalid");
   const result=await loadCustomerReconciliation(id);
   if(!result||!result.prepared||result.fingerprint!==fingerprint)return back("stale");
-  const saved=await db().rpc("yotion_admin_accept_customer_reconciliation",result.expected);
+  const saved=result.kind==="outreach"
+   ?await db().rpc("yotion_admin_accept_outreach_reconciliation",result.expected)
+   :await db().rpc("yotion_admin_accept_customer_reconciliation",result.expected);
   if(saved.error)throw Error("Reconciliation persistence failed.");
+  if(saved.data===true&&result.kind==="outreach")return NextResponse.redirect(new URL("/admin/websites/"+id+"/publishing",request.url),303);
   return back(saved.data===true?"accepted":"stale");
  }catch{console.error("Yotion reconciliation acceptance failed");return back("failed");}
 }

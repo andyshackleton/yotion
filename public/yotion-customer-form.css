@@ -1,0 +1,27 @@
+.yotion-customer-form :is(input:not([type]),input[type=text],input[type=email],input[type=tel],input[type=url],input[type=number],textarea,select){
+  box-sizing:border-box;
+  width:100%;
+  min-height:44px;
+  padding:10px 12px;
+  border:1px solid #a7baad;
+  border-radius:8px;
+  background:#fff;
+  color:var(--ink,#172e2b);
+  font:inherit;
+}
+.yotion-customer-form :is(input,textarea,select,button):focus-visible{
+  outline:2px solid var(--green,#175e4c);
+  outline-offset:2px;
+}
+.yotion-customer-form textarea{resize:vertical}
+.yotion-customer-form .yotion-form-action{
+  min-height:44px;
+  padding:10px 16px;
+  border:1px solid #175e4c;
+  border-radius:8px;
+  background:#175e4c;
+  color:#fff;
+  font:inherit;
+  cursor:pointer;
+}
+.yotion-customer-form .yotion-form-action:hover:enabled{background:#104636}

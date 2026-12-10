@@ -34,24 +34,20 @@ function render(values: Record<string, string> = {}, error = "", submitted = fal
     : `<section class="onboarding"><h1>Set up your Yotion website</h1>
        <p>Tell us about your driving school so we can prepare your website. You can review it before it goes live.</p>
        ${error ? `<p role="alert" class="form-error">${escapeHtml(error)}</p>` : ""}
-       <form action="/get-started" method="post" enctype="application/x-www-form-urlencoded">
+       <form class="yotion-customer-form" action="/get-started" method="post" enctype="application/x-www-form-urlencoded">
        ${formFields}
        <div hidden><label>Leave this blank <input name="website_url" tabindex="-1" autocomplete="off"></label></div>
        <p>We use these details to match your payment and set up your website. <a href="/privacy">Privacy notice</a></p>
-       <button type="submit" class="submit">Send my school details</button></form></section>`;
+       <button type="submit" class="yotion-form-action">Send my school details</button></form></section>`;
 
   const page = marketingPage({
     title: "Get started with Yotion",
     breadcrumb: "Get started",
-    metadata: '<meta name="robots" content="noindex">',
+    metadata: '<meta name="robots" content="noindex"><link rel="stylesheet" href="/yotion-customer-form.css">',
     body,
     pageStyles: `.onboarding{max-width:44rem;margin:3rem auto}
       .onboarding form{display:grid;gap:1rem;padding:clamp(1rem,4vw,2rem);background:white;border:1px solid var(--line);border-radius:16px}
       .onboarding label{display:block;font-weight:700;margin-bottom:.25rem}
-      .onboarding input,.onboarding textarea{display:block;width:100%;padding:.6rem .75rem;border:1px solid #697a70;border-radius:7px;font:inherit;color:var(--ink)}
-      .onboarding textarea{resize:vertical}
-      .onboarding .submit{justify-self:start;min-height:48px;padding:.6rem 1.1rem;border:2px solid var(--ink);border-radius:8px;background:#cfe77a;color:var(--ink);font:inherit;font-weight:750;cursor:pointer}
-      .onboarding .submit:hover{background:#e2f39f}
       .onboarding .form-error{color:#8b2017;font-weight:700}`,
   });
   const headers = new Headers(page.headers);

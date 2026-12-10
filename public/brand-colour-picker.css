@@ -1,0 +1,12 @@
+.brand-colour-field{border:0;padding:0;margin:0;min-width:0;color:var(--ink,#172e2b)}
+.brand-colour-field>label,.brand-colour-custom label{display:block;margin:0 0 6px;font-size:.875rem;font-weight:700}
+.brand-colour-control{display:flex;align-items:center;gap:10px}
+.brand-colour-control select{flex:1;width:100%;min-width:0;min-height:44px;padding:9px 12px;border:1px solid #b4c4b9;border-radius:8px;background:#fff;color:inherit;font:inherit}
+.brand-colour-swatch{flex:none;width:28px;height:28px;border-radius:6px;background:#fff;border:1px solid #b4c4b9}
+.brand-colour-custom:not([hidden]){display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.brand-colour-custom label{margin:0}
+.brand-colour-field .brand-colour-custom input[type=color]{width:52px;height:44px;padding:3px;border:1px solid #b4c4b9;border-radius:6px;background:#fff}
+.brand-colour-field :focus-visible{outline:2px solid #175e4c;outline-offset:2px}
+.brand-colour-preview{display:grid;gap:8px;margin-top:16px;padding:16px;border-radius:10px;background:var(--paper,#fbfcf8)}
+.brand-colour-preview strong{font-size:1.2rem}
+.brand-colour-preview>span{justify-self:start;padding:8px 14px;border-radius:8px;font-weight:600}

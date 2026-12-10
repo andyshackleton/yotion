@@ -1,3 +1,4 @@
+import { brandPalette } from "../../../lib/yotion-brand-palette";
 import {initialiseDemonstration} from "../../../lib/yotion-demonstration-content-profile";
 import {demoPreparationInput} from "../../../lib/yotion-website-preparation-input";
 import {demoLink} from "../../../lib/yotion-demo-url";
@@ -36,15 +37,20 @@ export async function POST(request:NextRequest){
  const intakeNotes=["Lesson transmission: "+lessons,websiteChanges?"Existing website — keep or change: "+websiteChanges:""].filter(Boolean).join("\n");
  const extraNotes=safe(body.notes,1200-intakeNotes.length-2);
  const notes=extraNotes?intakeNotes+"\n\n"+extraNotes:intakeNotes;
- const brandColour=safe(body.brandColour,20)||"green";
+ const choice=safe(body.brandColour,20);
+ const preset=brandPalette.find(colour=>colour.hex===choice);
+ const customHex=safe(body.customColourHex,20);
+ const custom=choice==="custom"&&/^#[0-9a-f]{6}$/i.test(customHex);
+ const colourPreference=preset||(custom?{name:"Custom colour",hex:customHex}:choice==="help"?{name:"Help me choose",hex:null}:null);
  const themes=["green","blue","purple","charcoal","emerald","red","orange","amber","pink","burgundy","navy"];
- if(!themes.includes(brandColour))return NextResponse.json({error:"Please select a valid brand colour."},{status:400});
+ if(choice&&!colourPreference&&!themes.includes(choice))return NextResponse.json({error:"Please select a valid brand colour."},{status:400});
+ const brandColour=themes.includes(choice)?choice:"green";
  if(!name||!school||!emailPattern.test(email)||body.consent!==true)return NextResponse.json({error:"Please enter your name, school name, valid email and confirm the privacy notice."},{status:400});
  if(!process.env.YOTION_SUPABASE_URL||!process.env.YOTION_SUPABASE_SECRET_KEY){
-  const rows=[["Name",name],["School",school],["Email",email],["Business postcode",postcode],["Town or city",locality],["Teaching areas",areas.join(", ")],["Manual hourly price",manualHourlyPrice||""],["Automatic hourly price",automaticHourlyPrice||""],["Pricing notes",pricingNotes],["Website",site],["Brand colour",brandColour],["Lessons",lessons],["Website changes",websiteChanges],["Notes",extraNotes]].map(([k,v])=>"<tr><th style='text-align:left;padding:8px'>"+k+"</th><td style='padding:8px'>"+escapeHtml(v)+"</td></tr>").join("");
+  const rows=[["Name",name],["School",school],["Email",email],["Business postcode",postcode],["Town or city",locality],["Teaching areas",areas.join(", ")],["Manual hourly price",manualHourlyPrice||""],["Automatic hourly price",automaticHourlyPrice||""],["Pricing notes",pricingNotes],["Website",site],["Brand colour",colourPreference?.hex ? colourPreference.name+" ("+colourPreference.hex+")" : colourPreference?.name||brandColour],["Lessons",lessons],["Website changes",websiteChanges],["Notes",extraNotes]].map(([k,v])=>"<tr><th style='text-align:left;padding:8px'>"+k+"</th><td style='padding:8px'>"+escapeHtml(v)+"</td></tr>").join("");
   try{await sendEmail(process.env.YOTION_ENQUIRY_TO||"andy@drivingschoolfinder.co.uk","Yotion demo request — "+school,"<h2>New demo request</h2><table>"+rows+"</table>",email);return NextResponse.json({ok:true,progressEnabled:false})}catch{return NextResponse.json({error:"We couldn't send your request. Please try again."},{status:502})}
  }
- const preparationFacts={version:1,instructorName:name,locality,teachingAreas:areas,transmission,manualHourlyPrice,automaticHourlyPrice,pricingNotes,brandColour};
+ const preparationFacts={version:1,instructorName:name,locality,teachingAreas:areas,transmission,manualHourlyPrice,automaticHourlyPrice,pricingNotes,brandColour,...(colourPreference?{colourPreference}:{})};
  const config=initialiseDemonstration(demoPreparationInput({school,notes,preparation_facts:preparationFacts})).config;
  const {token,hash}=newToken();const demoToken=randomBytes(24).toString("base64url");const demoHash=createHash("sha256").update(demoToken).digest("hex");let id:string;
  try{
