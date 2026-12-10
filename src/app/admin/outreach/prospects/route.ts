@@ -148,7 +148,7 @@ type BusinessDetails = {
  history: {outreach_id:string;created_at:string;invitation_sent_at?:string;first_visited_at?:string;opted_out_at?:string}[];
  duplicates: {business_id:string;possible_duplicate_id:string;matching_signals:string[]}[];
 };
-async function businessWorkspace(id:string) {
+async function businessWorkspace(id:string, notice = "") {
  const [row] = await loadProspects("",1,id);
  if (!row) return new NextResponse("Business not found",{status:404});
  const result=await db().rpc("yotion_admin_business_details",{p_id:id});
@@ -157,7 +157,7 @@ async function businessWorkspace(id:string) {
  const section=(heading:string,items:string[],empty:string)=>`<section class="queue-panel business-section"><h2>${esc(heading)}</h2>${items.length?`<ul>${items.map(item=>`<li>${item}</li>`).join("")}</ul>`:`<p>${esc(empty)}</p>`}</section>`;
  return outreachHtml(adminShell({title:row.school,section:"outreach",styles:queueStyles+`
  .business-workspace{max-width:66rem;margin:auto}.business-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem}.business-section{padding:1.25rem;overflow-wrap:anywhere}.business-section h2{font-size:1.1rem;margin:0 0 .75rem}.business-section li{margin:.6rem 0}.business-section ul{padding-left:1.2rem}.business-section p{color:var(--yotion-muted)}`,
- body:`<section class="business-workspace"><a href="${path}">Back to business directory</a><h1 class="admin-heading">${esc(row.school)}</h1><p>${esc(row.locality)} · ${esc(websiteStatus[row.details.websiteStatus]??websiteStatus.unknown)}</p><p>Discovered information is not confirmation of marketing eligibility.</p><div class="business-grid">
+ body:`<section class="business-workspace"><a href="${path}">Back to business directory</a><h1 class="admin-heading">${esc(row.school)}</h1><p>${esc(row.locality)} · ${esc(websiteStatus[row.details.websiteStatus]??websiteStatus.unknown)}</p><p>Discovered information is not confirmation of marketing eligibility.</p>${notice ? `<p role="status">${esc(notice)}</p>` : ""}<form method="post" onsubmit="this.querySelector(\'button\').disabled=true;this.querySelector(\'button\').textContent=\'Researching business…\'"><input type="hidden" name="id" value="${esc(id)}"><input type="hidden" name="action" value="research"><button class="queue-link" type="submit">Research business</button></form><div class="business-grid">
  ${section("Digital presence",d.profiles.map(p=>externalLink(p.url,p.kind+" · "+p.url)),"No profiles recorded.")}
  ${section("Contact channels",d.contacts.map(p=>esc(p.kind+": "+p.destination)+" "+externalLink(p.source_url,"Source")),"No contact channels recorded.")}
  ${section("Correspondence addresses",d.addresses.map(a=>esc(a.raw_address)+" · "+esc(a.suitability)+" · "+esc(a.delivery_status)+" "+externalLink(a.source_url,"Source")),"No correspondence address recorded.")}
@@ -171,7 +171,7 @@ export async function GET(request: NextRequest) {
   const business=request.nextUrl.searchParams.get("business");
   if(business!==null){
     if(!outreachIdPattern.test(business)) return new NextResponse("Business not found",{status:404});
-    try{return await businessWorkspace(business);}catch(error){console.error("Business workspace load failed",error instanceof Error?error.message:"Unknown error");return render({error:"The business workspace could not be loaded. Try again.",status:503});}
+    try{return await businessWorkspace(business,request.nextUrl.searchParams.get("researched")==="1"?"Research saved.":request.nextUrl.searchParams.get("researched")==="0"?"No sufficiently corroborated match found. Existing information retained.":"");}catch(error){console.error("Business workspace load failed",error instanceof Error?error.message:"Unknown error");return render({error:"The business workspace could not be loaded. Try again.",status:503});}
   }
   if (request.nextUrl.searchParams.get("view") === "discover") return render({ discover: true });
   const query = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 80);
@@ -194,6 +194,29 @@ export async function POST(request: NextRequest) {
   if (!isSameOriginPost(request)) return new NextResponse("Forbidden", { status: 403 });
 
   const form = new URLSearchParams(await request.text());
+  if (form.get("action") === "research") {
+    const id=form.get("id")??"";
+    if(!outreachIdPattern.test(id)) return new NextResponse("Business not found",{status:404});
+    try {
+      const [row]=await loadProspects("",1,id);
+      if(!row) return new NextResponse("Business not found",{status:404});
+      const matches=await findProspects(row.locality,[],3,row.school);
+      const key=(v:string)=>v.toLocaleLowerCase("en-GB").replace(/[^\p{L}\p{N}]+/gu,"");
+      const match=matches.find(m=>key(m.school)===key(row.school)&&key(m.locality)===key(row.locality)&&(
+        Boolean(m.website&&m.website===row.details.website) ||
+        Boolean(m.profile&&m.profile===row.details.profile) ||
+        Boolean(m.sources.some(s=>row.details.sources.includes(s)))
+      ));
+      let saved=false;
+      if(match){
+        const result=await db().rpc("yotion_admin_enrich_business",{p_id:id,p_details:await verifyProspectCompany(match)});
+        if(result.error) throw new Error("Enrichment write failed");
+        saved=result.data===true;
+      }
+      const url=new URL(path,request.url);url.searchParams.set("business",id);url.searchParams.set("researched",saved?"1":"0");
+      return NextResponse.redirect(url,303);
+    }catch(error){console.error("Business research failed",error instanceof Error?error.message:"Unknown error");return businessWorkspace(id,"Research could not be completed. Existing information retained.");}
+  }
   if (form.get("action") === "prepare") {
     const id = form.get("id") ?? "";
     if (!outreachIdPattern.test(id)) return new NextResponse("Prospect not found", { status: 404 });
